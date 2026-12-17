@@ -52,8 +52,10 @@ export const ConciergeCard = ({ concierge, square, refresh, onClose }) => {
           onClick={() => setTab("market")} data-testid="concierge-tab-market">PÖRSSI</button>
         <button role="tab" aria-selected={tab === "cal"} className={`px-btn${tab === "cal" ? "" : " ghost"}`}
           onClick={() => setTab("cal")} data-testid="concierge-tab-calendar">{"\u263e"}</button>
+        <button role="tab" aria-selected={tab === "admin"} className={`px-btn${tab === "admin" ? "" : " ghost"}`}
+          onClick={() => setTab("admin")} data-testid="concierge-tab-admin">⚿</button>
       </div>
-      {tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : <>
+      {tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : tab === "admin" ? <AdminForm admin={concierge.admin} refresh={refresh} /> : <>
       <div className="c-chat" data-testid="concierge-messages">
         {msgs.map((m) => (
           <p key={m.id} className={`bubble ${m.role === "user" ? "mine" : ""}`} data-testid={`concierge-msg-${m.role}`}>{m.text}</p>
@@ -93,6 +95,31 @@ export const RescueButton = ({ concierge, onDone }) => {
 
 const fmtSec = (n) => new Intl.NumberFormat("fi-FI").format(n);
 // Every guess is for exactly 12 hours ahead: where will the concierge be then? Time is only the seconds since the game began.
+const AdminForm = ({ admin, refresh }) => {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (admin) return <p className="sub" data-testid="admin-on">Admin: rajattomat pyynnöt käytössä.</p>;
+  const go = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api.claimAdmin(code);
+      toast("Admin päällä");
+      setCode("");
+      refresh();
+    } catch (err) {
+      toast.error(errText(err));
+    }
+    setBusy(false);
+  };
+  return (
+    <form className="composer" onSubmit={go} data-testid="admin-form">
+      <input type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} aria-label="Admin-koodi" placeholder="admin-koodi" data-testid="admin-code" />
+      <button className="px-btn" disabled={busy || !code} aria-label="Aktivoi admin">▶</button>
+    </form>
+  );
+};
+
 export const GuessCard = ({ cell, guess, guessSec, gameSec, ahead = 12, refresh, onClose }) => {
   const [busy, setBusy] = useState(false);
   const send = async () => {

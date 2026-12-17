@@ -6,6 +6,7 @@ import { Shell, Title } from "./Cards";
 import { squareName } from "./PixelWorld";
 import { MarketTable } from "./Market";
 import { MoonCalendar } from "./Calendar";
+import { conciergeMood } from "../lib/conciergeMood";
 
 export const leftText = (c) => (c.unlimited ? "\u221e" : String(c.left));
 
@@ -56,6 +57,11 @@ export const ConciergeCard = ({ concierge, square, refresh, onClose }) => {
           onClick={() => setTab("admin")} data-testid="concierge-tab-admin">⚿</button>
       </div>
       {tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : tab === "admin" ? <AdminForm admin={concierge.admin} refresh={refresh} /> : <>
+      {Number.isInteger(concierge.mood) && (
+        <p className="sub c-mood" style={{ "--l": conciergeMood(concierge.mood).color }} data-testid="concierge-mood">
+          <span className="c-mood-dot" aria-hidden="true" />{conciergeMood(concierge.mood).name}
+        </p>
+      )}
       <div className="c-chat" data-testid="concierge-messages">
         {msgs.map((m) => (
           <p key={m.id} className={`bubble ${m.role === "user" ? "mine" : ""}`} data-testid={`concierge-msg-${m.role}`}>{m.text}</p>

@@ -310,7 +310,7 @@ const isChampion = (c, pid) => c.champion_id === pid && c.champion_until > iso(n
 const conciergeView = async (me) => {
   const c = await cached("concierge", conciergeNow);
   const g = await C("guesses").findOne({ player_id: me.id }, NO_ID);
-  return { cell: c.cell, left: me.help_left ?? 0, unlimited: isChampion(c, me.id) || !!me.admin, admin: !!me.admin, guess: g ? g.cell : null,
+  return { cell: c.cell, mood: c.mood, left: me.help_left ?? 0, unlimited: isChampion(c, me.id) || !!me.admin, admin: !!me.admin, guess: g ? g.cell : null,
     guess_at: g ? g.target_at : null, guess_ahead_h: GUESS_AHEAD_MS / HOUR,
     // The only clock is the count of seconds since the game began.
     game_sec: Math.floor((now().getTime() - GAME_EPOCH) / 1000),

@@ -10,17 +10,18 @@ const B = 8; // building footprint (same as the room floor: 8 x 8)
 const S = 6; // street width
 const P = B + S; // one block = building + street
 const BH = 9; // building height (same as the room)
-const EYE = 0.66;
+const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to the buildings)
+const EYE = FIG_H * 0.37; // eye height follows the figure
 const NEAR = 0.15;
 // Zoom-out stages: camera height, how far behind you it sits, how far down it looks, how many
 // blocks around you are drawn.
 const ALT = [
-  { h: EYE, back: 2.8, pitch: 0.12, r: 4 },
-  { h: 3, back: 6, pitch: -0.2, r: 4 },
-  { h: 9, back: 12, pitch: -0.5, r: 5 },
-  { h: 24, back: 22, pitch: -0.78, r: 7 },
-  { h: 60, back: 36, pitch: -1.02, r: 10 },
-  { h: 140, back: 50, pitch: -1.25, r: 15 },
+  { h: EYE, back: 1.6, pitch: 0.12, r: 4, fov: 0.62 },
+  { h: 2, back: 5, pitch: -0.2, r: 5, fov: 0.62 },
+  { h: 8, back: 14, pitch: -0.5, r: 7, fov: 0.55 },
+  { h: 26, back: 30, pitch: -0.74, r: 10, fov: 0.48 },
+  { h: 70, back: 58, pitch: -0.95, r: 14, fov: 0.4 },
+  { h: 170, back: 95, pitch: -1.15, r: 20, fov: 0.33 },
 ];
 export const STREET_TOP = ALT.length - 1;
 
@@ -61,14 +62,14 @@ const camera = ({ W, H }, pos, yaw, alt) => {
   const t = alt - i;
   const st = {
     h: lerp(ALT[i].h, ALT[i + 1].h, t), back: lerp(ALT[i].back, ALT[i + 1].back, t), pitch: lerp(ALT[i].pitch, ALT[i + 1].pitch, t),
-    r: Math.round(lerp(ALT[i].r, ALT[i + 1].r, t)),
+    r: Math.round(lerp(ALT[i].r, ALT[i + 1].r, t)), fov: lerp(ALT[i].fov, ALT[i + 1].fov, t),
   };
   const dir = [Math.sin(yaw), 0, -Math.cos(yaw)];
   const CAM = [pos.x - dir[0] * st.back, st.h, pos.z - dir[2] * st.back];
   const fwd = [dir[0] * Math.cos(st.pitch), Math.sin(st.pitch), dir[2] * Math.cos(st.pitch)];
   const right = [Math.cos(yaw), 0, Math.sin(yaw)];
   const up = [right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2], right[0] * fwd[1] - right[1] * fwd[0]];
-  const f = Math.min(W, H * 0.8) * 0.62;
+  const f = Math.min(W, H * 0.8) * st.fov;
   const cy = H * 0.56;
   const toCam = (p) => {
     const d = sub(p, CAM);
@@ -297,7 +298,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   const meFig = (() => {
     if (alt < 0.3) return null;
     const a = cam.toCam([pos.x, 0, pos.z]);
-    const b = cam.toCam([pos.x, 1.8, pos.z]);
+    const b = cam.toCam([pos.x, FIG_H, pos.z]);
     if (a[2] < NEAR || b[2] < NEAR) return null;
     const [x1, y1] = cam.toScreen(a);
     const [x2, y2] = cam.toScreen(b);

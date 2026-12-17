@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { api, errText } from "../lib/api";
 import { toast } from "sonner";
 import { ACT_PREFIX, KeyQr, QrImage } from "./Qr";
 import { SiteLinks } from "./SiteLinks";
@@ -16,7 +16,7 @@ export const WaitingScreen = ({ me, onLeave, onClaimed }) => {
     qs.delete("admin");
     const rest = qs.toString();
     window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
-    api.claimAdmin(code).then(() => { toast("Admin päällä"); onClaimed && onClaimed(); }).catch(() => toast.error("Admin-koodi ei kelvannut"));
+    api.claimAdmin(code).then(() => { toast("Admin päällä"); onClaimed && onClaimed(); }).catch((e) => toast.error(errText(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {

@@ -14,10 +14,19 @@ const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to th
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const NEAR = 0.15;
 // Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
-const DEMO = typeof window !== "undefined" && /[?&]taynna=1/.test(window.location.search);
+const LEVELS = (() => {
+  if (typeof window === "undefined") return 1;
+  const m = /[?&]tasot=(\d+)/.exec(window.location.search);
+  return m ? Math.max(1, Math.min(100, Number(m[1]))) : 1;
+})();
+const DEMO = typeof window !== "undefined" && (/[?&]taynna=1/.test(window.location.search) || LEVELS > 1);
 const DEMO_COLORS = ["#ff2e88", "#2de2e6", "#9d4edd", "#ff8c42", "#ffd23f", "#7dff9a"];
 const cellHash = (cell) => Math.imul(cell + 1, 2654435761) >>> 0;
-const demoColor = (cell) => (DEMO && cellHash(cell) % 100 < 75 ? DEMO_COLORS[(cellHash(cell) >>> 8) % DEMO_COLORS.length] : null);
+// Every level is the same world in size and colours; only which cubes are claimed differs.
+const demoColor = (cell, level) => {
+  const h = cellHash(cell + level * 100003);
+  return DEMO && h % 100 < 75 ? DEMO_COLORS[(h >>> 8) % DEMO_COLORS.length] : null;
+};
 // Zoom-out stages: camera height, how far behind you it sits, how far down it looks, how many
 // blocks around you are drawn.
 const ALT = [
@@ -141,6 +150,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   const [pos, setPos] = useState(() => doorOf(startCell));
   const [yaw, setYaw] = useState(0);
   const [alt, setAlt] = useState(0);
+  const [level, setLevel] = useState(1);
   const altGoal = useRef(0);
   const walk = useRef(null);
   const drag = useRef(null);
@@ -327,7 +337,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         {blocks.map(({ cell, it, x0, z0 }) => {
           if (!it) {
             // Nobody lives here: the cube is only a dim outline.
-            const demo = demoColor(cell);
+            const demo = demoColor(cell, level);
             return (
               <g key={cell} className={demo ? "street-empty street-demo" : "street-empty"} style={demo ? { "--l": demo } : undefined} onClick={tapGround}>
                 {boxFaces(cam, x0, z0, BH).map((fc) => {
@@ -390,11 +400,17 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
       </svg>
       <div className="street-head">
         <button className="px-btn" onClick={onClose} data-testid="street-close">KOTIIN</button>
-        <span className="street-where" data-testid="street-where">KATU · {sq}</span>
+        <span className="street-where" data-testid="street-where">KATU · {sq}{LEVELS > 1 ? ` · T${level}/${LEVELS}` : ""}</span>
         <button className="px-btn" onClick={() => onMap(nearestCell())} data-testid="street-map">KARTTA</button>
       </div>
       <p className="street-hint">Napauta katua: kävele. Napauta taloa: mene ovelle ja sisään. Raahaa: käänny.</p>
       <div className="room-zoom">
+        {LEVELS > 1 && (
+          <>
+            <button className="px-btn" onClick={() => setLevel((l) => Math.min(LEVELS, l + 1))} disabled={level >= LEVELS} aria-label="Ylempi taso" data-testid="street-level-up">▲</button>
+            <button className="px-btn" onClick={() => setLevel((l) => Math.max(1, l - 1))} disabled={level <= 1} aria-label="Alempi taso" data-testid="street-level-down">▼</button>
+          </>
+        )}
         <button className="px-btn" onClick={zoomIn} aria-label="Lähennä" data-testid="street-zoom-in">+</button>
         <button className="px-btn" onClick={zoomOut} aria-label="Loitonna" data-testid="street-zoom-out">−</button>
       </div>

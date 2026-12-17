@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
-import { isUni, setUni } from "../lib/uni";
 import { useNudge } from "../lib/realtime";
 import { Shell, Title } from "./Cards";
 import { squareName } from "./PixelWorld";
@@ -15,7 +14,6 @@ export const ConciergeCard = ({ concierge, square, refresh, onClose }) => {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("chat");
-  const [uni, setUniOn] = useState(isUni);
   const endRef = useRef(null);
   useEffect(() => {
     let alive = true;
@@ -54,8 +52,6 @@ export const ConciergeCard = ({ concierge, square, refresh, onClose }) => {
           onClick={() => setTab("market")} data-testid="concierge-tab-market">PÖRSSI</button>
         <button role="tab" aria-selected={tab === "cal"} className={`px-btn${tab === "cal" ? "" : " ghost"}`}
           onClick={() => setTab("cal")} data-testid="concierge-tab-calendar">{"\u263e"}</button>
-        <button className={`px-btn${uni ? "" : " ghost"}`} aria-pressed={uni} data-testid="concierge-uni"
-          onClick={() => { setUni(!uni); setUniOn(!uni); toast(uni ? "Uni pois" : "Uni päällä: katunäkymässä näkyy unikerroksia"); }}>UNI</button>
       </div>
       {tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : <>
       <div className="c-chat" data-testid="concierge-messages">

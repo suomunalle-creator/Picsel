@@ -121,6 +121,7 @@ const INDEXES = {
   concierge_stash: [[{ id: 1 }, { name: "id", unique: true }], [{ created_at: -1 }, { name: "time" }]],
   phone_registry: [[{ player_id: 1 }, { name: "player" }]],
   pixel_apps: [[{ id: 1 }, { name: "id", unique: true }]],
+  tunnels: [[{ cell: 1 }, { name: "cell", unique: true }], [{ player_id: 1 }, { name: "player" }]],
 };
 
 const ensureIndexes = async () => {
@@ -464,8 +465,10 @@ const pilesBuild = async () => {
 const pilesView = () => cached("piles", pilesBuild);
 
 const lightOf = (p) => p.light || "green";
+// Dug pixels heaped on top of the player's own cube (see Kaivaminen): one per 5 squares dug.
+const kasaOf = (p) => Math.floor((p.dug || 0) / DIG_PER_PIXEL);
 const pub = (p) => ({ id: p.id, name: p.name, pixel_name: p.pixel_name || "", light: lightOf(p), gender: p.gender || "",
-  stack_on: p.stack_on || null });
+  stack_on: p.stack_on || null, dug: p.dug || 0, kasa: kasaOf(p) });
 const GENDERS = ["nainen", "mies", "muu"];
 
 const checkLights = (me, other) => {
@@ -592,7 +595,7 @@ const purgePlayer = async (p) => {
     C("messages").deleteMany({ from_id: pid }), C("questions").deleteMany({ player_id: pid }),
     C("concierge_msgs").deleteMany({ player_id: pid }), C("guesses").deleteMany({ player_id: pid }),
     C("cal_entries").deleteMany({ player_id: pid }), C("picsel_log").deleteMany({ player_id: pid }),
-    C("whispers").deleteMany({ player_id: pid }),
+    C("whispers").deleteMany({ player_id: pid }), C("tunnels").deleteMany({ player_id: pid }),
     C("room_items").deleteMany({ player_id: pid }),
     C("room_presence").deleteMany({ $or: [{ player_id: pid }, { room: pid }] }),
     C("whispers").updateMany({}, { $pull: { replies: { player_id: pid } } }),
@@ -1654,6 +1657,77 @@ api.post("/whispers/:wid/hide", async (req, res) => {
   if (w.player_id === me.id) await C("whispers").deleteOne({ id: w.id });
   else await C("whispers").updateOne({ id: w.id }, { $addToSet: { hidden_by: me.id } });
   res.json({ ok: true });
+});
+
+// --- Kaivaminen (tunnels) ---
+// Every player starts by digging tunnels into the dim city below the board, one square at a time.
+// The city below has the same 240x240 squares. Your first square is right under your own pixel;
+// after that you dig a square next to your own tunnel (up, down, left or right). A square is dug
+// only once: someone else's tunnel blocks yours. Every DIG_PER_PIXEL squares dug put one real pixel
+// on your heap (kasa), which grows on top of your own cube: the dug pixels build the world upwards
+// (user 17.12.). The heap is not the picsel points; it is counted from players.dug.
+const DIG_PER_PIXEL = 5;
+const DIG_MS = 1500; // one square at a time
+const DIG_VIEW = 7; // squares shown around the tunnel head in each direction
+const neighbours = (c) => {
+  const x = c % GRID;
+  const y = Math.floor(c / GRID);
+  return [[x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]]
+    .filter(([a, b]) => a >= 0 && b >= 0 && a < GRID && b < GRID).map(([a, b]) => b * GRID + a);
+};
+const tunnelView = async (me, center0) => {
+  const home = pixelCell(me.id);
+  const head = me.dig_head ?? null;
+  const center = center0 ?? head ?? home;
+  const cx = center % GRID;
+  const cy = Math.floor(center / GRID);
+  const x0 = Math.max(0, Math.min(GRID - (2 * DIG_VIEW + 1), cx - DIG_VIEW));
+  const y0 = Math.max(0, Math.min(GRID - (2 * DIG_VIEW + 1), cy - DIG_VIEW));
+  const want = [];
+  for (let y = y0; y < y0 + 2 * DIG_VIEW + 1; y++) for (let x = x0; x < x0 + 2 * DIG_VIEW + 1; x++) want.push(y * GRID + x);
+  const rows = await C("tunnels").find({ cell: { $in: want } }, { projection: { _id: 0, cell: 1, player_id: 1 } }).toArray();
+  const dug = me.dug || 0;
+  return {
+    kasa: kasaOf(me),
+    home, head, center, x0, y0, size: 2 * DIG_VIEW + 1,
+    cells: rows.map((r) => ({ cell: r.cell, mine: r.player_id === me.id })),
+    dug, per_pixel: DIG_PER_PIXEL, next_in: DIG_PER_PIXEL - (dug % DIG_PER_PIXEL), wait_ms: DIG_MS,
+  };
+};
+
+api.get("/tunnel", async (req, res) => {
+  const cell = int(req.query, "cell", { optional: true, where: "query" });
+  const me = await current(req);
+  res.json(await tunnelView(me, cell === null || cell < 0 || cell >= CELLS ? null : cell));
+});
+
+api.post("/tunnel/dig", async (req, res) => {
+  const cell = int(req.body, "cell", { min: 0, maxExcl: CELLS });
+  const me = await current(req);
+  const home = pixelCell(me.id);
+  if (me.dug) {
+    const mine = await C("tunnels").findOne({ cell: { $in: neighbours(cell) }, player_id: me.id }, { projection: { _id: 1 } });
+    if (!mine) fail(400, "Kaiva oman tunnelisi vierestä");
+  } else if (cell !== home) {
+    // If someone's tunnel already runs under your pixel, start right next to it instead.
+    const taken = await C("tunnels").findOne({ cell: home }, { projection: { _id: 1 } });
+    if (!taken || !neighbours(home).includes(cell)) fail(400, "Ensimmäinen ruutu kaivetaan oman pikselisi alle");
+  }
+  // One square at a time: claim the turn first, so parallel taps cannot dig twice.
+  const t = now();
+  const turn = await C("players").updateOne(
+    { id: me.id, $or: [{ dig_at: { $exists: false } }, { dig_at: { $lt: iso(addMs(t, -DIG_MS)) } }] },
+    { $set: { dig_at: iso(t) } });
+  if (turn.modifiedCount !== 1) fail(429, "Yksi ruutu kerrallaan");
+  try {
+    await C("tunnels").insertOne({ cell, player_id: me.id, at: iso(t) });
+  } catch (e) {
+    if (!isDup(e)) throw e;
+    fail(409, "Ruutu on jo kaivettu");
+  }
+  const p = await C("players").findOneAndUpdate({ id: me.id }, { $inc: { dug: 1 }, $set: { dig_head: cell } },
+    { returnDocument: "after", projection: { _id: 0 } });
+  res.json({ ...(await tunnelView(p, cell)), gained: p.dug % DIG_PER_PIXEL === 0 ? 1 : 0 });
 });
 
 // --- Pixel room: things photographed from real life, turned into pixel art and set on the floor ---

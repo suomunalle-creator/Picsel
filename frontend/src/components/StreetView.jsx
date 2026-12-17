@@ -134,6 +134,40 @@ const boxFaces = (cam, x0, z0, h) => {
   return faces;
 };
 
+// Any box: footprint x0..x0+w, z0..z0+d, from height y0 to y1 (faces seen from the camera only).
+const boxAt = (cam, x0, z0, w, d, y0, y1) => {
+  const x1 = x0 + w;
+  const z1 = z0 + d;
+  const [cx, cy, cz] = cam.CAM;
+  const faces = [];
+  if (cy > y1) faces.push({ side: "top", pts: [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]] });
+  if (cz > z1) faces.push({ side: "s", pts: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]] });
+  if (cz < z0) faces.push({ side: "n", pts: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]] });
+  if (cx > x1) faces.push({ side: "e", pts: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]] });
+  if (cx < x0) faces.push({ side: "w", pts: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]] });
+  return faces;
+};
+
+// Kasa: the pixels a player has dug up, heaped in the middle of their own cube's roof. One pixel is a
+// 1 x 1 x 1 cube, a layer holds KASA_W x KASA_W of them, and the heap grows upwards layer by layer.
+// Drawn as at most three boxes: the full layers, the full rows of the top layer, and the last part row.
+const KASA_W = 4;
+const heapBoxes = (n, bx, bz, y) => {
+  const x0 = bx + (B - KASA_W) / 2;
+  const z0 = bz + (B - KASA_W) / 2;
+  const per = KASA_W * KASA_W;
+  const out = [];
+  const full = Math.floor(n / per);
+  if (full) out.push({ x: x0, z: z0, w: KASA_W, d: KASA_W, y0: y, y1: y + full });
+  const rest = n % per;
+  const top = y + full;
+  const rows = Math.floor(rest / KASA_W);
+  if (rows) out.push({ x: x0, z: z0 + KASA_W - rows, w: KASA_W, d: rows, y0: top, y1: top + 1 });
+  const last = rest % KASA_W;
+  if (last) out.push({ x: x0, z: z0 + KASA_W - rows - 1, w: last, d: 1, y0: top, y1: top + 1 });
+  return out;
+};
+
 const useScreen = () => {
   const get = () => ({ W: window.innerWidth, H: window.innerHeight });
   const [s, setS] = useState(get);
@@ -439,6 +473,15 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                       const y = BH * (k + 1);
                       const l = seg([[fc.pts[0][0], y, fc.pts[0][2]], [fc.pts[1][0], y, fc.pts[1][2]]]);
                       return l && <line key={`${fc.side}${k}`} {...l} />;
+                    }))}
+                </g>
+              )}
+              {it.kind !== "concierge" && it.kasa > 0 && (
+                <g className="street-kasa" data-testid={mine ? "street-kasa-me" : undefined}>
+                  {heapBoxes(it.kasa, x0, z0, heightOf(it)).flatMap((hb, i) =>
+                    boxAt(cam, hb.x, hb.z, hb.w, hb.d, hb.y0, hb.y1).map((fc) => {
+                      const pts = clip(cam, fc.pts);
+                      return pts && <polygon key={`k${i}${fc.side}`} points={pts} className={`f-${fc.side}`} />;
                     }))}
                 </g>
               )}

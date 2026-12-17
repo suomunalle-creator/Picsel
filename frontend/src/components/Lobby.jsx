@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, LogOut, MessagesSquare } from "lucide-react";
+import { Building2, LogOut, MessagesSquare, Pickaxe } from "lucide-react";
 import { PixelApps } from "./PixelApps";
 import { toast } from "sonner";
 import { LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
@@ -9,6 +9,7 @@ import { StreetView } from "./StreetView";
 import { ConciergeCard, GuessCard, PublicCard } from "./Concierge";
 import { Requests } from "./Requests";
 import { WhispersCard } from "./Whispers";
+import { TunnelCard } from "./Tunnel";
 import { Ticker } from "./Market";
 import { GameClock } from "./GameClock";
 import { LIGHTS, ORDER } from "./Light";
@@ -17,9 +18,9 @@ import { api, errText } from "../lib/api";
 const useItems = (state) => useMemo(() => [
   // Living upstairs you have no street-level pixel of your own: your home is the owner's square.
   { key: state.me.id, kind: "me", light: state.me.light, fresh: state.my_wall.fresh, testId: "pixel-me", label: "Sinä",
-    storeys: state.me.storeys || 1, ...(state.me.stack_on ? { cell: cellOf({ key: state.me.stack_on }) } : {}) },
+    storeys: state.me.storeys || 1, dug: state.me.dug || 0, kasa: state.me.kasa || 0, ...(state.me.stack_on ? { cell: cellOf({ key: state.me.stack_on }) } : {}) },
   ...state.lobby.filter((p) => !p.stack_on).map((p) => ({ key: p.id, kind: "player", relation: p.relation, light: p.light, fresh: p.fresh,
-    storeys: p.storeys || 1, testId: `pixel-${p.id}`, label: p.name })),
+    storeys: p.storeys || 1, dug: p.dug || 0, kasa: p.kasa || 0, testId: `pixel-${p.id}`, label: p.name })),
   ...state.piles.map((pl) => ({ key: `pile-${pl.id}`, kind: "pile", count: pl.count, pile: pl, testId: `pile-${pl.id}`, label: pl.theme || `Ryhmä ${pl.count}` })),
   { key: "concierge", kind: "concierge", cell: state.concierge.cell, testId: "pixel-concierge", label: "Concierge" },
   { key: "public", kind: "public", cell: PUBLIC_CELL, fresh: state.board_fresh, testId: "pixel-public", label: "Ilmoitustaulu" },
@@ -85,6 +86,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
   // Whispers are read around what you are looking at: an opened pixel, a picked square, else home.
   const [whispers, setWhispers] = useState(null);
   const [apps, setApps] = useState(false);
+  const [tunnel, setTunnel] = useState(false);
   const openWhispers = () => {
     setWhispers({ center: open && open.kind !== "me" ? cellOf(open) : cell });
     setOpenKey(null);
@@ -154,6 +156,9 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         <button className="icon-btn" onClick={() => setApps(true)} aria-label="Pikseliäpit" data-testid="apps-button">
           <Building2 size={20} />
         </button>
+        <button className="icon-btn" onClick={() => setTunnel(true)} aria-label="Kaiva tunnelia" data-testid="tunnel-button">
+          <Pickaxe size={20} />
+        </button>
         <button className="icon-btn" onClick={openWhispers} aria-label="Kuiskaukset" data-testid="whispers-button">
           <MessagesSquare size={20} />
         </button>
@@ -210,6 +215,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         {whispers && !open && cell === null && (
           <WhispersCard center={whispers.center} onClose={() => setWhispers(null)} onGo={goAuthor} />
         )}
+        {tunnel && <TunnelCard onClose={() => setTunnel(false)} onDug={refresh} />}
         {apps && <PixelApps admin={!!state.concierge.admin} onClose={() => setApps(false)} />}
         <Requests state={state} refresh={refresh} />
       </div>

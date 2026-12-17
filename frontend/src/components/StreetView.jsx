@@ -14,18 +14,22 @@ const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to th
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const NEAR = 0.15;
 // Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
-const LEVELS = (() => {
+import { toast } from "sonner";
+import { isUni, setUni } from "../lib/uni";
+const TAYNNA = typeof window !== "undefined" && /[?&]taynna=1/.test(window.location.search);
+// 100 dim ghost levels when the dream is on (switched on at the concierge); ?tasot=N is a developer override.
+const readLevels = () => {
   if (typeof window === "undefined") return 1;
   const m = /[?&]tasot=(\d+)/.exec(window.location.search);
-  return m ? Math.max(1, Math.min(100, Number(m[1]))) : 1;
-})();
-const DEMO = typeof window !== "undefined" && (/[?&]taynna=1/.test(window.location.search) || LEVELS > 1);
+  if (m) return Math.max(1, Math.min(100, Number(m[1])));
+  return isUni() ? 100 : 1;
+};
 const DEMO_COLORS = ["#ff2e88", "#2de2e6", "#9d4edd", "#ff8c42", "#ffd23f", "#7dff9a"];
 const cellHash = (cell) => Math.imul(cell + 1, 2654435761) >>> 0;
 // Every level is the same world in size and colours; only which cubes are claimed differs.
-const demoColor = (cell, level) => {
+const demoColor = (cell, level, on) => {
   const h = cellHash(cell + level * 100003);
-  return DEMO && h % 100 < 75 ? DEMO_COLORS[(h >>> 8) % DEMO_COLORS.length] : null;
+  return on && h % 100 < 75 ? DEMO_COLORS[(h >>> 8) % DEMO_COLORS.length] : null;
 };
 // Zoom-out stages: camera height, how far behind you it sits, how far down it looks, how many
 // blocks around you are drawn.
@@ -142,6 +146,9 @@ const useScreen = () => {
 };
 
 // A pile grows the city upwards: one floor per member, a block of flats owned by its bottom member.
+// The concierge is a pillar rising (and sinking) without end; a huge number stands in for infinity.
+const PILLAR = 4000;
+const heightOf = (it) => (it?.kind === "concierge" ? PILLAR : BH * floorsOf(it));
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
 const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb" };
 
@@ -151,6 +158,17 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   const [yaw, setYaw] = useState(0);
   const [alt, setAlt] = useState(0);
   const [level, setLevel] = useState(1);
+  const [LEVELS, setLevels] = useState(readLevels);
+  const toggleUni = (e) => {
+    e.stopPropagation();
+    const on = !isUni();
+    setUni(on);
+    setLevels(on ? 100 : 1);
+    setLevel(1);
+    toast(on ? "Uni päällä: himmeät unikerrokset ilmestyvät" : "Uni pois");
+  };
+  // Fake claimed cubes on the current level only in developer previews; the dream (UNI) shows only the dim ghost levels.
+  const demoOn = TAYNNA || (typeof window !== "undefined" && /[?&]tasot=/.test(window.location.search));
   const altGoal = useRef(0);
   const walk = useRef(null);
   const drag = useRef(null);
@@ -337,7 +355,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         {blocks.map(({ cell, it, x0, z0 }) => {
           if (!it) {
             // Nobody lives here: the cube is only a dim outline.
-            const demo = demoColor(cell, level);
+            const demo = demoColor(cell, level, demoOn);
             return (
               <g key={cell} className={demo ? "street-empty street-demo" : "street-empty"} style={demo ? { "--l": demo } : undefined} onClick={tapGround}>
                 {boxFaces(cam, x0, z0, BH).map((fc) => {
@@ -352,11 +370,29 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           return (
             <g key={cell} className={`street-bld${mine ? " mine" : ""}`} style={{ "--l": col }} onClick={tapBuilding(cell, it)}
               data-testid={mine ? "street-home" : `street-bld-${it.key}`}>
-              {boxFaces(cam, x0, z0, BH * floorsOf(it)).map((fc) => {
+              {boxFaces(cam, x0, z0, heightOf(it)).map((fc) => {
                 const pts = clip(cam, fc.pts);
                 return pts && <polygon key={fc.side} points={pts} className={`f-${fc.side}`} />;
               })}
-              {floorsOf(it) > 1 && (
+              {it.kind === "concierge" && [[0, 0], [B, 0], [B, B], [0, B]].map(([dx, dz], i) => {
+                const l = seg([[x0 + dx, 0, z0 + dz], [x0 + dx, -PILLAR, z0 + dz]]);
+                return l && <line key={`pd${i}`} {...l} className="street-pillar-down" />;
+              })}
+              {it.kind === "concierge" && cam.CAM[2] > z0 + B && (() => {
+                // The UNI button sits on the pillar's wall: the dream is switched on only here.
+                const zf = z0 + B + 0.02;
+                const pts = clip(cam, [[x0 + B / 2 - 1.6, 1.1, zf], [x0 + B / 2 + 1.6, 1.1, zf], [x0 + B / 2 + 1.6, 2.5, zf], [x0 + B / 2 - 1.6, 2.5, zf]]);
+                const c = cam.toCam([x0 + B / 2, 1.8, zf]);
+                if (!pts || c[2] < NEAR) return null;
+                const [sx, sy] = cam.toScreen(c);
+                return (
+                  <g className={`street-uni${isUni() ? " on" : ""}`} onClick={toggleUni} data-testid="street-uni">
+                    <polygon points={pts} />
+                    <text x={sx} y={sy} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: Math.max(7, Math.min(16, (cam.f * 1.0) / c[2])) }}>UNI</text>
+                  </g>
+                );
+              })()}
+              {it.kind !== "concierge" && floorsOf(it) > 1 && (
                 <g className="street-floors">
                   {boxFaces(cam, x0, z0, BH * floorsOf(it)).filter((fc) => fc.side !== "top").flatMap((fc) =>
                     Array.from({ length: floorsOf(it) - 1 }, (_, k) => {
@@ -385,7 +421,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                 <g key={`gh${k}`} style={{ opacity: Math.max(0.05, 0.3 - k * 0.012) }}>
                   {blocks.filter((b) => Math.abs(b.x0 / P - here.c) <= 6 && Math.abs(b.z0 / P - here.r) <= 6).map(({ cell, x0, z0 }) => {
                     const pts = clip(cam, [[x0, y, z0], [x0 + B, y, z0], [x0 + B, y, z0 + B], [x0, y, z0 + B]]);
-                    const col = demoColor(cell, level + k);
+                    const col = demoColor(cell, level + k, true);
                     return pts && col && <polygon key={cell} points={pts} style={{ "--l": col }} />;
                   })}
                 </g>
@@ -394,7 +430,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           </g>
         )}
         {blocks.filter((b) => b.it && b.depth < 90).map(({ cell, it, x0, z0, depth }) => {
-          const c = cam.toCam([x0 + B / 2, BH * floorsOf(it) + 1, z0 + B / 2]);
+          const c = cam.toCam([x0 + B / 2, it.kind === "concierge" ? BH + 1 : BH * floorsOf(it) + 1, z0 + B / 2]);
           if (c[2] < NEAR) return null;
           const [x, y] = cam.toScreen(c);
           const size = Math.max(9, Math.min(18, (cam.f * 1.1) / depth));

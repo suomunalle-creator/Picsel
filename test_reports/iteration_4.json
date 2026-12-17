@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 4 focused on the new Concierge AI pixel: /api/state concierge shape, ask/rescue/guess/messages endpoints, 429 after 3 requests, 424 refund rule, guess validation (-1 / 1_000_000 => 422), rescue 409 when no waiting post, auth 401 guards, cross-player isolation of concierge messages, and the hourly-move + crown() flow (forced by poking db.concierge.next_move_at into the past from pymongo, then verifying that only the guesser within 100 cells of the new cell gets unlimited=true). New file: tests/test_pikselikoppi_concierge.py (14 tests, 2 run modules). Full suite: 32 passed, 1 pre-existing flake (TestPilesAndKick::test_pile_and_admin_kick: KeyError 'status' on contact_request response, also seen in iteration 2), 1 skipped (three_asks_then_429 on second full-suite run because Gemini free tier was exhausted by that point in the same session - the test ran once standalone and passed). Frontend (mobile 390x844, 2 contexts A/B + 1 for guess): join -> lobby-screen -> pixel-world canvas rendered with 2 players and no freeze. Concierge card opens via sr-only dispatch_event on pixel-concierge; title is '\u25c8 3' for a new player; concierge-input and concierge-send are visible. Zoom: first canvas click flips data-zoomed to 'true' and shows zoom-out-button; clicking zoom-out returns to 'false'. Rescue UI: writing on own wall shows wall-locked and rescue-button on the next refresh. Contact request + mutual accept + mutual booth invite correctly puts both players in booth-screen; booth-leave returns to lobby. Guess: zoom-in -> second click on empty cell shows GuessCard with guess-button; pressing it changes label from '\u25c8 ?' to '\u25c8 \u2713' (persisted via state.concierge.guess). I did not drive a full LLM ask through the UI in order to preserve Gemini free-tier quota; the ask+429 flow is already covered end-to-end by the backend test.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/contacts/request", "issue": "Intermittent response body without a 'status' key (KeyError observed twice across iterations in TestPilesAndKick setup). Not reproduced in isolation; the test retries do work. Likely a transient 404 during hot-reload or a race with the contacts upsert."},
+      {"endpoint": "/api/concierge/ask", "issue": "Returns 424 'Concierge ei vastaa juuri nyt' on Gemini free-tier rate limit; this is expected and the request IS refunded (verified: when the first ask returns 424, help_left stays at 3). Not a bug, but tests that burn 3 asks should be run sparingly."},
+      {"endpoint": "concierge_now()/crown()", "issue": "crown() uses the NEW random cell to pick the winner. This matches the spec ('closest guess within 100 of the next location'), but combined with secrets.randbelow(CELLS) the hit rate is ~4%/move for a single guess, so champion turnover is slow. Fine for MVP."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Lobby canvas (mobile)", "issues": ["Top and bottom of the canvas (above/below the centered 1000x1000 board at s=min(w,h)/N) are inert. On a 390x750 canvas this leaves ~180px top and bottom where clicks do nothing (pick() returns early). Users may think the UI is unresponsive. Consider letting the canvas fill the shortest side only or absorbing those clicks to toggle zoom."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_pikselikoppi_concierge.py", "/app/backend/tests/test_pikselikoppi_api.py", "/app/backend/tests/test_pikselikoppi_groups.py", "/app/backend/tests/test_pikselikoppi_wall_piles.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Optional: harden the flaky TestPilesAndKick setup by asserting status code before indexing r.json()['status'] (same guidance as iteration 2/3)."
+  ],
+  "critical_code_review_comments": [
+    "concierge_say refunds on any Exception from the LLM call (good). Verified via standalone test that 424 preserves help_left.",
+    "spend() uses an atomic {help_left: {$gt: 0}} conditional update — safe under concurrency.",
+    "concierge_now() uses find_one_and_update with a round match before $inc {round:1}. Only one caller can win the move, so crown() runs exactly once per round — good.",
+    "GuessIn uses Field(ge=0, lt=CELLS) with CELLS=1_000_000 — verified 422 on -1 and on 1_000_000.",
+    "PixelWorld pick(): clicks in the empty bands above/below the fitted board are silently ignored. Minor UX issue.",
+    "concierge_messages endpoint correctly scopes by player_id and strips _id — isolation verified (two new players each see []).",
+    "No hardcoded URLs; frontend uses REACT_APP_BACKEND_URL; backend reads MONGO_URL/DB_NAME/GEMINI_API_KEY from env."
+  ],
+  "updated_files": ["/app/backend/tests/test_pikselikoppi_concierge.py (new)"],
+  "success_rate": {"backend": "97% (32/33 in full run, 1 pre-existing flake; 14/14 in the new concierge file across targeted runs)", "frontend": "100% of requested flows (join + canvas, concierge card, zoom in/out, rescue UI, contact+booth regression, guess via canvas)"},
+  "test_credentials": "None needed. POST /api/join {name} returns X-Token. GEMINI_API_KEY in backend/.env (not printed).",
+  "seed_data_creation": "TEST_cs_*, TEST_ciA/B_*, TEST_gv_*, TEST_gs_*, TEST_rg_*, TEST_ask_*, TEST_q_*, TEST_crA/B_*, TEST_UA*/UB*/UG* players created; each test leaves via /api/leave. No non-test data touched. Concierge state doc was pinned (cell=500500) and next_move_at was pushed to the past to force crown(); this is state the app itself rewrites every 50-70 minutes, so no permanent effect.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Full suite: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/ (about 2 min, ~4-6 Gemini calls). Note: running the suite twice in a row may hit Gemini's per-minute free-tier limit, which makes test_three_asks_then_429 skip rather than fail. For the crown test, we poke db.concierge via pymongo (sync) directly and loop up to 150 random moves (~3s) until A's guess (500510) lands within 100 of the new cell. Join screen testids are 'join-name-input' and 'join-submit-button' (not 'join-input'/'join-submit'). On mobile 390x844 the canvas is 374x750; useful click: center + (120,120) lands on an empty cell."
+}

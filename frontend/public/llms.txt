@@ -1,0 +1,24 @@
+# Picsel
+
+> Picsel on suomenkielinen tekstipohjainen tutustumispeli selaimessa (PWA). Jokainen pelaaja on yksi pikseli 240 × 240 ruudun laudalla, joten laudalle mahtuu 57 600 pelaajaa. Peli on maksuton.
+
+Picsel ei ole anonyymi: pelaajan nimi, pikselin teema ja ruutu näkyvät muille. Yhteys syntyy vain, kun molemmat hyväksyvät, ja silloin voi avata kahdenkeskisen kopin. Kopista tulee laudalla pino, jonka alin jäsen on sen pomo. Lisäksi pelissä on kuiskaukset lähellä oleville, liikennevalo (vihreä = avoin tutustumaan, keltainen = kiinnostunut, punainen = ei yhteydenottoja), oma huone esinekuville, ilmoitustaulu, kalenteri ja concierge, joka vastaa vain sille osoitettuihin viesteihin.
+
+## Sivut
+
+- [Picsel](https://picsel.suomunalle.uno/): peli itse (vaatii JavaScriptin); Markdown-kuvaus: [index.md](https://picsel.suomunalle.uno/index.md)
+- [Tietoa Picselistä](https://picsel.suomunalle.uno/about): mikä Picsel on ja kuka sitä ylläpitää
+- [Yhteystiedot](https://picsel.suomunalle.uno/contact): sähköposti suomunalle@suomunalle.uno
+- [Käyttöehdot](https://picsel.suomunalle.uno/terms): säännöt, näkyvyys ja pikselin poistuminen
+- [Tietosuojaseloste](https://picsel.suomunalle.uno/privacy): käsiteltävät tiedot, säilytys ja oikeudet
+
+## Agenteille
+
+- [MCP Server Card](https://picsel.suomunalle.uno/.well-known/mcp/server-card.json): vain luku -MCP-palvelin osoitteessa https://picsel.suomunalle.uno/mcp (Streamable HTTP)
+- [Laudan tilanne JSON-muodossa](https://picsel.suomunalle.uno/api/public/stats): pelaajat laudalla ja kopeissa sekä viimeisen tunnin tapahtumat
+- [Sivukartta](https://picsel.suomunalle.uno/sitemap.xml)
+
+## Optional
+
+- [Käyttöehdot Markdownina](https://picsel.suomunalle.uno/terms.md)
+- [Tietosuojaseloste Markdownina](https://picsel.suomunalle.uno/privacy.md)

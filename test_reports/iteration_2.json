@@ -1,0 +1,39 @@
+{
+  "summary": "Tested the new random-pixel lobby, the multi-member booth and group expansion. Backend: 13/13 pytest pass. The new file test_pikselikoppi_groups.py covers propose/vote/respond, 403/404/409/401 guards, reject paths, proposer-leave expiry, 3-person hang-up and 2-person close. The old test was updated to the members/seat schema. Frontend: 3-context Playwright run at 390x800 (A, B, C) plus a desktop check at 1920x1080. Every requested flow passed: join, equal-size non-overlapping pixels fully inside the room (94px on mobile, 250px on desktop), no images, dotted background, no horizontal overflow. The pixel card opens without moving pixels. Contact flow, booth flow (seats #10/#11, each user's member line names the other), chat, outsider 404, the expand rule, and the propose list showing only my own contacts all passed. C accepting first stays in the lobby; once B approves, C enters seat #12 and sees the chat history. When C hangs up, A and B stay; when B hangs up, both return to the lobby. Palette rotates. One real hang bug was found by code review plus simulation (lobby scatter).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "try_finalize() via concurrent vote/respond", "issue": "Two concurrent final approvals can both reach claim(). The second fails the conditional claim and sets the join status to 'expired' after or before the first sets 'accepted', so the final status depends on timing. The invitee still joins correctly (claim is atomic). Status bookkeeping only; use a conditional update {status:'pending'} -> 'finalizing'."},
+      {"endpoint": "/api/state (first run of old suite)", "issue": "One flaky failure on the first run of the old suite: contacts/request returned a non-'status' body (likely a transient 404 during a backend hot reload; the run took 79s vs 17s normally). Passed on rerun. Flaky rate 1/2 runs on that test."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Lobby.jsx scatter()", "issue": "Can loop forever and freeze the tab. On a collision it probes with c=(c+7)%cells. When cols*rows is a multiple of 7 (e.g. 7 players -> n=21 -> 21 cells on mobile and desktop; 11 players -> 35 cells at 768px), probing only visits cells in the same residue mod 7. If more ids hash into that class than it has cells (3 for 21), while(taken.has(c)) never ends. A node simulation with random UUIDs at real viewport sizes hit the hang in about 1-6% of lobbies with 7 players. Fix: probe with step 1 (c=(c+1)%cells) or a step coprime to cells.", "selector": "[data-testid=lobby-room]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Booth (mobile 390x800)", "issues": ["The 'Koppi auki: ...' toast (bottom-center, offset 96) sits at y=714-784 and covers the message composer for its full duration on entering a booth. It no longer covers the header. Consider a top offset below the header, or a shorter duration in the booth."]},
+      {"screen": "Lobby pixel card", "issues": ["The card docks at the bottom (mobile y~618-788). It can hide pixels in the bottom rows, including the tapped one. This is acceptable, but consider highlighting the selected pixel or placing the card on the opposite side."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_pikselikoppi_api.py", "/app/backend/tests/test_pikselikoppi_groups.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "HIGH: fix the infinite loop in Lobby.jsx scatter(): use step 1 or a step coprime to cells (cells=21 with 7 players can freeze the browser)",
+    "Low: move or shorten the booth-entry toast so it does not cover the composer on mobile",
+    "Low: make try_finalize idempotent under concurrent final votes (status bookkeeping)"
+  ],
+  "critical_code_review_comments": [
+    "Lobby.jsx scatter: the (c+7)%cells probe is not a full cycle when cells%7==0 -> possible infinite loop (verified by simulation)",
+    "server.py booth_view runs is_contact() per lobby player (N queries every 2s poll per booth member); fine for an MVP, but batch it with a single $in query",
+    "server.py lobby_view group_invites computes 'waiting' but the frontend never shows it",
+    "Overall clean: _id excluded, Pydantic models, atomic seat counter and conditional claim, data-testids present on all requested elements"
+  ],
+  "updated_files": ["/app/backend/tests/test_pikselikoppi_api.py (schema update number/partner -> seat/members)", "/app/backend/tests/test_pikselikoppi_groups.py (new)"],
+  "success_rate": {"backend": "100% (13/13)", "frontend": "100% of requested flows; 1 latent hang bug found by code review"},
+  "test_credentials": "None needed (guest nicknames). /app/memory/test_credentials.md exists.",
+  "seed_data_creation": "Created TEST_GA/GB/GC/GD/RA/RB/RC* (API), TEST_UiA/UiB/UiC and TEST_DeskA/DeskB (UI) players with contacts, booths and messages. All left via /api/leave. Nothing deleted. The real player 'Hoko' was in the lobby; I only opened its pixel card, with no action taken.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/ (about 17s). For UI, use browser.new_context() per user and get ids by fetching /api/state with localStorage 'pikselikoppi_token'. The group-invite accept selector is [data-testid^=group-invite-][data-testid$=-accept]. To retest the scatter fix, put 7 players in the lobby."
+}

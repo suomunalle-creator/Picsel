@@ -1,0 +1,6 @@
+**/node_modules
+frontend/build
+backend/__pycache__
+.git
+.screenshots
+test_reports

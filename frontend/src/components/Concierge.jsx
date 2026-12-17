@@ -1,0 +1,185 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { api, errText } from "../lib/api";
+import { useNudge } from "../lib/realtime";
+import { Shell, Title } from "./Cards";
+import { squareName } from "./PixelWorld";
+import { MarketTable } from "./Market";
+import { MoonCalendar } from "./Calendar";
+
+export const leftText = (c) => (c.unlimited ? "\u221e" : String(c.left));
+
+export const ConciergeCard = ({ concierge, square, refresh, onClose }) => {
+  const [msgs, setMsgs] = useState([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState("chat");
+  const endRef = useRef(null);
+  useEffect(() => {
+    let alive = true;
+    api.conciergeMessages().then((d) => alive && setMsgs(d)).catch((e) => toast.error(errText(e)));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "nearest" });
+  }, [msgs]);
+
+  const ask = async (e) => {
+    e.preventDefault();
+    const q = text.trim();
+    if (!q) return;
+    setBusy(true);
+    try {
+      const { reply } = await api.askConcierge(q);
+      setMsgs((m) => [...m, { id: `u${m.length}`, role: "user", text: q }, { id: `a${m.length}`, role: "assistant", text: reply }]);
+      setText("");
+    } catch (err) {
+      toast.error(errText(err));
+    }
+    setBusy(false);
+    refresh();
+  };
+
+  return (
+    <Shell title={<Title text={"\u25c8"} />} square={square} onClose={onClose}>
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === "chat"} className={`px-btn${tab === "chat" ? "" : " ghost"}`}
+          onClick={() => setTab("chat")} data-testid="concierge-tab-chat">{"\u25c8"}</button>
+        <button role="tab" aria-selected={tab === "market"} className={`px-btn${tab === "market" ? "" : " ghost"}`}
+          onClick={() => setTab("market")} data-testid="concierge-tab-market">PÖRSSI</button>
+        <button role="tab" aria-selected={tab === "cal"} className={`px-btn${tab === "cal" ? "" : " ghost"}`}
+          onClick={() => setTab("cal")} data-testid="concierge-tab-calendar">{"\u263e"}</button>
+      </div>
+      {tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : <>
+      <div className="c-chat" data-testid="concierge-messages">
+        {msgs.map((m) => (
+          <p key={m.id} className={`bubble ${m.role === "user" ? "mine" : ""}`} data-testid={`concierge-msg-${m.role}`}>{m.text}</p>
+        ))}
+        {busy && <p className="sub dim" data-testid="concierge-thinking">...</p>}
+        <span ref={endRef} />
+      </div>
+      <form className="composer" onSubmit={ask} data-testid="concierge-form">
+        <input className="px-input" maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder="?" aria-label="Kysy" data-testid="concierge-input" />
+        <button className="px-btn" disabled={busy || !text.trim()} aria-label="Lähetä" data-testid="concierge-send">▶</button>
+      </form>
+      </>}
+    </Shell>
+  );
+};
+
+export const RescueButton = ({ concierge, onDone }) => {
+  const [busy, setBusy] = useState(false);
+  const empty = !concierge.unlimited && concierge.left < 1;
+  const run = async () => {
+    setBusy(true);
+    try {
+      await api.rescue();
+    } catch (e) {
+      toast.error(errText(e));
+    }
+    setBusy(false);
+    onDone();
+  };
+  return (
+    <button className="px-btn" disabled={busy || empty} onClick={run} aria-label="Pyydä conciergea" data-testid="rescue-button">
+      {busy ? "..." : `\u25c8 ${leftText(concierge)}`}
+    </button>
+  );
+};
+
+export const GuessCard = ({ cell, guess, refresh, onClose }) => {
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await api.guess(cell);
+    } catch (e) {
+      toast.error(errText(e));
+    }
+    setBusy(false);
+    refresh();
+  };
+  return (
+    <Shell title={<Title text={squareName(cell)} />} onClose={onClose}>
+      <button className="px-btn big" disabled={busy || guess === cell} onClick={send} aria-label="Arvaa conciergen seuraava paikka"
+        data-testid="guess-button">{guess === cell ? "\u25c8 \u2713" : "\u25c8 ?"}</button>
+    </Shell>
+  );
+};
+
+const Thread = ({ q, picked, onPick }) => (
+  <div className="thread" data-testid="public-thread">
+    <button type="button" className={`bubble q ${picked ? "sel" : ""}`} onClick={onPick} aria-label="Vastaa tähän"
+      data-testid="public-question"><span className="dim">{q.name}</span> {q.text}</button>
+    {q.replies.map((r) => (
+      <p key={r.id} className="bubble reply" data-testid="public-reply"><span className="dim">{r.name}</span> {r.text}</p>
+    ))}
+  </div>
+);
+
+export const PublicCard = ({ square, onClose }) => {
+  const [rows, setRows] = useState([]);
+  const [text, setText] = useState("");
+  const [to, setTo] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const endRef = useRef(null);
+  const onNudge = useCallback((m) => {
+    if (m.t === "state") api.questions().then(setRows).catch(() => {});
+  }, []);
+  useNudge(onNudge);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => api.questions().then((d) => alive && setRows(d)).catch(() => {});
+    load();
+    const t = setInterval(load, 5000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "nearest" });
+  }, [rows.length]);
+
+  const send = async (e) => {
+    e.preventDefault();
+    const q = text.trim();
+    if (!q) return;
+    setBusy(true);
+    try {
+      await api.askAll(q, to);
+      setText("");
+      setTo(null);
+      setRows(await api.questions());
+      if (q.startsWith("\u25c8")) setTimeout(() => api.questions().then(setRows).catch(() => {}), 4000);
+    } catch (err) {
+      toast.error(errText(err));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Shell title={<Title text="Ilmoitustaulu" />} square={square} onClose={onClose}>
+      <div className="c-chat" data-testid="public-questions">
+        {rows.map((r) => (
+          <Thread key={r.id} q={r} picked={to === r.id} onPick={() => setTo(to === r.id ? null : r.id)} />
+        ))}
+        <span ref={endRef} />
+      </div>
+      <form className="composer" onSubmit={send} data-testid="public-form">
+        <button type="button" className={`px-btn${text.startsWith("\u25c8") ? " hot" : " ghost"}`}
+          onClick={() => setText((t) => (t.startsWith("\u25c8") ? t.replace(/^\u25c8\s*/, "") : `\u25c8 ${t}`))}
+          aria-label="Osoita conciergelle" data-testid="public-to-concierge">{"\u25c8"}</button>
+        <input className="px-input" maxLength={200} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder={to ? "\u21b3" : "?"} aria-label="Kirjoita ilmoitustaululle" data-testid="public-input" />
+        <button className="px-btn" disabled={busy || !text.trim()} aria-label="Lähetä" data-testid="public-send">▶</button>
+      </form>
+    </Shell>
+  );
+};

@@ -1,0 +1,21 @@
+{
+  "name": "picsel",
+  "private": true,
+  "type": "module",
+  "description": "Picsel for Node.js hosting (Hostinger web hosting): server-node/ serves the API and the built React app.",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "node scripts/prebuilt-check.cjs",
+    "build:web": "cd frontend && npx --yes yarn@1.22.22 install --frozen-lockfile --network-timeout 600000 && REACT_APP_BACKEND_URL= REACT_APP_REALTIME=off GENERATE_SOURCEMAP=false npx --yes yarn@1.22.22 build",
+    "start": "node server-node/index.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@google/genai": "^3.9.0",
+    "compression": "^1.8.2",
+    "express": "^5.1.0",
+    "mongodb": "^7.10.0"
+  }
+}

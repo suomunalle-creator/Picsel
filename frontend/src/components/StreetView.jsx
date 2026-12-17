@@ -1,0 +1,396 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LIGHTS } from "./Light";
+import { cellOf, squareName } from "./PixelWorld";
+
+// The world outside the pixels. Every square of the board is a building (or an empty lot) and the
+// gaps between squares are straight streets. Zooming out of a room lands you on the street in front
+// of that pixel; zooming further out rises over the roofs to a bird's eye view and finally the map.
+const N = 240;
+const B = 8; // building footprint (same as the room floor: 8 x 8)
+const S = 6; // street width
+const P = B + S; // one block = building + street
+const BH = 9; // building height (same as the room)
+const EYE = 0.66;
+const NEAR = 0.15;
+// Zoom-out stages: camera height, how far behind you it sits, how far down it looks, how many
+// blocks around you are drawn.
+const ALT = [
+  { h: EYE, back: 2.8, pitch: 0.12, r: 4 },
+  { h: 3, back: 6, pitch: -0.2, r: 4 },
+  { h: 9, back: 12, pitch: -0.5, r: 5 },
+  { h: 24, back: 22, pitch: -0.78, r: 7 },
+  { h: 60, back: 36, pitch: -1.02, r: 10 },
+  { h: 140, back: 50, pitch: -1.25, r: 15 },
+];
+export const STREET_TOP = ALT.length - 1;
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const lerp = (a, b, t) => a + (b - a) * t;
+const colOf = (cell) => cell % N;
+const rowOf = (cell) => Math.floor(cell / N);
+
+// You stand in front of a pixel's door: on the street below it (south), facing north.
+export const doorOf = (cell) => ({ x: colOf(cell) * P + B / 2, z: rowOf(cell) * P + B + S / 2 });
+const lineX = (x) => Math.round((x - B - S / 2) / P) * P + B + S / 2;
+const lineZ = (z) => Math.round((z - B - S / 2) / P) * P + B + S / 2;
+const clampW = (v) => Math.max(-S / 2, Math.min(N * P - S / 2, v));
+// Snap a ground point onto the nearest street centre line.
+const snap = (x, z) => {
+  const lx = lineX(x);
+  const lz = lineZ(z);
+  return Math.abs(x - lx) < Math.abs(z - lz) ? { x: clampW(lx), z: clampW(z) } : { x: clampW(x), z: clampW(lz) };
+};
+const onV = (p) => Math.abs(p.x - lineX(p.x)) < 0.01;
+const onH = (p) => Math.abs(p.z - lineZ(p.z)) < 0.01;
+// Walk along the streets only: a path of straight legs from a to b, turning at crossings.
+const route = (a, b) => {
+  if ((onV(a) && onV(b) && Math.abs(a.x - b.x) < 0.01) || (onH(a) && onH(b) && Math.abs(a.z - b.z) < 0.01)) return [b];
+  if (onV(a) && onH(b)) return [{ x: a.x, z: b.z }, b];
+  if (onH(a) && onV(b)) return [{ x: b.x, z: a.z }, b];
+  if (onV(a)) {
+    const z = lineZ((a.z + b.z) / 2);
+    return [{ x: a.x, z }, { x: b.x, z }, b];
+  }
+  const x = lineX((a.x + b.x) / 2);
+  return [{ x, z: a.z }, { x, z: b.z }, b];
+};
+
+const camera = ({ W, H }, pos, yaw, alt) => {
+  const i = Math.min(ALT.length - 2, Math.floor(alt));
+  const t = alt - i;
+  const st = {
+    h: lerp(ALT[i].h, ALT[i + 1].h, t), back: lerp(ALT[i].back, ALT[i + 1].back, t), pitch: lerp(ALT[i].pitch, ALT[i + 1].pitch, t),
+    r: Math.round(lerp(ALT[i].r, ALT[i + 1].r, t)),
+  };
+  const dir = [Math.sin(yaw), 0, -Math.cos(yaw)];
+  const CAM = [pos.x - dir[0] * st.back, st.h, pos.z - dir[2] * st.back];
+  const fwd = [dir[0] * Math.cos(st.pitch), Math.sin(st.pitch), dir[2] * Math.cos(st.pitch)];
+  const right = [Math.cos(yaw), 0, Math.sin(yaw)];
+  const up = [right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2], right[0] * fwd[1] - right[1] * fwd[0]];
+  const f = Math.min(W, H * 0.8) * 0.62;
+  const cy = H * 0.56;
+  const toCam = (p) => {
+    const d = sub(p, CAM);
+    return [dot(d, right), dot(d, up), dot(d, fwd)];
+  };
+  const toScreen = (c) => [W / 2 + (f * c[0]) / c[2], cy - (f * c[1]) / c[2]];
+  const ground = (sx, sy) => {
+    const a = (sx - W / 2) / f;
+    const b = (cy - sy) / f;
+    const d = [0, 1, 2].map((k) => fwd[k] + right[k] * a + up[k] * b);
+    if (d[1] >= -1e-6) return null;
+    const k = -CAM[1] / d[1];
+    return { x: CAM[0] + d[0] * k, z: CAM[2] + d[2] * k };
+  };
+  return { CAM, st, f, toCam, toScreen, ground };
+};
+
+const clip = (cam, pts3) => {
+  const c = pts3.map(cam.toCam);
+  const out = [];
+  for (let i = 0; i < c.length; i++) {
+    const a = c[i];
+    const b = c[(i + 1) % c.length];
+    if (a[2] >= NEAR) out.push(a);
+    if ((a[2] >= NEAR) !== (b[2] >= NEAR)) {
+      const t = (NEAR - a[2]) / (b[2] - a[2]);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]);
+    }
+  }
+  return out.length > 2 ? out.map(cam.toScreen).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ") : null;
+};
+
+// A building's faces that look at the camera (a box never hides its own faces from itself).
+const boxFaces = (cam, x0, z0, h) => {
+  const x1 = x0 + B;
+  const z1 = z0 + B;
+  const [cx, , cz] = cam.CAM;
+  const faces = [];
+  if (cam.CAM[1] > h) faces.push({ side: "top", pts: [[x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1]] });
+  if (cz > z1) faces.push({ side: "s", pts: [[x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1]] });
+  if (cz < z0) faces.push({ side: "n", pts: [[x1, 0, z0], [x0, 0, z0], [x0, h, z0], [x1, h, z0]] });
+  if (cx > x1) faces.push({ side: "e", pts: [[x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1]] });
+  if (cx < x0) faces.push({ side: "w", pts: [[x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0]] });
+  return faces;
+};
+
+const useScreen = () => {
+  const get = () => ({ W: window.innerWidth, H: window.innerHeight });
+  const [s, setS] = useState(get);
+  useEffect(() => {
+    const on = () => setS(get());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return s;
+};
+
+// A pile grows the city upwards: one floor per member, a block of flats owned by its bottom member.
+const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
+const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb" };
+
+export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) => {
+  const scr = useScreen();
+  const [pos, setPos] = useState(() => doorOf(startCell));
+  const [yaw, setYaw] = useState(0);
+  const [alt, setAlt] = useState(0);
+  const altGoal = useRef(0);
+  const walk = useRef(null);
+  const drag = useRef(null);
+  const pinch = useRef(null);
+
+  // Which pixel stands on which square.
+  const byCell = useMemo(() => {
+    const m = new Map();
+    for (const it of items) m.set(cellOf(it), it);
+    return m;
+  }, [items]);
+
+  // One animation loop moves the walker along its route and eases the camera height.
+  useEffect(() => {
+    let raf;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      setAlt((a) => (Math.abs(altGoal.current - a) < 0.005 ? altGoal.current : a + (altGoal.current - a) * Math.min(1, dt * 7)));
+      const w = walk.current;
+      if (w && w.legs.length) {
+        setPos((p) => {
+          const to = w.legs[0];
+          const d = Math.hypot(to.x - p.x, to.z - p.z);
+          const step = 14 * dt;
+          if (d <= step) {
+            w.legs.shift();
+            return { x: to.x, z: to.z };
+          }
+          return { x: p.x + ((to.x - p.x) / d) * step, z: p.z + ((to.z - p.z) / d) * step };
+        });
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const cam = camera(scr, pos, yaw, alt);
+  const here = { c: Math.floor(pos.x / P), r: Math.floor(pos.z / P) };
+
+  const zoomTo = (g) => {
+    if (g > STREET_TOP) {
+      onMap(nearestCell());
+      return;
+    }
+    altGoal.current = Math.max(0, g);
+  };
+  // The square whose door you stand at (or the closest one).
+  const nearestCell = () => {
+    const c = Math.max(0, Math.min(N - 1, Math.floor(pos.x / P)));
+    const r = Math.max(0, Math.min(N - 1, Math.round((pos.z - B - S / 2) / P)));
+    return r * N + c;
+  };
+  const zoomIn = () => {
+    if (altGoal.current > 0) {
+      zoomTo(Math.ceil(altGoal.current) - 1);
+      return;
+    }
+    // At street level, zooming in walks you in through the door in front of you.
+    const cell = nearestCell();
+    const it = byCell.get(cell);
+    const d = doorOf(cell);
+    if (it && Math.hypot(d.x - pos.x, d.z - pos.z) < 3) onEnter(it);
+  };
+  const zoomOut = () => zoomTo(Math.floor(altGoal.current + 0.001) + 1);
+
+  const goTo = (p) => {
+    const t = snap(p.x, p.z);
+    walk.current = { legs: route(snap(pos.x, pos.z), t) };
+  };
+
+  // Drag turns you around; a short tap walks or opens a door.
+  const down = (e) => {
+    drag.current = { x: e.clientX, y: e.clientY, yaw, moved: false };
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d || pinch.current) return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 6 || Math.abs(e.clientY - d.y) > 6) d.moved = true;
+    if (d.moved) setYaw(d.yaw - dx * 0.006);
+  };
+  const up = () => {
+    setTimeout(() => {
+      drag.current = null;
+    }, 0);
+  };
+  const tapped = () => !drag.current?.moved;
+  const tapGround = (e) => {
+    if (!tapped()) return;
+    const r = e.currentTarget.ownerSVGElement?.getBoundingClientRect() || e.currentTarget.getBoundingClientRect();
+    const g = cam.ground(e.clientX - r.left, e.clientY - r.top);
+    if (g) goTo(g);
+  };
+  const tapBuilding = (cell, it) => (e) => {
+    e.stopPropagation();
+    if (!tapped()) return;
+    const d = doorOf(cell);
+    if (Math.hypot(d.x - pos.x, d.z - pos.z) < 3 || alt > 0.5) {
+      if (it) onEnter(it);
+      return;
+    }
+    goTo(d);
+  };
+  const wheel = (e) => (e.deltaY > 0 ? zoomOut() : zoomIn());
+  const fingers = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const touchStart = (e) => {
+    if (e.touches.length === 2) pinch.current = { d: fingers(e.touches), done: false };
+  };
+  const touchMove = (e) => {
+    const p = pinch.current;
+    if (!p || e.touches.length !== 2 || p.done) return;
+    const k = fingers(e.touches) / p.d;
+    if (k < 0.8) {
+      p.done = true;
+      zoomOut();
+    } else if (k > 1.25) {
+      p.done = true;
+      zoomIn();
+    }
+  };
+  const touchEnd = (e) => {
+    if (e.touches.length < 2) pinch.current = null;
+  };
+
+  // Everything in reach, drawn far to near.
+  const R = cam.st.r;
+  const blocks = [];
+  for (let r = here.r - R; r <= here.r + R; r++) {
+    if (r < 0 || r >= N) continue;
+    for (let c = here.c - R; c <= here.c + R; c++) {
+      if (c < 0 || c >= N) continue;
+      const cell = r * N + c;
+      const it = byCell.get(cell);
+      const x0 = c * P;
+      const z0 = r * P;
+      const cc = cam.toCam([x0 + B / 2, BH / 2, z0 + B / 2]);
+      if (cc[2] < -B * 1.5) continue;
+      blocks.push({ cell, it, x0, z0, depth: Math.hypot(...cc) });
+    }
+  }
+  blocks.sort((a, b) => b.depth - a.depth);
+
+  const span = [(here.c - R - 1) * P, (here.c + R + 2) * P, (here.r - R - 1) * P, (here.r + R + 2) * P];
+  const ground = clip(cam, [[span[0], 0, span[2]], [span[1], 0, span[2]], [span[1], 0, span[3]], [span[0], 0, span[3]]]);
+  const seg = ([p, q]) => {
+    let a = cam.toCam(p);
+    let b = cam.toCam(q);
+    if (a[2] < NEAR && b[2] < NEAR) return null;
+    if (a[2] < NEAR) a = a.map((v, i) => v + (b[i] - v) * ((NEAR - a[2]) / (b[2] - a[2])));
+    if (b[2] < NEAR) b = b.map((v, i) => v + (a[i] - v) * ((NEAR - b[2]) / (a[2] - b[2])));
+    const [x1, y1] = cam.toScreen(a);
+    const [x2, y2] = cam.toScreen(b);
+    return { x1, y1, x2, y2 };
+  };
+
+  const colorOf = (it) => (it.kind === "me" || it.kind === "player" ? (LIGHTS[it.light] || LIGHTS.green).color : KIND_COLOR[it.kind] || "#ff2e88");
+  const meFig = (() => {
+    if (alt < 0.3) return null;
+    const a = cam.toCam([pos.x, 0, pos.z]);
+    const b = cam.toCam([pos.x, 1.8, pos.z]);
+    if (a[2] < NEAR || b[2] < NEAR) return null;
+    const [x1, y1] = cam.toScreen(a);
+    const [x2, y2] = cam.toScreen(b);
+    return { x1, y1, x2, y2, hr: Math.max(2, (y1 - y2) * 0.18) };
+  })();
+  const sq = squareName(nearestCell());
+
+  return (
+    <section className="street" data-testid="street-view" aria-label={`Kadulla ruudun ${sq} kohdalla`}>
+      <svg className="street-svg" viewBox={`0 0 ${scr.W} ${scr.H}`} onPointerDown={down} onPointerMove={move} onPointerUp={up}
+        onPointerCancel={up} onWheel={wheel} onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}
+        data-testid="street-svg">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#07010f" />
+            <stop offset="1" stopColor="#3a1050" />
+          </linearGradient>
+        </defs>
+        <rect width={scr.W} height={scr.H} fill="url(#sky)" />
+        {ground && <polygon points={ground} className="street-ground" onClick={tapGround} data-testid="street-ground" />}
+        {blocks.map(({ cell, it, x0, z0 }) => {
+          if (!it) {
+            // Nobody lives here: the cube is only a dim outline.
+            return (
+              <g key={cell} className="street-empty" onClick={tapGround}>
+                {boxFaces(cam, x0, z0, BH).map((fc) => {
+                  const pts = clip(cam, fc.pts);
+                  return pts && <polygon key={fc.side} points={pts} />;
+                })}
+              </g>
+            );
+          }
+          const col = colorOf(it);
+          const mine = it.kind === "me";
+          return (
+            <g key={cell} className={`street-bld${mine ? " mine" : ""}`} style={{ "--l": col }} onClick={tapBuilding(cell, it)}
+              data-testid={mine ? "street-home" : `street-bld-${it.key}`}>
+              {boxFaces(cam, x0, z0, BH * floorsOf(it)).map((fc) => {
+                const pts = clip(cam, fc.pts);
+                return pts && <polygon key={fc.side} points={pts} className={`f-${fc.side}`} />;
+              })}
+              {floorsOf(it) > 1 && (
+                <g className="street-floors">
+                  {boxFaces(cam, x0, z0, BH * floorsOf(it)).filter((fc) => fc.side !== "top").flatMap((fc) =>
+                    Array.from({ length: floorsOf(it) - 1 }, (_, k) => {
+                      const y = BH * (k + 1);
+                      const l = seg([[fc.pts[0][0], y, fc.pts[0][2]], [fc.pts[1][0], y, fc.pts[1][2]]]);
+                      return l && <line key={`${fc.side}${k}`} {...l} />;
+                    }))}
+                </g>
+              )}
+              {(() => {
+                // The door on the south face, where the street meets the pixel.
+                if (cam.CAM[2] <= z0 + B) return null;
+                const door = clip(cam, [[x0 + B / 2 - 0.6, 0, z0 + B + 0.01], [x0 + B / 2 + 0.6, 0, z0 + B + 0.01],
+                  [x0 + B / 2 + 0.6, 1.6, z0 + B + 0.01], [x0 + B / 2 - 0.6, 1.6, z0 + B + 0.01]]);
+                return door && <polygon points={door} className="street-door" />;
+              })()}
+            </g>
+          );
+        })}
+        {blocks.filter((b) => b.it && b.depth < 90).map(({ cell, it, x0, z0, depth }) => {
+          const c = cam.toCam([x0 + B / 2, BH * floorsOf(it) + 1, z0 + B / 2]);
+          if (c[2] < NEAR) return null;
+          const [x, y] = cam.toScreen(c);
+          const size = Math.max(9, Math.min(18, (cam.f * 1.1) / depth));
+          return (
+            <text key={`t${cell}`} x={x} y={y} textAnchor="middle" className="street-name" style={{ fontSize: size }}>
+              {it.kind === "me" ? "KOTI" : it.label}
+              {it.kind !== "pile" && floorsOf(it) > 1 && <tspan x={x} dy="1.3em" className="street-owner">{`${floorsOf(it)} krs`}</tspan>}
+              {it.kind === "pile" && (
+                <tspan x={x} dy="1.3em" className="street-owner">{`${it.count} krs · omistaja ${it.pile?.admin?.name || "?"}`}</tspan>
+              )}
+            </text>
+          );
+        })}
+        {meFig && (
+          <g className="street-me" data-testid="street-me">
+            <line x1={meFig.x1} y1={meFig.y1} x2={meFig.x2} y2={meFig.y2 + meFig.hr * 2} />
+            <circle cx={meFig.x2} cy={meFig.y2 + meFig.hr} r={meFig.hr} />
+          </g>
+        )}
+      </svg>
+      <div className="street-head">
+        <button className="px-btn" onClick={onClose} data-testid="street-close">KOTIIN</button>
+        <span className="street-where" data-testid="street-where">KATU · {sq}</span>
+        <button className="px-btn" onClick={() => onMap(nearestCell())} data-testid="street-map">KARTTA</button>
+      </div>
+      <p className="street-hint">Napauta katua: kävele. Napauta taloa: mene ovelle ja sisään. Raahaa: käänny.</p>
+      <div className="room-zoom">
+        <button className="px-btn" onClick={zoomIn} aria-label="Lähennä" data-testid="street-zoom-in">+</button>
+        <button className="px-btn" onClick={zoomOut} aria-label="Loitonna" data-testid="street-zoom-out">−</button>
+      </div>
+    </section>
+  );
+};

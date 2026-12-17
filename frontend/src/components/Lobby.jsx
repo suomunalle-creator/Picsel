@@ -1,0 +1,201 @@
+import { useEffect, useMemo, useState } from "react";
+import { LogOut, MessagesSquare } from "lucide-react";
+import { toast } from "sonner";
+import { LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
+import { MeCard, PileCard, PlayerCard } from "./Cards";
+import { HALL, PixelRoom } from "./PixelRoom";
+import { StreetView } from "./StreetView";
+import { ConciergeCard, GuessCard, PublicCard } from "./Concierge";
+import { Requests } from "./Requests";
+import { WhispersCard } from "./Whispers";
+import { Ticker } from "./Market";
+import { GameClock } from "./GameClock";
+import { LIGHTS, ORDER } from "./Light";
+import { api, errText } from "../lib/api";
+
+const useItems = (state) => useMemo(() => [
+  // Living upstairs you have no street-level pixel of your own: your home is the owner's square.
+  { key: state.me.id, kind: "me", light: state.me.light, fresh: state.my_wall.fresh, testId: "pixel-me", label: "Sinä",
+    storeys: state.me.storeys || 1, ...(state.me.stack_on ? { cell: cellOf({ key: state.me.stack_on }) } : {}) },
+  ...state.lobby.filter((p) => !p.stack_on).map((p) => ({ key: p.id, kind: "player", relation: p.relation, light: p.light, fresh: p.fresh,
+    storeys: p.storeys || 1, testId: `pixel-${p.id}`, label: p.name })),
+  ...state.piles.map((pl) => ({ key: `pile-${pl.id}`, kind: "pile", count: pl.count, pile: pl, testId: `pile-${pl.id}`, label: pl.theme || `Ryhmä ${pl.count}` })),
+  { key: "concierge", kind: "concierge", cell: state.concierge.cell, testId: "pixel-concierge", label: "Concierge" },
+  { key: "public", kind: "public", cell: PUBLIC_CELL, fresh: state.board_fresh, testId: "pixel-public", label: "Ilmoitustaulu" },
+], [state]);
+
+export const Lobby = ({ state, refresh, onLeave }) => {
+  const [openKey, setOpenKey] = useState(null);
+  const [cell, setCell] = useState(null);
+  const items = useItems(state);
+  const open = items.find((i) => i.key === openKey);
+  const [meCard, setMeCard] = useState(false);
+  const [visit, setVisit] = useState(null); // id of the pixel whose room you are visiting
+  const [askConcierge, setAskConcierge] = useState(false); // the concierge's card, opened in the hall
+  const close = () => {
+    setOpenKey(null);
+    setMeCard(false);
+    setVisit(null);
+    setAskConcierge(false);
+  };
+  // The street outside the pixels: { cell } of the door you stand at, or null on the map.
+  const [street, setStreet] = useState(null);
+  const myCell = cellOf(items[0]);
+  const toStreet = (c) => {
+    close();
+    setCell(null);
+    setStreet({ cell: c });
+  };
+  const toMap = (c) => {
+    setStreet(null);
+    setJump({ cell: c });
+  };
+  // Through a door: your own room, a neighbour's room (unless they are on red), else their card.
+  const enter = (it) => {
+    setStreet({ cell: cellOf(it) });
+    setMeCard(false);
+    setOpenKey(it.key);
+    setVisit(it.kind === "player" && it.light !== "red" ? it.key : null);
+  };
+  const [jump, setJump] = useState(() => {
+    const c = parseSquare(new URLSearchParams(window.location.search).get("sq") || "");
+    return c === null ? null : { cell: c, link: true };
+  });
+  useEffect(() => {
+    if (!jump?.link) return;
+    const hit = items.find((i) => cellOf(i) === jump.cell);
+    if (hit) setOpenKey(hit.key);
+    else setCell(jump.cell);
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [goto, setGoto] = useState("");
+  // Whispers are read around what you are looking at: an opened pixel, a picked square, else home.
+  const [whispers, setWhispers] = useState(null);
+  const openWhispers = () => {
+    setWhispers({ center: open && open.kind !== "me" ? cellOf(open) : cell });
+    setOpenKey(null);
+    setCell(null);
+  };
+  // From a whisper to its writer's pixel (or their square, if they are not on the board right now).
+  const goAuthor = (a) => {
+    setWhispers(null);
+    const hit = items.find((i) => i.key === a.id);
+    setJump({ cell: a.cell });
+    if (hit) {
+      setOpenKey(hit.key);
+      setCell(null);
+    } else {
+      setOpenKey(null);
+      setCell(a.cell);
+    }
+  };
+  const sq = open ? squareName(cellOf(open)) : null;
+  const go = (e) => {
+    e.preventDefault();
+    const c = parseSquare(goto);
+    if (c === null) {
+      toast.error(`A1 \u2013 ${LAST_SQUARE}`);
+      return;
+    }
+    setJump({ cell: c });
+    setOpenKey(null);
+    setCell(c);
+    setGoto("");
+  };
+  const pickItem = (k) => {
+    setOpenKey(k);
+    setCell(null);
+  };
+  const blind = async () => {
+    try {
+      if (state.blind_waiting) await api.blindLeave();
+      else await api.blindJoin();
+    } catch (e) {
+      toast.error(errText(e));
+    }
+    refresh();
+  };
+  const cycleLight = async () => {
+    const next = ORDER[(ORDER.indexOf(state.me.light) + 1) % ORDER.length];
+    try {
+      await api.setLight(next);
+      toast(`${LIGHTS[next].label}: ${LIGHTS[next].text}`);
+    } catch (e) {
+      toast.error(errText(e));
+    }
+    refresh();
+  };
+  const pickCell = (c) => {
+    setCell(c);
+    setOpenKey(null);
+  };
+
+  return (
+    <main className="screen lobby" data-testid="lobby-screen">
+      <header className="topbar slim end">
+        <form className="jump" onSubmit={go} data-testid="jump-form">
+          <input className="px-input" value={goto} maxLength={8} onChange={(e) => setGoto(e.target.value)}
+            placeholder="A1" aria-label="Hyppää ruutuun" autoCapitalize="characters" data-testid="jump-input" />
+        </form>
+        <button className="icon-btn" onClick={openWhispers} aria-label="Kuiskaukset" data-testid="whispers-button">
+          <MessagesSquare size={20} />
+        </button>
+        <button className="icon-btn light-btn" onClick={cycleLight} style={{ "--l": (LIGHTS[state.me.light] || LIGHTS.green).color }}
+          aria-label={`Liikennevalo: ${(LIGHTS[state.me.light] || LIGHTS.green).text}`} data-testid="light-button">
+          <span className="light-dot" />
+        </button>
+        <button className={`icon-btn${state.blind_waiting ? " waiting" : ""}`} onClick={blind}
+          disabled={state.me.light === "red" && !state.blind_waiting}
+          aria-label={state.blind_waiting ? "Peru sokkotreffit" : "Sokkotreffit"} data-testid="blind-button">
+          {state.blind_waiting ? "\u2665\u2026" : "\u2665?"}
+        </button>
+        <button className="icon-btn" onClick={onLeave} aria-label="Poistu" data-testid="lobby-leave-button">
+          <LogOut size={20} />
+        </button>
+      </header>
+      <div className="infobar">
+        <GameClock />
+        <Ticker />
+      </div>
+      <PixelWorld items={items} selected={openKey} guess={state.concierge.guess} pickedCell={cell} jump={jump}
+        onPick={pickItem} onPickCell={pickCell} />
+      <div className="overlay">
+        {street && !open && cell === null && (
+          <StreetView key={street.cell} items={items} meId={state.me.id} startCell={street.cell}
+            onEnter={enter} onMap={toMap} onClose={() => enter(items[0])} />
+        )}
+        {open?.kind === "me" && !meCard && (
+          <PixelRoom me={state.me} refresh={refresh} onCard={() => setMeCard(true)} onClose={close}
+            onOut={() => toStreet(myCell)} />
+        )}
+        {open?.kind === "me" && meCard && (
+          <MeCard me={state.me} fresh={state.my_wall.fresh} concierge={state.concierge} square={sq} refresh={refresh}
+            onClose={() => setMeCard(false)} />
+        )}
+        {open?.kind === "player" && !visit && (
+          <PlayerCard key={open.key} player={state.lobby.find((p) => p.id === open.key)} square={sq} refresh={refresh}
+            onClose={close} onVisit={() => setVisit(open.key)} canMoveUp={!state.me.stack_on && (state.me.storeys || 1) === 1} />
+        )}
+        {open?.kind === "player" && visit && (
+          <PixelRoom me={state.me} ownerId={visit} refresh={refresh} onClose={() => setVisit(null)}
+            onOut={() => toStreet(cellOf(open))} />
+        )}
+        {open?.kind === "pile" && <PileCard pile={open.pile} square={sq} onClose={close} />}
+        {open?.kind === "concierge" && !askConcierge && (
+          <PixelRoom me={state.me} ownerId={HALL} refresh={refresh} onClose={close} onOut={() => toStreet(cellOf(open))}
+            onConcierge={() => setAskConcierge(true)} />
+        )}
+        {open?.kind === "concierge" && askConcierge && (
+          <ConciergeCard concierge={state.concierge} square={sq} refresh={refresh} onClose={() => setAskConcierge(false)} />
+        )}
+        {open?.kind === "public" && <PublicCard square={sq} onClose={close} />}
+        {cell !== null && <GuessCard cell={cell} guess={state.concierge.guess} refresh={refresh} onClose={() => setCell(null)} />}
+        {whispers && !open && cell === null && (
+          <WhispersCard center={whispers.center} onClose={() => setWhispers(null)} onGo={goAuthor} />
+        )}
+        <Requests state={state} refresh={refresh} />
+      </div>
+    </main>
+  );
+};

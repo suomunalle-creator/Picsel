@@ -1,0 +1,36 @@
+{
+  "summary": "First run on Pikselikoppi (Finnish 8-bit PWA: lobby -> contacts -> phone booth chat). Backend: 10 pytest tests passed (auth 401s, input checks, contact request/accept/decline/mutual, booth invite 403 without contact, invite accept/decline, mutual-invite shortcut, booth numbers differ, players in a booth hidden from lobby, chat isolation where C gets 404 on read/send/leave, after-filter, hang up, leave, PWA files). Frontend: two-context Playwright run at 390px covering join, token kept after reload, lobby rows and room avatars, contact flow, booth flow (A #07 / B #08, partner names correct), two-way chat within 4s, colour rotation (--a/--b changed), hang up returns both to lobby with toast, logout clears the token and the player disappears from the other lobby. No horizontal overflow. Every requested flow passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "open_booth()", "issue": "Booth number comes from count_documents({})*2+1, which is not atomic. Two booths opened at the same moment can get the same number. Also, invite/respond read me.booth_id before writing, so in a race a player could end up in two booths (e.g. accepting one invite while another opens). Use an atomic counter / conditional update_many filtered on booth_id None."},
+      {"endpoint": "/api/state", "issue": "If the partner closes the tab without hanging up, the booth stays active forever. Only the partner_online dot shows this, and the remaining user must hang up manually. Consider auto-closing when the partner has been offline longer than ONLINE_SECONDS."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Booth", "issues": ["The top-center sonner toast 'Koppi auki: ...' covers the booth header (booth number, partner name, hang-up button) for a few seconds on mobile. Consider position bottom-center or offset in the booth."]},
+      {"screen": "Join/Lobby", "issues": ["Small tag labels ('INSERT COIN', 'PELAAJA') have low contrast on some palettes (dark text on saturated orange/blue). Check contrast across the rotating palettes."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_pikselikoppi_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Optional: make booth numbering and booth assignment atomic (race conditions)",
+    "Optional: auto-close a booth when the partner has been offline >25s",
+    "Optional: move or offset the toast so it does not cover the booth header on mobile"
+  ],
+  "critical_code_review_comments": [
+    "server.py open_booth: non-atomic count-based number; no guard that both players have booth_id None at write time",
+    "Contacts persist per player id; acceptable since a new join creates a new id",
+    "Code is clean: _id excluded everywhere, Pydantic validation, env vars used, data-testids present"
+  ],
+  "updated_files": ["/app/backend/tests/test_pikselikoppi_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "None needed (guest nicknames). /app/memory/test_credentials.md is an empty template.",
+  "seed_data_creation": "Created TEST_ players (TEST_A*, TEST_B*, TEST_C*, TEST_D*, TEST_E*, TEST_UiA, TEST_UiB) with their contacts, booths and messages. Nothing deleted; all test players left via /api/leave. A non-test player 'Hoko' was in the lobby and was not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=... pytest tests/test_pikselikoppi_api.py. For UI, use page.context.browser.new_context() for a second player; get ids by fetching /api/state with the localStorage token."
+}

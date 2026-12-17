@@ -1,0 +1,100 @@
+import axios from "axios";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const LEGACY = "pikselikoppi_token";
+
+const http = axios.create({ baseURL: API, withCredentials: true });
+
+// Pictures (room things, faces) come as addresses of their own cacheable files: point them at the
+// game's server, wherever it runs.
+const ORIGIN = process.env.REACT_APP_BACKEND_URL || "";
+const fixPics = (v) => {
+  if (Array.isArray(v)) v.forEach(fixPics);
+  else if (v && typeof v === "object") {
+    for (const k of ["img", "face"]) if (typeof v[k] === "string" && v[k].startsWith("/api/img/")) v[k] = ORIGIN + v[k];
+    Object.values(v).forEach((x) => typeof x === "object" && fixPics(x));
+  }
+  return v;
+};
+http.interceptors.response.use((r) => {
+  fixPics(r.data);
+  return r;
+});
+
+export const adoptLegacy = async () => {
+  const old = localStorage.getItem(LEGACY);
+  if (!old) return;
+  localStorage.removeItem(LEGACY);
+  await http.post("/session", null, { headers: { "X-Token": old } }).catch(() => {});
+};
+
+export const errText = (e) => {
+  const d = e?.response?.data?.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d) && d[0]?.msg) return d[0].msg;
+  return "Yhteysvirhe, yritä uudelleen";
+};
+
+export const api = {
+  join: (name, light, pixel_name, extra = {}) => http.post("/join", { name, light, pixel_name, ...extra }).then((r) => r.data),
+  stash: () => http.get("/stash").then((r) => r.data),
+  comeBack: (name, photo_key) => http.post("/return", { name, photo_key }).then((r) => r.data),
+  comeBackByQr: (key) => http.post("/return/qr", { key }).then((r) => r.data),
+  myKey: () => http.get("/me/key").then((r) => r.data),
+  activatePreview: (code) => http.post("/activate/preview", { code }).then((r) => r.data),
+  activate: (code) => http.post("/activate", { code }).then((r) => r.data),
+  joinInfo: () => http.get("/join-info").then((r) => r.data),
+  phoneCode: (phone, purpose) => http.post("/phone/code", { phone, purpose }).then((r) => r.data),
+  comeBackByPhone: (phone, code) => http.post("/return/phone", { phone, code }).then((r) => r.data),
+  leave: () => http.post("/leave"),
+  state: () => http.get("/state").then((r) => r.data),
+  requestContact: (to_id) => http.post("/contacts/request", { to_id }).then((r) => r.data),
+  respondContact: (id, accept) => http.post(`/contacts/${id}/respond`, { accept }),
+  stackAsk: (toId) => http.post("/stack/ask", { to_id: toId }),
+  respondStack: (id, accept) => http.post(`/stack/${id}/respond`, { accept }),
+  inviteBooth: (to_id) => http.post("/booth/invite", { to_id }).then((r) => r.data),
+  respondBooth: (id, accept) => http.post(`/booth/invites/${id}/respond`, { accept }).then((r) => r.data),
+  messages: (bid, after) => http.get(`/booth/${bid}/messages`, { params: after ? { after } : {} }).then((r) => r.data),
+  send: (bid, text) => http.post(`/booth/${bid}/messages`, { text }).then((r) => r.data),
+  leaveBooth: (bid) => http.post(`/booth/${bid}/leave`),
+  propose: (bid, to_id) => http.post(`/booth/${bid}/propose`, { to_id }).then((r) => r.data),
+  vote: (jid, accept) => http.post(`/booth/joins/${jid}/vote`, { accept }).then((r) => r.data),
+  respondJoin: (jid, accept) => http.post(`/booth/joins/${jid}/respond`, { accept }).then((r) => r.data),
+  setTheme: (bid, theme) => http.post(`/booth/${bid}/theme`, { theme }).then((r) => r.data),
+  kick: (bid, to_id) => http.post(`/booth/${bid}/kick`, { to_id }),
+  writeWall: (text) => http.post("/wall", { text }).then((r) => r.data),
+  setLight: (light) => http.post("/me/light", { light }).then((r) => r.data),
+  setPixelName: (pixel_name) => http.post("/me/pixel-name", { pixel_name }).then((r) => r.data),
+  conciergeMessages: () => http.get("/concierge/messages").then((r) => r.data),
+  askConcierge: (text) => http.post("/concierge/ask", { text }).then((r) => r.data),
+  rescue: () => http.post("/concierge/rescue").then((r) => r.data),
+  questions: () => http.get("/questions").then((r) => r.data),
+  askAll: (text, parent_id) => http.post("/questions", { text, parent_id }).then((r) => r.data),
+  guess: (cell) => http.post("/concierge/guess", { cell }).then((r) => r.data),
+  readWall: (pid) => http.get(`/players/${pid}/wall`).then((r) => r.data),
+  market: () => http.get("/market").then((r) => r.data),
+  blindJoin: () => http.post("/blind/join").then((r) => r.data),
+  blindLeave: () => http.post("/blind/leave"),
+  like: (bid) => http.post(`/booth/${bid}/like`).then((r) => r.data),
+  calendar: (year, month) => http.get("/calendar", { params: { year, month } }).then((r) => r.data),
+  calendarAdd: (text, at, place) => http.post("/calendar", { text, at, place }).then((r) => r.data),
+  whispers: (cell) => http.get("/whispers", { params: cell == null ? {} : { cell } }).then((r) => r.data),
+  whisper: (id) => http.get(`/whispers/${id}`).then((r) => r.data),
+  whisperWrite: (text) => http.post("/whispers", { text }).then((r) => r.data),
+  whisperReply: (id, text) => http.post(`/whispers/${id}/replies`, { text }).then((r) => r.data),
+  whisperThanks: (id) => http.post(`/whispers/${id}/thanks`),
+  whisperHide: (id) => http.post(`/whispers/${id}/hide`),
+  calendarDelete: (id) => http.delete(`/calendar/${id}`),
+  room: (owner) => http.get("/room", { params: owner ? { owner } : {} }).then((r) => r.data),
+  roomWalk: (x, z, owner) => http.post("/room/walk", { x, z, owner }).then((r) => r.data),
+  roomLeave: () => http.post("/room/leave"),
+  setFace: (img) => http.post("/me/face", { img }).then((r) => r.data),
+  roomSay: (text, owner) => http.post("/room/say", { text, owner }).then((r) => r.data),
+  roomFigure: (figure) => http.post("/room/figure", { figure }).then((r) => r.data),
+  // spot: { place: "floor" | "wall_x" | "wall_z", x, z, y } or { on: itemId }
+  roomAdd: (img, spot, size) => http.post("/room/items", { img, size, ...spot }).then((r) => r.data),
+  roomMove: (id, spot) => http.post(`/room/items/${id}/move`, spot).then((r) => r.data),
+  roomDelete: (id) => http.delete(`/room/items/${id}`),
+  roomLend: (id, img) => http.post("/room/pics", { id, img }),
+  roomKeepLocal: (id) => http.post(`/room/items/${id}/local`),
+};

@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import "@/App.css";
+import { Toaster, toast } from "sonner";
+import { api, adoptLegacy } from "./lib/api";
+import { startRealtime, stopRealtime, useNudge, useRealtimeConnected } from "./lib/realtime";
+import { usePalette } from "./hooks/usePalette";
+import { JoinScreen } from "./components/JoinScreen";
+import { Lobby } from "./components/Lobby";
+import { Booth } from "./components/Booth";
+import { OfflineBanner } from "./components/OfflineBanner";
+import { SiteLinks } from "./components/SiteLinks";
+import { WaitingScreen } from "./components/Waiting";
+
+const useGameState = () => {
+  const [phase, setPhase] = useState("check");
+  const [state, setState] = useState(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      setState(await api.state());
+      setPhase("in");
+    } catch (e) {
+      if (e?.response?.status === 401) {
+        setState(null);
+        setPhase("out");
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    adoptLegacy().then(refresh);
+  }, [refresh]);
+
+  const picsels = state?.me?.picsels;
+  const lastPicsels = useRef(null);
+  useEffect(() => {
+    if (picsels === undefined) return;
+    if (lastPicsels.current !== null && picsels > lastPicsels.current) toast(`+${picsels - lastPicsels.current} \u25c6`);
+    lastPicsels.current = picsels;
+  }, [picsels]);
+
+  const crowded = (state?.lobby?.length || 0) > 100;
+  const live = useRealtimeConnected();
+
+  useEffect(() => {
+    if (phase !== "in") return undefined;
+    startRealtime();
+    return stopRealtime;
+  }, [phase]);
+
+  const onNudge = useCallback((msg) => {
+    if (msg.t === "state") refresh();
+  }, [refresh]);
+  useNudge(onNudge);
+
+  useEffect(() => {
+    if (phase !== "in") return undefined;
+    // While the socket is up, polling only keeps presence and catches timeouts.
+    const t = setInterval(refresh, live ? 10000 : crowded ? 4000 : 2000);
+    return () => clearInterval(t);
+  }, [phase, refresh, crowded, live]);
+
+  const leave = async () => {
+    try {
+      await api.leave();
+    } catch (e) {
+      console.error("leave failed", e);
+    }
+    setState(null);
+    setPhase("out");
+  };
+
+  return { phase, state, refresh, leave };
+};
+
+const Screen = ({ game }) => {
+  if (game.phase === "out") return <JoinScreen onJoined={game.refresh} />;
+  if (!game.state) {
+    return <main className="screen center"><p className="loading" data-testid="loading">...</p><SiteLinks /></main>;
+  }
+  if (game.state.pending) return <WaitingScreen me={game.state.me} onLeave={game.leave} />;
+  if (game.state.booth) {
+    return <Booth key={game.state.booth.id} booth={game.state.booth} me={game.state.me} refresh={game.refresh} />;
+  }
+  return <Lobby state={game.state} refresh={game.refresh} onLeave={game.leave} />;
+};
+
+function App() {
+  usePalette();
+  const game = useGameState();
+  return (
+    <div className="app">
+      <OfflineBanner />
+      <Screen game={game} />
+      <Toaster position="top-center" offset={72} toastOptions={{ className: "px-toast" }} />
+    </div>
+  );
+}
+
+export default App;

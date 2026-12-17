@@ -1,0 +1,43 @@
+{
+  "summary": "Iteration 3 covered the canvas lobby, walls, pixel names, piles and admin kick, plus regressions. Backend: 20 of 21 pytest tests passed on the first full run. The one failure was the old group-flow test, which is flaky under a slow run (86s); it passed 3/3 on rerun. The new file test_pikselikoppi_wall_piles.py passed 8/8. It covers the 100-word limit (400), empty text, 409 lock until another player opens the wall (opening your own wall does not unlock it), the my_wall.fresh and lobby[].fresh flags, the pixel name (trim, 24-char limit gives 422, clearing, visible to others and in the wall owner), piles view, admin kick (403 for non-admin, 404 for self or non-member or outsider, a 3-person booth stays, a 2-person booth closes), and admin moving to the next member when the admin leaves. Frontend (3 contexts at 390x800 plus desktop at 1920x1080): found and fixed a CRITICAL freeze, then re-tested. After the fix every requested flow passed: naming my pixel, the 101/100 count disabling submit, writing, wall-locked, B seeing A's name and post, A unlocking, contact, booth, chat, admin kick buttons (admin only), observer pile card, kick returning both to the lobby, and canvas-coordinate click opening the right card. No overflow on mobile or desktop; the canvas fills the room.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/wall", "issue": "WallIn max_length=1200 characters. A valid 100-word post with long Finnish words (for example 100 x 12-char words) returns 422 with a pydantic array detail instead of being accepted. This conflicts with the '100 words max' rule. Raise the character limit (about 3000) or validate only the word count. The error message is also in English."},
+      {"endpoint": "GET /api/state piles_view()", "issue": "Ghost piles. piles_view lists every active booth, whatever its members' last_seen. If all members close the tab without hanging up, nobody polls booth_view, so stale cleanup never runs and the pile stays in everyone's lobby indefinitely. Verified: the pile was still present after 75s with no polling (tests/manual_ghost_pile.py). Filter piles by members online, or run stale cleanup inside piles_view."},
+      {"endpoint": "tests/test_pikselikoppi_groups.py::test_full_group_flow", "issue": "Flaky 1 time out of 4 runs. It failed only when the full suite ran slowly (86s). It is likely timing-related (members go stale after 60s, or a slow request). Not reproducible in isolation."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PixelWorld.jsx scatter()/useMemo", "issue": "FIXED BY TESTER. The tab froze (infinite loop) whenever the lobby had 2 or more items. On the first render the ResizeObserver has not fired yet, so box.w=0 gives cols=rows=1 and cells=1. scatter() then loops forever on the second key in while(taken.has(c)). Any player joining while someone else was online froze the page, so nobody could join. Fix: compute spots only when box.w>0, and guard the loop with taken.size<cells.", "selector": "[data-testid=pixel-world]", "priority": "CRITICAL"},
+      {"component": "lib/api.js errText", "issue": "FIXED BY TESTER. A 422 response (array detail) was passed to toast.error as an object, which crashed the whole React tree with 'Objects are not valid as a React child'. Reproduced with 100 long words on the wall. errText now returns d[0].msg for array details.", "selector": "[data-testid=wall-submit]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Lobby pixel card", "issues": ["On desktop the bottom-centre card can cover the tapped pixel or the player's own pixel (my pixel was hidden under the card in a test). Consider highlighting the selection or placing the card away from it."]},
+      {"screen": "Accessibility", "issues": ["The sr-only buttons work only via keyboard or JS click (clip rect 0). Physical clicks fall through to the canvas, as expected. This is fine, but tests must use dispatch_event('click')."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_pikselikoppi_wall_piles.py", "/app/backend/tests/test_pikselikoppi_api.py", "/app/backend/tests/test_pikselikoppi_groups.py", "/app/backend/tests/manual_ghost_pile.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Review the tester's fix in PixelWorld.jsx (spots computed only when box.w>0, plus loop guard). Without it, the lobby freezes as soon as 2 or more players are online.",
+    "Review the errText fix in lib/api.js. Optionally return Finnish messages for 422.",
+    "Raise WallIn max_length (or drop it) so that 100 long words are accepted. The rule is words, not characters.",
+    "Exclude stale or offline booths from piles_view, or clean up stale members there, to avoid ghost piles."
+  ],
+  "critical_code_review_comments": [
+    "PixelWorld: the draw effect redraws all ~2500-9500 grid cells every 450ms. That is acceptable, but drawing the static grid once to an offscreen canvas would cut CPU on mobile.",
+    "Lobby useItems depends on the whole state object, so the canvas effect restarts its interval on every 2s poll. This is harmless, but blink timing resets.",
+    "booth_view still calls is_contact once per lobby player (N queries per poll).",
+    "wall_read lets players inside a booth also unlock walls. This is probably fine, but note it.",
+    "Good overall: _id excluded, atomic claims, admin = members[0] enforced on the backend, data-testids present."
+  ],
+  "updated_files": ["/app/frontend/src/components/PixelWorld.jsx", "/app/frontend/src/lib/api.js", "/app/backend/tests/test_pikselikoppi_wall_piles.py (new)", "/app/backend/tests/manual_ghost_pile.py (new, manual)"],
+  "success_rate": {"backend": "95% (20/21; 1 flaky, passed on rerun)", "frontend": "100% of requested flows after 2 tester fixes (0% before: the lobby froze with 2+ players)"},
+  "test_credentials": "None needed (guest nicknames). /app/memory/test_credentials.md is empty.",
+  "seed_data_creation": "Created TEST_* players (PNA/PNB, WA/WB, WL, KA-KO, AA-AC, Ghost*, UiA3/UiB3/UiO3, DkA3/DkB3, Long3), with contacts, booths, posts and messages. All of them left via /api/leave. Nothing was deleted, and no non-test data was touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/ (about 90s). For UI, open the sr-only items with locator('[data-testid=pixel-<id>]').dispatch_event('click'), since force-click lands on the canvas. Use goto(wait_until='networkidle') before joining. For a canvas-coordinate click, replicate hash/scatter with keys [me, ...lobby ids, ...pile admin ids]."
+}

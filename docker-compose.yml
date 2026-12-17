@@ -1,0 +1,36 @@
+# Picsel on one server: MongoDB, the FastAPI backend and Caddy (React app + HTTPS).
+# Setup: copy deploy/.env.example to .env, fill it in, then: docker compose up -d --build
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on: [mongo]
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: ${DB_NAME:-picsel}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CORS_ORIGINS: https://${PICSEL_DOMAIN}
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on: [backend]
+    environment:
+      PICSEL_DOMAIN: ${PICSEL_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  mongo_data:
+  caddy_data:
+  caddy_config:

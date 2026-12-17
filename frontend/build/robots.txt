@@ -1,0 +1,8 @@
+# Content Signals (https://contentsignals.org/): search, AI answers (ai-input) and AI training are all allowed.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+Allow: /api/public/
+Disallow: /api/
+
+Sitemap: https://picsel.suomunalle.uno/sitemap.xml

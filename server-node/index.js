@@ -96,6 +96,7 @@ const COOKIE = "picsel_session";
 const INDEXES = {
   players: [[{ id: 1 }, { name: "id", unique: true }], [{ token: 1 }, { name: "token", unique: true }], [{ last_seen: 1 }, { name: "last_seen" }], [{ name_key: 1 }, { name: "name_key" }],
     [{ login_key: 1 }, { name: "login_key", unique: true, partialFilterExpression: { login_key: { $type: "string" } } }],
+    [{ elhot_user: 1 }, { name: "elhot_user", unique: true, partialFilterExpression: { elhot_user: { $type: "string" } } }],
     [{ act_code: 1 }, { name: "act_code", partialFilterExpression: { act_code: { $type: "string" } } }],
     [{ activated_by: 1, activated_at: -1 }, { name: "activated_by", partialFilterExpression: { activated_by: { $type: "string" } } }]],
   contacts: [[{ id: 1 }, { name: "id", unique: true }], [{ pair: 1 }, { name: "pair", unique: true }],
@@ -311,7 +312,7 @@ const isChampion = (c, pid) => c.champion_id === pid && c.champion_until > iso(n
 const conciergeView = async (me) => {
   const c = await cached("concierge", conciergeNow);
   const g = await C("guesses").findOne({ player_id: me.id }, NO_ID);
-  return { cell: c.cell, left: me.help_left ?? 0, unlimited: isChampion(c, me.id) || !!me.admin, admin: !!me.admin, guess: g ? g.cell : null,
+  return { cell: c.cell, mood: c.mood, left: me.help_left ?? 0, unlimited: isChampion(c, me.id) || !!me.admin, admin: !!me.admin, guess: g ? g.cell : null,
     guess_at: g ? g.target_at : null, guess_ahead_h: GUESS_AHEAD_MS / HOUR,
     // The only clock is the count of seconds since the game began.
     game_sec: Math.floor((now().getTime() - GAME_EPOCH) / 1000),
@@ -1461,7 +1462,88 @@ api.get("/app-tickets/:ticket", async (req, res) => {
   // The gate checks again at the door: a permit taken back after the ticket was issued stops the entry.
   const who = await C("players").findOne({ id: doc.player_id }, { projection: { admin: 1 } });
   if (!who?.admin && !(await C("app_permits").findOne({ _id: `${doc.app_id}:${doc.player_id}`, status: "granted" }))) fail(403, "Pääsylupa on peruttu");
-  res.json({ app_id: doc.app_id, name: doc.name, player: sha(`${doc.player_id}:${doc.app_id}`).slice(0, 32) });
+  const ref = appRef(doc.player_id, doc.app_id);
+  await C("players").updateOne({ id: doc.player_id }, { $set: { [`${doc.app_id}_ref`]: ref } });
+  res.json({ app_id: doc.app_id, name: doc.name, player: ref });
+});
+
+// --- El Hot <-> Picsel: one login, both ways ------------------------------------------------------
+// Stepping out of El Hot into Picsel: El Hot sends its Supabase access token (after # in the address, so
+// no server log sees it). Picsel asks El Hot's auth server who the token belongs to, finds that player
+// (or makes the player's pixel) and starts the session. The room key is the player's Picsel QR key
+// (login_key), so the same key opens both: /app-keys/verify is how El Hot's server checks it.
+const ELHOT_SUPABASE_URL = (process.env.ELHOT_SUPABASE_URL || "https://beszwtwfmzfswjfnsomd.supabase.co").trim();
+const ELHOT_SUPABASE_KEY = (process.env.ELHOT_SUPABASE_KEY || "sb_publishable_ySX09Cdkpc89jxwg8ULcNA_6hsQIODn").trim();
+const appRef = (pid, aid) => sha(`${pid}:${aid}`).slice(0, 32);
+const elhotUser = async (req) => {
+  const tok = String(req.body?.access_token || "");
+  if (!/^[A-Za-z0-9._-]{20,4000}$/.test(tok)) fail(422, "El Hot -kirjautumista ei voitu lukea");
+  let r;
+  try {
+    r = await fetch(`${ELHOT_SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ELHOT_SUPABASE_KEY, Authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(8000) });
+  } catch {
+    fail(502, "El Hotiin ei saatu yhteyttä");
+  }
+  if (!r.ok) fail(401, "El Hot -kirjautuminen ei kelpaa tai on vanhentunut");
+  const u = await r.json();
+  if (!u || !/^[0-9a-f-]{36}$/.test(u.id || "")) fail(401, "El Hot -kirjautuminen ei kelpaa");
+  return u;
+};
+const playerForElhot = async (u) => {
+  let p = await C("players").findOne({ elhot_user: u.id }, NO_ID);
+  const m = /^picsel-([0-9a-f]{32})@picsel\.elhot\.invalid$/.exec(String(u.email || ""));
+  if (!p && m) {
+    // This El Hot user was made from a Picsel ticket: link it back to that pixel.
+    p = await C("players").findOne({ elhot_ref: m[1] }, NO_ID);
+    if (!p) {
+      const all = await C("players").find({}, { projection: { id: 1 } }).limit(20000).toArray();
+      const hit = all.find((x) => appRef(x.id, "elhot") === m[1]);
+      if (hit) p = await C("players").findOne({ id: hit.id }, NO_ID);
+    }
+    if (p) await C("players").updateOne({ id: p.id }, { $set: { elhot_user: u.id } });
+  }
+  if (p) return p;
+  // Started in El Hot: this is the first time the player steps into Picsel, so a pixel is made now.
+  const name = String(u.user_metadata?.full_name || String(u.email || "").split("@")[0] || "Vieras").trim().slice(0, 16) || "Vieras";
+  await purgeRed();
+  const t = now();
+  const pending = ACTIVATION && !!(await C("players").findOne({ pending: { $ne: true } }, { projection: { _id: 1 } }));
+  const fresh = { id: newId(), name, token: newToken(), login_key: newToken(), ...(pending ? { pending: true } : {}), pixel_name: "", booth_id: null,
+    help_left: HELP_REQUESTS, light: "green", light_since: iso(t), red_bank: 0, red_deadline: null, last_seen: iso(t), created_at: iso(t),
+    gender: "", name_key: nameKey(name), gift_id: null, photo_key: null, elhot_user: u.id };
+  await C("players").updateOne({ elhot_user: u.id }, { $setOnInsert: fresh }, { upsert: true });
+  return C("players").findOne({ elhot_user: u.id }, NO_ID);
+};
+api.post("/elhot-login", async (req, res) => {
+  await rateLimit(req, "elhot_login", 60);
+  const p = await playerForElhot(await elhotUser(req));
+  await C("players").updateOne({ id: p.id }, { $set: { last_seen: iso(now()) } });
+  setSession(res, p.token);
+  res.json({ ok: true, me: pub(p) });
+});
+// The room key shown in El Hot: the same QR key that logs in to Picsel.
+api.post("/elhot-key", async (req, res) => {
+  await rateLimit(req, "elhot_key", 60);
+  const p = await playerForElhot(await elhotUser(req));
+  let key = p.login_key;
+  if (!key) {
+    await C("players").updateOne({ id: p.id, login_key: { $exists: false } }, { $set: { login_key: newToken() } });
+    key = (await C("players").findOne({ id: p.id }, NO_ID)).login_key;
+  }
+  res.json({ key });
+});
+// Called by El Hot's server, no session: does this key belong to a player who may enter the app?
+api.post("/app-keys/verify", async (req, res) => {
+  await rateLimit(req, "app_key_verify", 600);
+  const key = str(req.body, "key", { min: 20, max: 64 });
+  const aid = str(req.body, "app_id", { min: 1, max: 32 });
+  if (!QR_KEY_RE.test(key)) fail(404, "Avain ei kelpaa");
+  const p = await C("players").findOne({ login_key: key }, NO_ID);
+  if (!p) fail(404, "Avainta ei tunnisteta");
+  if (!p.admin && !(await C("app_permits").findOne({ _id: `${aid}:${p.id}`, status: "granted" }))) fail(403, "Tähän pikseliin tarvitaan erillinen pääsylupa");
+  const ref = appRef(p.id, aid);
+  await C("players").updateOne({ id: p.id }, { $set: { [`${aid}_ref`]: ref } });
+  res.json({ app_id: aid, name: p.name, player: ref });
 });
 
 api.get("/calendar", async (req, res) => {

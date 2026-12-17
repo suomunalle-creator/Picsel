@@ -16,6 +16,7 @@ const NEAR = 0.15;
 // Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
 import { toast } from "sonner";
 import { isUni, setUni } from "../lib/uni";
+import { conciergeMood } from "../lib/conciergeMood";
 const TAYNNA = typeof window !== "undefined" && /[?&]taynna=1/.test(window.location.search);
 // 100 dim ghost levels when the dream is on (switched on at the concierge); ?tasot=N is a developer override.
 const readLevels = () => {
@@ -180,25 +181,16 @@ const useScreen = () => {
 };
 
 // A pile grows the city upwards: one floor per member, a block of flats owned by its bottom member.
-// The concierge is a pillar rising (and sinking) without end; a huge number stands in for infinity.
-// Above and below its base the pillar fades out in stacked segments that grow geometrically, so it
-// seems to go on forever while dimming in both directions.
-const PILLAR_SEGS = (() => {
-  const up = [];
-  const down = [];
-  let y = BH;
-  let yd = 0;
-  let h = BH;
-  for (let i = 0; i < 14; i++) {
-    const op = Math.max(0.03, 0.5 / (1 + i * 0.7));
-    up.push({ y0: y, y1: y + h, op });
-    down.push({ y0: yd - h, y1: yd, op });
-    y += h;
-    yd -= h;
-    h *= 1.7;
-  }
-  return [...up, ...down];
-})();
+// The concierge is a jet: one smooth shaft per wall with no cross lines, growing lighter the higher it
+// goes. It reaches exactly as high as the tallest cube in the world, showing how high someone already
+// is; while nobody is above one floor, nothing rises above the concierge's own cube. Below the ground it
+// mirrors it: it reaches the deepest point anyone has dug (it.dug = floors dug down), lighter the deeper. Its colour is the
+// concierge's current temperament (see lib/conciergeMood).
+// Floors a pixel has dug below the ground (digging fills this in; 0 until then).
+const dugOf = (it) => Math.max(0, Number(it?.dug) || 0);
+// Mix two #rrggbb colours: t = 0 gives a, t = 1 gives b.
+const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("")}`;
+const JET_WALLS = [[0, 0, B, 0], [B, 0, B, B], [B, B, 0, B], [0, B, 0, 0]];
 const heightOf = (it) => (it?.kind === "concierge" ? BH : BH * floorsOf(it));
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
 const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb" };
@@ -231,6 +223,11 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     for (const it of items) m.set(cellOf(it), it);
     return m;
   }, [items]);
+
+  // The jet reaches the top of the tallest cube anywhere in the world.
+  const jetTop = useMemo(() => Math.max(BH, ...items.filter((i) => i.kind !== "concierge").map(heightOf)), [items]);
+  // ...and down to the deepest point anyone has dug.
+  const jetBottom = useMemo(() => -BH * Math.max(0, ...items.map(dugOf)), [items]);
 
   // One animation loop moves the walker along its route and eases the camera height.
   useEffect(() => {
@@ -393,7 +390,19 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     return { x1, y1, x2, y2 };
   };
 
-  const colorOf = (it) => (it.kind === "me" || it.kind === "player" ? (LIGHTS[it.light] || LIGHTS.green).color : KIND_COLOR[it.kind] || "#ff2e88");
+  const colorOf = (it) => (it.kind === "me" || it.kind === "player" ? (LIGHTS[it.light] || LIGHTS.green).color
+    : it.kind === "concierge" ? conciergeMood(it.mood).color : KIND_COLOR[it.kind] || "#ff2e88");
+  // Screen-space endpoints for the jet's gradient: the pillar's axis from its base upwards (or downwards).
+  const jetAxis = (x0, z0, y0, y1) => {
+    let a = cam.toCam([x0 + B / 2, y0, z0 + B / 2]);
+    let b = cam.toCam([x0 + B / 2, y1, z0 + B / 2]);
+    if (a[2] < NEAR && b[2] < NEAR) return null;
+    if (a[2] < NEAR) a = a.map((v, i) => v + (b[i] - v) * ((NEAR - a[2]) / (b[2] - a[2])));
+    if (b[2] < NEAR) b = b.map((v, i) => v + (a[i] - v) * ((NEAR - b[2]) / (a[2] - b[2])));
+    const [x1, y1s] = cam.toScreen(a);
+    const [x2, y2s] = cam.toScreen(b);
+    return { x1, y1: y1s, x2, y2: y2s };
+  };
   const meFig = (() => {
     if (alt < 0.3) return null;
     const a = cam.toCam([pos.x, 0, pos.z]);
@@ -440,18 +449,36 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                 const pts = clip(cam, fc.pts);
                 return pts && <polygon key={fc.side} points={pts} className={`f-${fc.side}`} />;
               })}
-              {it.kind === "concierge" && (
-                <g className="street-pillar">
-                  {PILLAR_SEGS.map((s, i) => (
-                    <g key={`ps${i}`} style={{ opacity: s.op }}>
-                      {[[0, 0, B, 0], [B, 0, B, B], [B, B, 0, B], [0, B, 0, 0]].map(([ax, az, bx, bz], k) => {
-                        const pts = clip(cam, [[x0 + ax, s.y0, z0 + az], [x0 + bx, s.y0, z0 + bz], [x0 + bx, s.y1, z0 + bz], [x0 + ax, s.y1, z0 + az]]);
-                        return pts && <polygon key={k} points={pts} />;
-                      })}
-                    </g>
-                  ))}
-                </g>
-              )}
+              {it.kind === "concierge" && (() => {
+                const up = jetTop > BH && jetAxis(x0, z0, BH, jetTop);
+                const dn = jetBottom < 0 && jetAxis(x0, z0, 0, jetBottom);
+                const wall = (y0, y1, fill) => JET_WALLS.map(([ax, az, bx, bz], k) => {
+                  const pts = clip(cam, [[x0 + ax, y0, z0 + az], [x0 + bx, y0, z0 + bz], [x0 + bx, y1, z0 + bz], [x0 + ax, y1, z0 + az]]);
+                  return pts && <polygon key={k} points={pts} fill={fill} />;
+                });
+                return (
+                  <g className="street-jet" data-testid="street-jet">
+                    <defs>
+                      {up && (
+                        <linearGradient id="jet-up" gradientUnits="userSpaceOnUse" {...up}>
+                          <stop offset="0" stopColor={col} stopOpacity="0.10" />
+                          <stop offset="0.55" stopColor={mixHex(col, "#fff0fb", 0.45)} stopOpacity="0.22" />
+                          <stop offset="1" stopColor="#fff0fb" stopOpacity="0.38" />
+                        </linearGradient>
+                      )}
+                      {dn && (
+                        <linearGradient id="jet-down" gradientUnits="userSpaceOnUse" {...dn}>
+                          <stop offset="0" stopColor={col} stopOpacity="0.10" />
+                          <stop offset="0.55" stopColor={mixHex(col, "#fff0fb", 0.45)} stopOpacity="0.22" />
+                          <stop offset="1" stopColor="#fff0fb" stopOpacity="0.38" />
+                        </linearGradient>
+                      )}
+                    </defs>
+                    {up && wall(BH, jetTop, "url(#jet-up)")}
+                    {dn && wall(jetBottom, 0, "url(#jet-down)")}
+                  </g>
+                );
+              })()}
               {it.kind === "concierge" && cam.CAM[2] > z0 + B && (() => {
                 // The UNI button sits on the pillar's wall: the dream is switched on only here.
                 const zf = z0 + B + 0.02;

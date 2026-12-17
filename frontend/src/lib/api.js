@@ -67,6 +67,7 @@ export const api = {
   setPixelName: (pixel_name) => http.post("/me/pixel-name", { pixel_name }).then((r) => r.data),
   conciergeMessages: () => http.get("/concierge/messages").then((r) => r.data),
   askConcierge: (text) => http.post("/concierge/ask", { text }).then((r) => r.data),
+  claimAdmin: (code) => http.post("/admin/claim", { code }).then((r) => r.data),
   rescue: () => http.post("/concierge/rescue").then((r) => r.data),
   questions: () => http.get("/questions").then((r) => r.data),
   askAll: (text, parent_id) => http.post("/questions", { text, parent_id }).then((r) => r.data),

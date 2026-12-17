@@ -5,6 +5,7 @@
 // - the red-light sweep runs on join and at most hourly on /api/state instead of a timer;
 // - extra floors (the locked blueprint feature) are not ported: booth.blueprint is always null.
 import path from "node:path";
+import { timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import compression from "compression";
@@ -309,7 +310,7 @@ const isChampion = (c, pid) => c.champion_id === pid && c.champion_until > iso(n
 const conciergeView = async (me) => {
   const c = await cached("concierge", conciergeNow);
   const g = await C("guesses").findOne({ player_id: me.id }, NO_ID);
-  return { cell: c.cell, left: me.help_left ?? 0, unlimited: isChampion(c, me.id), guess: g ? g.cell : null,
+  return { cell: c.cell, left: me.help_left ?? 0, unlimited: isChampion(c, me.id) || !!me.admin, admin: !!me.admin, guess: g ? g.cell : null,
     guess_at: g ? g.target_at : null, guess_ahead_h: GUESS_AHEAD_MS / HOUR,
     // The only clock is the count of seconds since the game began.
     game_sec: Math.floor((now().getTime() - GAME_EPOCH) / 1000),
@@ -317,7 +318,7 @@ const conciergeView = async (me) => {
 };
 
 const spend = async (me, c) => {
-  if (isChampion(c, me.id)) return false;
+  if (isChampion(c, me.id) || me.admin) return false;
   const res = await C("players").updateOne({ id: me.id, help_left: { $gt: 0 } }, { $inc: { help_left: -1 } });
   if (res.modifiedCount !== 1) fail(429, "Pyynnöt loppu");
   return true;
@@ -1271,6 +1272,20 @@ api.post("/questions", async (req, res) => {
     boardAnswer(text, parentId || qid, c.mood); // answered in the background of this process
   }
   res.json({ ok: true, concierge: addressed });
+});
+
+// Admin: switched on with a secret code set on the host (ADMIN_CODE). Without that variable nobody can become admin.
+const adminCodeOk = (code) => {
+  const want = Buffer.from(String(process.env.ADMIN_CODE || ""));
+  const got = Buffer.from(String(code || ""));
+  return want.length >= 8 && want.length === got.length && timingSafeEqual(want, got);
+};
+api.post("/admin/claim", async (req, res) => {
+  const me = await current(req);
+  await rateLimit(req, "admin", 10);
+  if (!adminCodeOk(req.body?.code)) fail(403, "Väärä koodi");
+  await C("players").updateOne({ id: me.id }, { $set: { admin: true } });
+  res.json({ admin: true });
 });
 
 api.post("/concierge/guess", async (req, res) => {

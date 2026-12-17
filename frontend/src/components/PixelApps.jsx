@@ -1,16 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
 
 // Pixel apps: each runs on its own host. The list opens one as a full-screen layer.
 // The frame gets no Picsel cookies (different origin) and cannot reach the Picsel page.
-export const PixelApps = ({ onClose, admin = false }) => {
+export const PixelApps = ({ onClose, admin = false, only = null }) => {
   const [list, setList] = useState(null);
   const [open, setOpen] = useState(null);
   const [asks, setAsks] = useState({}); // admin: waiting permit requests per app
 
-  const load = () => api.pixelApps().then(setList);
+  const load = () => api.pixelApps().then((l) => setList(only ? l.filter((a) => a.id === only) : l));
   useEffect(() => {
     load().catch((e) => {
       toast.error(errText(e));
@@ -50,10 +50,35 @@ export const PixelApps = ({ onClose, admin = false }) => {
     }
   };
 
+  // Opened from a door in the world (only = one app): with a permit you walk straight in.
+  const tried = useRef(false);
+  useEffect(() => {
+    if (!only || tried.current || !list || open) return;
+    tried.current = true;
+    if (list[0]?.permit === "granted") openApp(list[0]);
+  }, [only, list, open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The app's own exit door sends a message to the page above it: stepping out closes the layer.
+  useEffect(() => {
+    if (!open) return undefined;
+    let origin = "";
+    try {
+      origin = new URL(open.url).origin;
+    } catch (e) {
+      return undefined;
+    }
+    const on = (e) => {
+      if (e.origin !== origin || e.data?.type !== "pixel-app-exit") return;
+      setOpen(null);
+      onClose();
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, [open, onClose]);
+
   if (open) {
     return (
       <div className="pixel-app-layer" data-testid="pixel-app-layer">
-        <button className="icon-btn pixel-app-close" onClick={() => setOpen(null)} aria-label="Sulje" data-testid="pixel-app-close">
+        <button className="icon-btn pixel-app-close" onClick={() => { setOpen(null); if (only) onClose(); }} aria-label="Sulje" data-testid="pixel-app-close">
           <X size={20} />
         </button>
         <iframe
@@ -72,7 +97,7 @@ export const PixelApps = ({ onClose, admin = false }) => {
       <button className="icon-btn pixel-app-close" onClick={onClose} aria-label="Sulje" data-testid="pixel-apps-close">
         <X size={20} />
       </button>
-      <h2 className="card-name">Pikseliäpit</h2>
+      <h2 className="card-name">{only && list?.[0] ? list[0].name : "Pikseliäpit"}</h2>
       {list === null && <p className="card-status">…</p>}
       {list && list.length === 0 && <p className="card-status">Ei vielä äppejä</p>}
       {list && list.map((a) => (

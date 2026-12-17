@@ -189,6 +189,8 @@ export const squareName = (cell) => `${colName(cell % N)}${Math.floor(cell / N) 
 export const LAST_SQUARE = squareName(N * N - 1);
 // Ilmoitustaulu sits in the middle of the board.
 export const PUBLIC_CELL = (N / 2) * N + N / 2;
+// El Hot stands a few squares from the notice board, with no sign on the map: you have to notice it.
+export const HOTEL_CELL = PUBLIC_CELL + 4;
 
 const drawLabels = (ctx, box, v) => {
   const bw = (v.sx * N) / v.cols;
@@ -219,7 +221,7 @@ const colorOf = (it, blink) => {
 };
 
 // Full-view colours: one solid square per item, bright against the dark tiles.
-const DOT = { concierge: "#2de2e6", public: PAPER, pile: "#ff8c42" };
+const DOT = { concierge: "#2de2e6", public: PAPER, pile: "#ff8c42", hotel: "#39ff14" };
 
 const drawItem = (ctx, it, x, y, s, blink, b) => {
   if (s < 5) {

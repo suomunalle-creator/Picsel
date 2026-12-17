@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Building2, LogOut, MessagesSquare } from "lucide-react";
 import { PixelApps } from "./PixelApps";
 import { toast } from "sonner";
-import { LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
+import { HOTEL_CELL, LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
 import { MeCard, PileCard, PlayerCard } from "./Cards";
 import { HALL, PixelRoom } from "./PixelRoom";
 import { StreetView } from "./StreetView";
@@ -22,6 +22,7 @@ const useItems = (state) => useMemo(() => [
     storeys: p.storeys || 1, testId: `pixel-${p.id}`, label: p.name })),
   ...state.piles.map((pl) => ({ key: `pile-${pl.id}`, kind: "pile", count: pl.count, pile: pl, testId: `pile-${pl.id}`, label: pl.theme || `Ryhmä ${pl.count}` })),
   { key: "concierge", kind: "concierge", cell: state.concierge.cell, mood: state.concierge.mood, testId: "pixel-concierge", label: "Concierge" },
+  { key: "elhot", kind: "hotel", cell: HOTEL_CELL, testId: "pixel-hotel", label: "El Hot" },
   { key: "public", kind: "public", cell: PUBLIC_CELL, fresh: state.board_fresh, testId: "pixel-public", label: "Ilmoitustaulu" },
 ], [state]);
 
@@ -151,9 +152,12 @@ export const Lobby = ({ state, refresh, onLeave }) => {
           <input className="px-input" value={goto} maxLength={8} onChange={(e) => setGoto(e.target.value)}
             placeholder="A1" aria-label="Hyppää ruutuun" autoCapitalize="characters" data-testid="jump-input" />
         </form>
-        <button className="icon-btn" onClick={() => setApps(true)} aria-label="Pikseliäpit" data-testid="apps-button">
-          <Building2 size={20} />
-        </button>
+        {/* Players find El Hot in the world; the list of pixel apps is the admin's tool (permits). */}
+        {state.concierge.admin && (
+          <button className="icon-btn" onClick={() => setApps(true)} aria-label="Pikseliäpit" data-testid="apps-button">
+            <Building2 size={20} />
+          </button>
+        )}
         <button className="icon-btn" onClick={openWhispers} aria-label="Kuiskaukset" data-testid="whispers-button">
           <MessagesSquare size={20} />
         </button>
@@ -206,6 +210,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
           <ConciergeCard concierge={state.concierge} square={sq} refresh={refresh} onClose={() => setAskConcierge(false)} />
         )}
         {open?.kind === "public" && <PublicCard square={sq} onClose={close} />}
+        {open?.kind === "hotel" && <PixelApps only="elhot" admin={!!state.concierge.admin} onClose={close} />}
         {cell !== null && <GuessCard cell={cell} guess={state.concierge.guess} guessSec={state.concierge.guess_sec} gameSec={state.concierge.game_sec} ahead={state.concierge.guess_ahead_h} refresh={refresh} onClose={() => setCell(null)} />}
         {whispers && !open && cell === null && (
           <WhispersCard center={whispers.center} onClose={() => setWhispers(null)} onGo={goAuthor} />

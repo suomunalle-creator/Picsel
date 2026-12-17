@@ -579,6 +579,7 @@
 .street-uni polygon { fill: #14061f; stroke: #2de2e6; stroke-width: 1.5; }
 .street-uni.on polygon { fill: color-mix(in srgb, #2de2e6 35%, #14061f); }
 .street-uni text { fill: #fff0fb; font-family: "Press Start 2P", monospace; pointer-events: none; }
+.street-pillar polygon { pointer-events: none; fill: color-mix(in srgb, var(--l) 8%, transparent); stroke: var(--l); stroke-width: 1; }
 .street-pillar-down { stroke: var(--l); stroke-width: 1; opacity: 0.35; stroke-dasharray: 4 6; pointer-events: none; }
 .street-floors line { stroke: var(--l); stroke-width: 1; opacity: 0.6; }
 .street-owner { font-size: 0.6em; fill: #ffd23f; }

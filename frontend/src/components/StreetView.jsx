@@ -376,6 +376,23 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
             </g>
           );
         })}
+        {LEVELS > 1 && level < LEVELS && alt >= 1.2 && (
+          // Dim "ghost" levels stacked above the current one, like layered floor plans: a look at the future.
+          <g className="street-ghosts" pointerEvents="none">
+            {[1, 2, 3, 5, 8, 13, 21, 34, 55, 89].filter((k) => level + k <= LEVELS).map((k) => {
+              const y = BH * (1 + 1.5 * k);
+              return (
+                <g key={`gh${k}`} style={{ opacity: Math.max(0.05, 0.3 - k * 0.012) }}>
+                  {blocks.filter((b) => Math.abs(b.x0 / P - here.c) <= 6 && Math.abs(b.z0 / P - here.r) <= 6).map(({ cell, x0, z0 }) => {
+                    const pts = clip(cam, [[x0, y, z0], [x0 + B, y, z0], [x0 + B, y, z0 + B], [x0, y, z0 + B]]);
+                    const col = demoColor(cell, level + k);
+                    return pts && col && <polygon key={cell} points={pts} style={{ "--l": col }} />;
+                  })}
+                </g>
+              );
+            })}
+          </g>
+        )}
         {blocks.filter((b) => b.it && b.depth < 90).map(({ cell, it, x0, z0, depth }) => {
           const c = cam.toCam([x0 + B / 2, BH * floorsOf(it) + 1, z0 + B / 2]);
           if (c[2] < NEAR) return null;

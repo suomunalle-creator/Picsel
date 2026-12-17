@@ -134,7 +134,7 @@
 .name-edit { background: transparent; border: 0; border-bottom: 3px dashed var(--b); color: var(--paper); font-family: "VT323", monospace; width: calc(100% - 44px); outline: none; padding: 0; }
 .name-edit::placeholder { color: var(--paper); opacity: 0.55; }
 .locked { margin: 0; color: var(--b); animation: blink 1s steps(2) infinite; }
-.world { display: block; position: absolute; inset: 0; cursor: crosshair; touch-action: pan-x pan-y; image-rendering: pixelated; }
+.world { display: block; position: absolute; inset: 0; cursor: crosshair; touch-action: none; image-rendering: pixelated; }
 .card-body { display: flex; flex-direction: column; gap: 10px; max-height: 46dvh; overflow-y: auto; }
 .wall { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .wall-post { background: var(--paper); color: var(--ink); padding: 6px 10px; box-shadow: 4px 4px 0 var(--a); word-break: break-word; font-size: 20px; }

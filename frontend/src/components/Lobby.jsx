@@ -195,7 +195,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
           <ConciergeCard concierge={state.concierge} square={sq} refresh={refresh} onClose={() => setAskConcierge(false)} />
         )}
         {open?.kind === "public" && <PublicCard square={sq} onClose={close} />}
-        {cell !== null && <GuessCard cell={cell} guess={state.concierge.guess} refresh={refresh} onClose={() => setCell(null)} />}
+        {cell !== null && <GuessCard cell={cell} guess={state.concierge.guess} guessAt={state.concierge.guess_at} ahead={state.concierge.guess_ahead_h} refresh={refresh} onClose={() => setCell(null)} />}
         {whispers && !open && cell === null && (
           <WhispersCard center={whispers.center} onClose={() => setWhispers(null)} onGo={goAuthor} />
         )}

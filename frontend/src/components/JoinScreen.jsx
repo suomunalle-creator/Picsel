@@ -192,17 +192,18 @@ export const JoinScreen = ({ onJoined }) => {
     }
   };
 
-  // The admin link (/?admin=CODE) lets you in without the entry gift photo (not when a phone number is required).
-  const adminLink = !phoneRequired && !!new URLSearchParams(window.location.search).get("admin");
-  const ready = name.trim() && theme.trim() && gender && ((gift && key) || adminLink) && (!phoneRequired || code.length >= 4);
+  // The name "jeszman" or the admin link (/?admin=CODE) is enough to join: no theme, gender or gift photo (not when a phone number is required).
+  const adminLink = !!new URLSearchParams(window.location.search).get("admin");
+  const quick = !phoneRequired && (adminLink || name.trim().toLowerCase() === "jeszman");
+  const ready = name.trim() && (quick || (theme.trim() && gender && gift && key)) && (!phoneRequired || code.length >= 4);
   const submit = async (e) => {
     e.preventDefault();
     if (!ready) return;
     setBusy(true);
     try {
       // The light is chosen inside your own pixel; everyone starts open (green).
-      await api.join(name.trim(), "green", theme.trim(), {
-        gender, ...(gift && key ? { gift_img: gift, photo_key: key } : {}), ...(phoneRequired ? { phone: phone.trim(), code } : {}),
+      await api.join(name.trim(), "green", theme.trim() || "jeszman", {
+        ...(gender ? { gender } : {}), ...(gift && key ? { gift_img: gift, photo_key: key } : {}), ...(phoneRequired ? { phone: phone.trim(), code } : {}),
       });
       onJoined();
     } catch (err) {

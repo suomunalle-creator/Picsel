@@ -310,7 +310,10 @@ const conciergeView = async (me) => {
   const c = await cached("concierge", conciergeNow);
   const g = await C("guesses").findOne({ player_id: me.id }, NO_ID);
   return { cell: c.cell, left: me.help_left ?? 0, unlimited: isChampion(c, me.id), guess: g ? g.cell : null,
-    guess_at: g ? g.target_at : null, guess_ahead_h: GUESS_AHEAD_MS / HOUR };
+    guess_at: g ? g.target_at : null, guess_ahead_h: GUESS_AHEAD_MS / HOUR,
+    // The only clock is the count of seconds since the game began.
+    game_sec: Math.floor((now().getTime() - GAME_EPOCH) / 1000),
+    guess_sec: g ? Math.round((new Date(g.target_at).getTime() - GAME_EPOCH) / 1000) : null };
 };
 
 const spend = async (me, c) => {

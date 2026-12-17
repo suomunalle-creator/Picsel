@@ -198,8 +198,9 @@ const parseCookies = (h = "") => Object.fromEntries(h.split(";").map((p) => p.tr
 const setSession = (res, tok) => res.cookie(COOKIE, tok, { maxAge: 30 * DAY, path: "/api", secure: true, httpOnly: true, sameSite: "lax" });
 
 // A new pixel waits (pending) until a player who is already in scans its QR code face to face.
-// Only /state, /leave and the own key work while waiting. ACTIVATION=off turns this off (tests).
-const ACTIVATION = (process.env.ACTIVATION || "on").trim().toLowerCase() !== "off";
+// Only /state, /leave and the own key work while waiting. Off by default: a new pixel is in at once.
+// ACTIVATION=on turns the face-to-face activation back on.
+const ACTIVATION = (process.env.ACTIVATION || "off").trim().toLowerCase() === "on";
 const ACTIVATIONS_PER_PERIOD = 3; // new players one player can let in per game month
 const ACTIVATION_PERIOD = 28 * DAY;
 const ACT_CODE_TTL = 10 * MIN;
@@ -209,7 +210,7 @@ const current = async (req, { pending = false } = {}) => {
   if (!tok) fail(401, "Ei istuntoa");
   const p = await C("players").findOne({ token: tok }, NO_ID);
   if (!p) fail(401, "Istunto vanhentunut");
-  if (p.pending && !pending) fail(403, "Pikselisi odottaa aktivointia. Pyydä pelaajaa skannaamaan QR-koodisi.");
+  if (ACTIVATION && p.pending && !pending) fail(403, "Pikselisi odottaa aktivointia. Pyydä pelaajaa skannaamaan QR-koodisi.");
   return p;
 };
 
@@ -604,7 +605,7 @@ const purgePlayer = async (p) => {
 const purgeRed = async () => {
   const gone = await C("players").find({ $or: [
     { light: "red", red_deadline: { $ne: null, $lte: iso(now()) } },
-    { pending: true, created_at: { $lt: ago(PENDING_DAYS * 86400) } },
+    ...(ACTIVATION ? [{ pending: true, created_at: { $lt: ago(PENDING_DAYS * 86400) } }] : []),
   ] }, NO_ID).limit(1000).toArray();
   for (const p of gone) await purgePlayer(p);
   return gone.length;
@@ -992,7 +993,7 @@ api.post("/leave", async (req, res) => {
 api.get("/state", async (req, res) => {
   const me = await current(req, { pending: true });
   sweepRedSoon();
-  if (me.pending) {
+  if (ACTIVATION && me.pending) {
     if (me.last_seen < ago(5)) await C("players").updateOne({ id: me.id }, { $set: { last_seen: iso(now()) } });
     return res.json({ pending: true, me: { ...pub(me), pending: true, activate: await actCode(me), pending_days: PENDING_DAYS } });
   }
@@ -2115,5 +2116,6 @@ const port = Number(process.env.PORT || 8001);
 // If the database is unreachable at start, keep serving: each /api request tries again.
 connectDb()
   .then(() => ensureIndexes())
+  .then(() => ACTIVATION || C("players").updateMany({ pending: true }, { $unset: { pending: "", act_code: "", act_expires: "" } }))
   .catch((e) => console.error("mongo connect:", e.message));
 app.listen(port, () => console.log(`Picsel (Node) listening on ${port}`));

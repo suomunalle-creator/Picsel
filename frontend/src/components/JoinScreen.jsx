@@ -192,7 +192,9 @@ export const JoinScreen = ({ onJoined }) => {
     }
   };
 
-  const ready = name.trim() && theme.trim() && gender && gift && key && (!phoneRequired || code.length >= 4);
+  // The admin link (/?admin=CODE) lets you in without the entry gift photo (not when a phone number is required).
+  const adminLink = !phoneRequired && !!new URLSearchParams(window.location.search).get("admin");
+  const ready = name.trim() && theme.trim() && gender && ((gift && key) || adminLink) && (!phoneRequired || code.length >= 4);
   const submit = async (e) => {
     e.preventDefault();
     if (!ready) return;
@@ -200,7 +202,7 @@ export const JoinScreen = ({ onJoined }) => {
     try {
       // The light is chosen inside your own pixel; everyone starts open (green).
       await api.join(name.trim(), "green", theme.trim(), {
-        gender, gift_img: gift, photo_key: key, ...(phoneRequired ? { phone: phone.trim(), code } : {}),
+        gender, ...(gift && key ? { gift_img: gift, photo_key: key } : {}), ...(phoneRequired ? { phone: phone.trim(), code } : {}),
       });
       onJoined();
     } catch (err) {

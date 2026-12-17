@@ -39,6 +39,7 @@ export const api = {
   join: (name, light, pixel_name, extra = {}) => http.post("/join", { name, light, pixel_name, ...extra }).then((r) => r.data),
   stash: () => http.get("/stash").then((r) => r.data),
   comeBack: (name, photo_key) => http.post("/return", { name, photo_key }).then((r) => r.data),
+  elhotLogin: (access_token) => http.post("/elhot-login", { access_token }).then((r) => r.data),
   comeBackByQr: (key) => http.post("/return/qr", { key }).then((r) => r.data),
   myKey: () => http.get("/me/key").then((r) => r.data),
   activatePreview: (code) => http.post("/activate/preview", { code }).then((r) => r.data),

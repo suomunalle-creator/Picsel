@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "@/App.css";
 import { Toaster, toast } from "sonner";
-import { api, adoptLegacy } from "./lib/api";
+import { api, adoptLegacy, errText } from "./lib/api";
 import { startRealtime, stopRealtime, useNudge, useRealtimeConnected } from "./lib/realtime";
 import { usePalette } from "./hooks/usePalette";
 import { JoinScreen } from "./components/JoinScreen";
@@ -28,7 +28,12 @@ const useGameState = () => {
   }, []);
 
   useEffect(() => {
-    adoptLegacy().then(refresh);
+    // Stepped out of El Hot: its login arrives after the # of the address and is traded for a Picsel session.
+    const m = /(?:^#|&)elhot=([A-Za-z0-9._-]{20,4000})/.exec(window.location.hash);
+    const viaElHot = m
+      ? (window.history.replaceState(null, "", window.location.pathname + window.location.search), api.elhotLogin(m[1]).catch((e) => toast.error(errText(e))))
+      : Promise.resolve();
+    viaElHot.then(adoptLegacy).then(refresh);
   }, [refresh]);
 
   const picsels = state?.me?.picsels;

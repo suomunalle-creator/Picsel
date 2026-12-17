@@ -5,9 +5,9 @@ import { lightColor } from "./Light";
 // 240 x 240 = 57 600 squares, so the whole board fits on a phone screen square by square.
 const N = 240;
 const BLOCK = 10;
-// Zoom steps (px per square), small hops from nearly the whole board up to a close-up.
-// A tap on the whole board opens ZOOM_START; + and -, pinch and the wheel move one step at a time.
-const ZOOMS = [2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 26, 34, 44, 56, 72, 90, 112];
+// Zoom steps (px per square): eight clear steps from a wide view to a close-up.
+// Whole board -> ZOOM_START on a tap, the + button or a pinch; then + and -, pinch and the wheel move one step at a time.
+const ZOOMS = [3, 6, 10, 16, 26, 44, 72, 112];
 const ZOOM_START = ZOOMS.indexOf(44);
 const PAPER = "#fff0fb";
 const INK = "#14061f";
@@ -431,7 +431,7 @@ export const PixelWorld = ({ items, selected, guess, pickedCell, jump, onPick, o
   const zoomIn = () => setZi((z) => Math.min(ZOOMS.length - 1, z + 1));
   const zoomToMe = () => {
     const me = placed.find((it) => it.kind === "me");
-    setZi(0);
+    setZi(ZOOM_START);
     setCenter(me ? me.cell : Math.floor(N / 2) * N + Math.floor(N / 2));
   };
   const zoomOut = () => {
@@ -446,28 +446,56 @@ export const PixelWorld = ({ items, selected, guess, pickedCell, jump, onPick, o
   // the whole board opens the zoom where the fingers are.
   const pinch = useRef(null);
   const fingers = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  // One-finger drag moves the view: every full square of finger travel moves the centre one square.
+  const drag = useRef(null);
   const touchStart = (e) => {
-    if (e.touches.length === 2) pinch.current = { d: fingers(e.touches), used: false };
+    if (e.touches.length === 2) {
+      pinch.current = { d: fingers(e.touches), used: false };
+      drag.current = null;
+    } else if (e.touches.length === 1) {
+      drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
+    }
   };
   const touchMove = (e) => {
+    const g = drag.current;
+    if (g && e.touches.length === 1 && center !== null) {
+      const z = ZOOMS[zi];
+      const dx = Math.trunc((e.touches[0].clientX - g.x) / z);
+      const dy = Math.trunc((e.touches[0].clientY - g.y) / z);
+      if (dx || dy) {
+        g.x += dx * z;
+        g.y += dy * z;
+        g.moved = true;
+        const clamp = (n) => Math.max(0, Math.min(N - 1, n));
+        setCenter((c) => clamp(Math.floor(c / N) - dy) * N + clamp((c % N) - dx));
+      }
+      return;
+    }
     const p = pinch.current;
     if (!p || e.touches.length !== 2) return;
     const r = fingers(e.touches) / p.d;
-    if (r < 1.15 && r > 0.87) return;
+    if (r < 1.25 && r > 0.8) return;
     p.d = fingers(e.touches);
     p.used = true;
-    if (r >= 1.15) {
+    if (r >= 1.25) {
       if (center === null) {
         const rect = canvasRef.current.getBoundingClientRect();
         const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
         const my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
         const clamp = (n) => Math.max(0, Math.min(N - 1, n));
-        setZi(0);
+        setZi(ZOOM_START);
         setCenter(clamp(Math.floor((my - v.oy) / v.sy)) * N + clamp(Math.floor((mx - v.ox) / v.sx)));
       } else zoomIn();
     } else if (center !== null) zoomOut();
   };
   const touchEnd = (e) => {
+    if (drag.current?.moved && e.touches.length === 0) {
+      // Swallow the click that follows a drag, so it doesn't also pick a square.
+      pinch.current = { block: Date.now(), used: true };
+      drag.current = null;
+      return;
+    }
+    if (e.touches.length === 0) drag.current = null;
     if (e.touches.length < 2 && pinch.current) {
       // Swallow the click that follows a pinch, so it doesn't also pick a square.
       if (pinch.current.used) pinch.current.block = Date.now();

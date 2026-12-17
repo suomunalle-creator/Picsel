@@ -21,7 +21,7 @@ const useItems = (state) => useMemo(() => [
   ...state.lobby.filter((p) => !p.stack_on).map((p) => ({ key: p.id, kind: "player", relation: p.relation, light: p.light, fresh: p.fresh,
     storeys: p.storeys || 1, testId: `pixel-${p.id}`, label: p.name })),
   ...state.piles.map((pl) => ({ key: `pile-${pl.id}`, kind: "pile", count: pl.count, pile: pl, testId: `pile-${pl.id}`, label: pl.theme || `Ryhmä ${pl.count}` })),
-  { key: "concierge", kind: "concierge", cell: state.concierge.cell, testId: "pixel-concierge", label: "Concierge" },
+  { key: "concierge", kind: "concierge", cell: state.concierge.cell, mood: state.concierge.mood, testId: "pixel-concierge", label: "Concierge" },
   { key: "public", kind: "public", cell: PUBLIC_CELL, fresh: state.board_fresh, testId: "pixel-public", label: "Ilmoitustaulu" },
 ], [state]);
 

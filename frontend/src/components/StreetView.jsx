@@ -147,8 +147,25 @@ const useScreen = () => {
 
 // A pile grows the city upwards: one floor per member, a block of flats owned by its bottom member.
 // The concierge is a pillar rising (and sinking) without end; a huge number stands in for infinity.
-const PILLAR = 4000;
-const heightOf = (it) => (it?.kind === "concierge" ? PILLAR : BH * floorsOf(it));
+// Above and below its base the pillar fades out in stacked segments that grow geometrically, so it
+// seems to go on forever while dimming in both directions.
+const PILLAR_SEGS = (() => {
+  const up = [];
+  const down = [];
+  let y = BH;
+  let yd = 0;
+  let h = BH;
+  for (let i = 0; i < 14; i++) {
+    const op = Math.max(0.03, 0.5 / (1 + i * 0.7));
+    up.push({ y0: y, y1: y + h, op });
+    down.push({ y0: yd - h, y1: yd, op });
+    y += h;
+    yd -= h;
+    h *= 1.7;
+  }
+  return [...up, ...down];
+})();
+const heightOf = (it) => (it?.kind === "concierge" ? BH : BH * floorsOf(it));
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
 const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb" };
 
@@ -374,10 +391,18 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                 const pts = clip(cam, fc.pts);
                 return pts && <polygon key={fc.side} points={pts} className={`f-${fc.side}`} />;
               })}
-              {it.kind === "concierge" && [[0, 0], [B, 0], [B, B], [0, B]].map(([dx, dz], i) => {
-                const l = seg([[x0 + dx, 0, z0 + dz], [x0 + dx, -PILLAR, z0 + dz]]);
-                return l && <line key={`pd${i}`} {...l} className="street-pillar-down" />;
-              })}
+              {it.kind === "concierge" && (
+                <g className="street-pillar">
+                  {PILLAR_SEGS.map((s, i) => (
+                    <g key={`ps${i}`} style={{ opacity: s.op }}>
+                      {[[0, 0, B, 0], [B, 0, B, B], [B, B, 0, B], [0, B, 0, 0]].map(([ax, az, bx, bz], k) => {
+                        const pts = clip(cam, [[x0 + ax, s.y0, z0 + az], [x0 + bx, s.y0, z0 + bz], [x0 + bx, s.y1, z0 + bz], [x0 + ax, s.y1, z0 + az]]);
+                        return pts && <polygon key={k} points={pts} />;
+                      })}
+                    </g>
+                  ))}
+                </g>
+              )}
               {it.kind === "concierge" && cam.CAM[2] > z0 + B && (() => {
                 // The UNI button sits on the pillar's wall: the dream is switched on only here.
                 const zf = z0 + B + 0.02;

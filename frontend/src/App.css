@@ -552,6 +552,8 @@
 .street-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .street-ground { fill: #16082c; }
 .street-empty polygon { fill: none; stroke: #9d4edd; stroke-width: 1; opacity: 0.28; pointer-events: none; }
+.street-empty.street-demo polygon { fill: color-mix(in srgb, var(--l) 16%, transparent); stroke: var(--l); stroke-width: 1.2; opacity: 0.85; }
+.street-empty.street-demo { filter: drop-shadow(0 0 4px var(--l)); }
 .street-bld polygon { stroke: var(--l); stroke-width: 1.5; stroke-linejoin: round; cursor: pointer; }
 .street-bld .f-top { fill: #2a1250; }
 .street-bld .f-s, .street-bld .f-n { fill: #1d0b3a; }

@@ -14,18 +14,21 @@ const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to th
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const NEAR = 0.15;
 // Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
-const LEVELS = (() => {
+import { isUni } from "../lib/uni";
+const TAYNNA = typeof window !== "undefined" && /[?&]taynna=1/.test(window.location.search);
+// 100 dim ghost levels when the dream is on (switched on at the concierge); ?tasot=N is a developer override.
+const readLevels = () => {
   if (typeof window === "undefined") return 1;
   const m = /[?&]tasot=(\d+)/.exec(window.location.search);
-  return m ? Math.max(1, Math.min(100, Number(m[1]))) : 1;
-})();
-const DEMO = typeof window !== "undefined" && (/[?&]taynna=1/.test(window.location.search) || LEVELS > 1);
+  if (m) return Math.max(1, Math.min(100, Number(m[1])));
+  return isUni() ? 100 : 1;
+};
 const DEMO_COLORS = ["#ff2e88", "#2de2e6", "#9d4edd", "#ff8c42", "#ffd23f", "#7dff9a"];
 const cellHash = (cell) => Math.imul(cell + 1, 2654435761) >>> 0;
 // Every level is the same world in size and colours; only which cubes are claimed differs.
-const demoColor = (cell, level) => {
+const demoColor = (cell, level, on) => {
   const h = cellHash(cell + level * 100003);
-  return DEMO && h % 100 < 75 ? DEMO_COLORS[(h >>> 8) % DEMO_COLORS.length] : null;
+  return on && h % 100 < 75 ? DEMO_COLORS[(h >>> 8) % DEMO_COLORS.length] : null;
 };
 // Zoom-out stages: camera height, how far behind you it sits, how far down it looks, how many
 // blocks around you are drawn.
@@ -151,6 +154,9 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   const [yaw, setYaw] = useState(0);
   const [alt, setAlt] = useState(0);
   const [level, setLevel] = useState(1);
+  const [LEVELS] = useState(readLevels);
+  // Fake claimed cubes on the current level only in developer previews; the dream (UNI) shows only the dim ghost levels.
+  const demoOn = TAYNNA || (typeof window !== "undefined" && /[?&]tasot=/.test(window.location.search));
   const altGoal = useRef(0);
   const walk = useRef(null);
   const drag = useRef(null);
@@ -337,7 +343,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         {blocks.map(({ cell, it, x0, z0 }) => {
           if (!it) {
             // Nobody lives here: the cube is only a dim outline.
-            const demo = demoColor(cell, level);
+            const demo = demoColor(cell, level, demoOn);
             return (
               <g key={cell} className={demo ? "street-empty street-demo" : "street-empty"} style={demo ? { "--l": demo } : undefined} onClick={tapGround}>
                 {boxFaces(cam, x0, z0, BH).map((fc) => {
@@ -385,7 +391,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                 <g key={`gh${k}`} style={{ opacity: Math.max(0.05, 0.3 - k * 0.012) }}>
                   {blocks.filter((b) => Math.abs(b.x0 / P - here.c) <= 6 && Math.abs(b.z0 / P - here.r) <= 6).map(({ cell, x0, z0 }) => {
                     const pts = clip(cam, [[x0, y, z0], [x0 + B, y, z0], [x0 + B, y, z0 + B], [x0, y, z0 + B]]);
-                    const col = demoColor(cell, level + k);
+                    const col = demoColor(cell, level + k, true);
                     return pts && col && <polygon key={cell} points={pts} style={{ "--l": col }} />;
                   })}
                 </g>

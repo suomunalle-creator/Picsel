@@ -78,6 +78,7 @@ export const api = {
   like: (bid) => http.post(`/booth/${bid}/like`).then((r) => r.data),
   calendar: (year, month) => http.get("/calendar", { params: { year, month } }).then((r) => r.data),
   calendarAdd: (text, at, place) => http.post("/calendar", { text, at, place }).then((r) => r.data),
+  pixelApps: () => http.get("/pixel-apps").then((r) => r.data),
   whispers: (cell) => http.get("/whispers", { params: cell == null ? {} : { cell } }).then((r) => r.data),
   whisper: (id) => http.get(`/whispers/${id}`).then((r) => r.data),
   whisperWrite: (text) => http.post("/whispers", { text }).then((r) => r.data),

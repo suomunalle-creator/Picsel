@@ -583,3 +583,9 @@
 .topbar.slim .icon-btn svg { width: 16px; height: 16px; }
 .topbar.slim .jump { margin-left: 50px; }
 .topbar.slim .jump .px-input { min-height: 32px; height: 32px; padding: 2px 8px; font-size: 14px; }
+
+/* Pikseliäpit: täysruudun kerros, jonka sisällä äppi avautuu omasta osoitteestaan */
+.pixel-app-layer { position: fixed; inset: 0; z-index: 50; background: #1a0933; display: flex; flex-direction: column; }
+.pixel-app-layer iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.pixel-app-close { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.pixel-app-list { gap: 12px; padding: 16px; align-items: stretch; }

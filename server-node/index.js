@@ -469,6 +469,7 @@ const pub = (p) => ({ id: p.id, name: p.name, pixel_name: p.pixel_name || "", li
 const GENDERS = ["nainen", "mies", "muu"];
 
 const checkLights = (me, other) => {
+  if (me.admin) return; // the admin passes every light
   if (lightOf(me) === "red") fail(403, "Valosi on punainen");
   if (lightOf(other) === "red") fail(403, "Pelaajan valo on punainen");
 };
@@ -907,9 +908,9 @@ api.post("/activate/preview", async (req, res) => {
 
 api.post("/activate", async (req, res) => {
   const me = await current(req);
-  if (lightOf(me) === "red") fail(403, "Valosi on punainen");
+  if (!me.admin && lightOf(me) === "red") fail(403, "Valosi on punainen");
   const p = await findPending(req);
-  if ((await activationsLeft(me)) <= 0) {
+  if (!me.admin && (await activationsLeft(me)) <= 0) {
     fail(429, `Olet päästänyt sisään jo ${ACTIVATIONS_PER_PERIOD} uutta tämän pelikuukauden aikana. Yritä myöhemmin.`);
   }
   const t = iso(now());
@@ -1023,7 +1024,7 @@ const SIDE_BY_SIDE = "Tutustuminen tapahtuu vierekkäin: mene samaan huoneeseen 
 const FACE_MAX = 20000;
 const NO_FACE = "Luo ensin kasvot: kuvaa ne kameralla huoneesi yläpaneelista";
 const faceUrl = (p) => (p?.face_img ? `/api/img/face/${p.id}?v=${encodeURIComponent(p.face_at || "1")}` : null);
-const needFace = (me) => { if (!MEET_ANYWHERE && !me.face_img) fail(403, NO_FACE); };
+const needFace = (me) => { if (!MEET_ANYWHERE && !me.admin && !me.face_img) fail(403, NO_FACE); };
 api.post("/me/face", async (req, res) => {
   const img = str(req.body, "img", { min: 30, max: FACE_MAX });
   const me = await current(req);
@@ -1047,7 +1048,7 @@ api.post("/contacts/request", async (req, res) => {
   const existing = await C("contacts").findOne({ pair: key }, NO_ID);
   if (existing?.status !== "accepted") needFace(me);
   if (!existing) checkLights(me, target);
-  if (!existing) await checkSideBySide(me.id, toId);
+  if (!existing && !me.admin) await checkSideBySide(me.id, toId);
   if (existing) {
     if (existing.status === "pending" && existing.to_id === me.id) {
       const r = await C("contacts").updateOne({ id: existing.id, status: "pending" }, { $set: { status: "accepted" } });
@@ -1081,7 +1082,7 @@ api.post("/booth/invite", async (req, res) => {
   if (me.booth_id) fail(400, "Olet jo kopissa");
   const target = await onlinePlayer(toId);
   if (!target || target.booth_id) fail(404, "Pelaaja ei ole aulassa");
-  if (!await isContact(me.id, toId)) fail(403, "Luo ensin kontakti");
+  if (!me.admin && !await isContact(me.id, toId)) fail(403, "Luo ensin kontakti");
   const reverse = await C("booth_invites").findOne({ from_id: toId, to_id: me.id, status: "pending" });
   if (!reverse) checkLights(me, target);
   if (reverse) return res.json({ status: "booth", booth_id: await openBooth(toId, me.id) });
@@ -1346,7 +1347,7 @@ api.post("/booth/:bid/leave", async (req, res) => {
 api.post("/blind/join", async (req, res) => {
   const me = await current(req);
   if (me.booth_id) fail(400, "Olet jo kopissa");
-  if (lightOf(me) === "red") fail(403, "Valosi on punainen");
+  if (!me.admin && lightOf(me) === "red") fail(403, "Valosi on punainen");
   await ignoreDup(C("blind_queue").insertOne({ player_id: me.id, created_at: iso(now()) }));
   const online = (await onlineLobby()).map((p) => p.id);
   for (;;) {

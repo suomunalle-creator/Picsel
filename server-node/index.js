@@ -1298,13 +1298,13 @@ const adminCodeOk = async (code) => {
   return timingSafeEqual(Buffer.from(cfg.hash, "hex"), hashCode(got, Buffer.from(cfg.salt, "hex")));
 };
 api.post("/admin/claim", async (req, res) => {
-  const me = await current(req);
+  const me = await current(req, { pending: true }); // a new pixel waiting for activation may claim too
   await rateLimit(req, "admin", 10);
   // Only one admin ever: once a player holds the role, nobody else can claim it.
   const holder = await C("players").findOne({ admin: true }, { projection: { id: 1 } });
   if (holder && holder.id !== me.id) fail(403, "Admin on jo otettu");
   if (!(await adminCodeOk(req.body?.code))) fail(403, "Väärä koodi");
-  await C("players").updateOne({ id: me.id }, { $set: { admin: true } });
+  await C("players").updateOne({ id: me.id }, { $set: { admin: true }, $unset: { pending: "" } }); // admin needs no activation
   res.json({ admin: true });
 });
 

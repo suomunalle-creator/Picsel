@@ -78,7 +78,7 @@ const Screen = ({ game }) => {
   if (!game.state) {
     return <main className="screen center"><p className="loading" data-testid="loading">...</p><SiteLinks /></main>;
   }
-  if (game.state.pending) return <WaitingScreen me={game.state.me} onLeave={game.leave} />;
+  if (game.state.pending) return <WaitingScreen me={game.state.me} onLeave={game.leave} onClaimed={game.refresh} />;
   if (game.state.booth) {
     return <Booth key={game.state.booth.id} booth={game.state.booth} me={game.state.me} refresh={game.refresh} />;
   }

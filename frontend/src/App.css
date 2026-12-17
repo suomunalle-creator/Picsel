@@ -576,3 +576,10 @@
 .street-owner { font-size: 0.6em; fill: #ffd23f; }
 .stick-name.concierge { fill: #2de2e6; font-size: 13px; }
 .move-up-confirm { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+
+/* Kompakti yläpalkki lobbyssa: yhden rivin korkuinen, ei viedä tilaa laudalta */
+.topbar.slim { gap: 6px; }
+.topbar.slim .icon-btn { min-width: 32px; min-height: 32px; height: 32px; border-width: 2px; font-size: 12px; }
+.topbar.slim .icon-btn svg { width: 16px; height: 16px; }
+.topbar.slim .jump { margin-left: 50px; }
+.topbar.slim .jump .px-input { min-height: 32px; height: 32px; padding: 2px 8px; font-size: 14px; }

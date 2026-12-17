@@ -69,7 +69,7 @@ const MAX_WORDS = 100;
 const GRID = 240;
 const CELLS = GRID * GRID;
 const HELP_REQUESTS = 3;
-const GUESS_RADIUS = 24;
+const GUESS_RADIUS = 0; // an eclipse: the guess must hit the exact square
 const CHAMPION_MINUTES = 10000;
 // Concierge LLM: Gemini when GEMINI_API_KEY is set (Google AI Studio free tier), otherwise Claude.
 const USE_GEMINI = !!process.env.GEMINI_API_KEY;
@@ -103,7 +103,7 @@ const INDEXES = {
   booth_joins: [[{ id: 1 }, { name: "id", unique: true }], [{ booth_id: 1, status: 1 }, { name: "booth_status" }], [{ invitee_id: 1, status: 1 }, { name: "invitee_status" }]],
   booths: [[{ id: 1 }, { name: "id", unique: true }], [{ status: 1 }, { name: "status" }]],
   posts: [[{ id: 1 }, { name: "id", unique: true }], [{ player_id: 1, created_at: -1 }, { name: "player_time" }]],
-  guesses: [[{ player_id: 1, round: 1 }, { name: "player_round" }]],
+  guesses: [[{ player_id: 1, round: 1 }, { name: "player_round" }], [{ target_at: 1 }, { name: "target_at" }]],
   questions: [[{ parent_id: 1, created_at: -1 }, { name: "parent_time" }], [{ created_at: -1 }, { name: "time" }]],
   concierge_msgs: [[{ player_id: 1, created_at: -1 }, { name: "player_time" }]],
   rate_limits: [[{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
@@ -249,39 +249,68 @@ const award = async (pids, reason) => {
 };
 
 // --- Concierge --------------------------------------------------------------------------------
-const crown = async (roundNo, cell) => {
-  const guesses = await C("guesses").find({ round: roundNo }, NO_ID).limit(5000).toArray();
-  const near = guesses.filter((g) => cellDistance(g.cell, cell) <= GUESS_RADIUS);
-  if (near.length) {
-    const best = near.reduce((a, b) => (cellDistance(b.cell, cell) < cellDistance(a.cell, cell) ? b : a));
+// The concierge is a spirit drifting over the board like a slow hurricane, one square at a time: its
+// square is a pure function of the clock (and a secret seed), so everyone sees it in the same place
+// and a player can guess where it will be a fixed time ahead.
+const STEP_MS = 3000; // it dwells in a square for at least 3 seconds, then drifts to a neighbour
+const GUESS_AHEAD_MS = 12 * HOUR; // every guess is for exactly 12 hours from now
+const MOOD_MS = 4 * HOUR;
+const phases = (seed) => {
+  let h = seed >>> 0;
+  return [0, 1, 2, 3].map(() => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296 * 2 * Math.PI;
+  });
+};
+// Fastest drift is under one square per step on each axis, so each 3 seconds it moves to a
+// neighbouring square (or stays), never jumps. One lap of the board takes roughly an hour.
+const conciergeCellAt = (seed, ms) => {
+  const n = Math.floor(ms / STEP_MS);
+  const [p1, p2, p3, p4] = phases(seed);
+  const mid = (GRID - 1) / 2;
+  const x = Math.round(mid + 88 * Math.sin(n * 0.0058 + p1) + 28 * Math.sin(n * 0.0145 + p2));
+  const y = Math.round(mid + 88 * Math.cos(n * 0.0054 + p3) + 28 * Math.sin(n * 0.0152 + p4));
+  return Math.min(GRID - 1, Math.max(0, y)) * GRID + Math.min(GRID - 1, Math.max(0, x));
+};
+const conciergeMoodAt = (seed, ms) => Math.floor(ms / MOOD_MS + (seed % 97)) % MOODS.length;
+
+// Guesses whose time has come are judged once: only the exact square at that moment wins.
+const settleGuesses = async (seed) => {
+  for (;;) {
+    const g = await C("guesses").findOneAndDelete({ target_at: { $lte: iso(now()) } });
+    if (!g) return;
+    const cell = conciergeCellAt(seed, new Date(g.target_at).getTime());
+    if (cellDistance(g.cell, cell) > GUESS_RADIUS) continue;
     await C("concierge").updateOne({ _id: "state" }, { $set: {
-      champion_id: best.player_id, champion_until: iso(addMs(now(), CHAMPION_MINUTES * MIN)) } });
-    await award([best.player_id], "guess_win");
+      champion_id: g.player_id, champion_until: iso(addMs(now(), CHAMPION_MINUTES * MIN)) } });
+    await award([g.player_id], "guess_win");
   }
-  await C("guesses").deleteMany({ round: roundNo });
 };
 
 const conciergeNow = async () => {
-  const c = await C("concierge").findOne({ _id: "state" });
+  let c = await C("concierge").findOne({ _id: "state" });
   const t = iso(now());
-  if (c && c.next_move_at > t && c.cell < CELLS) return c;
-  const fresh = { cell: randBelow(CELLS), mood: randBelow(MOODS.length), moved_at: t,
-    next_move_at: iso(addMs(now(), (50 + randBelow(21)) * MIN)) };
   if (!c) {
-    await ignoreDup(C("concierge").insertOne({ _id: "state", round: 1, champion_id: null, champion_until: t, ...fresh }));
-  } else {
-    const moved = await C("concierge").findOneAndUpdate({ _id: "state", round: c.round }, { $set: fresh, $inc: { round: 1 } });
-    if (moved) await crown(c.round, fresh.cell);
+    await ignoreDup(C("concierge").insertOne({ _id: "state", seed: randBelow(2 ** 31), champion_id: null, champion_until: t }));
+    c = await C("concierge").findOne({ _id: "state" });
+  } else if (typeof c.seed !== "number") {
+    await C("concierge").updateOne({ _id: "state", seed: { $exists: false } }, { $set: { seed: randBelow(2 ** 31) } });
+    c = await C("concierge").findOne({ _id: "state" });
   }
-  return C("concierge").findOne({ _id: "state" });
+  await settleGuesses(c.seed);
+  c = await C("concierge").findOne({ _id: "state" });
+  const ms = now().getTime();
+  return { ...c, cell: conciergeCellAt(c.seed, ms), mood: conciergeMoodAt(c.seed, ms) };
 };
 
 const isChampion = (c, pid) => c.champion_id === pid && c.champion_until > iso(now());
 
 const conciergeView = async (me) => {
   const c = await cached("concierge", conciergeNow);
-  const g = await C("guesses").findOne({ player_id: me.id, round: c.round }, NO_ID);
-  return { cell: c.cell, left: me.help_left ?? 0, unlimited: isChampion(c, me.id), guess: g ? g.cell : null };
+  const g = await C("guesses").findOne({ player_id: me.id }, NO_ID);
+  return { cell: c.cell, left: me.help_left ?? 0, unlimited: isChampion(c, me.id), guess: g ? g.cell : null,
+    guess_at: g ? g.target_at : null, guess_ahead_h: GUESS_AHEAD_MS / HOUR };
 };
 
 const spend = async (me, c) => {
@@ -1245,8 +1274,9 @@ api.post("/concierge/guess", async (req, res) => {
   const cell = int(req.body, "cell", { min: 0, maxExcl: CELLS });
   const me = await current(req);
   const c = await conciergeNow();
-  await C("guesses").updateOne({ player_id: me.id, round: c.round }, { $set: { cell, created_at: iso(now()) } }, { upsert: true });
-  res.json({ guess: cell });
+  const target_at = iso(new Date(Math.floor((now().getTime() + GUESS_AHEAD_MS) / STEP_MS) * STEP_MS));
+  await C("guesses").updateOne({ player_id: me.id }, { $set: { cell, target_at, created_at: iso(now()) } }, { upsert: true });
+  res.json({ guess: cell, guess_at: target_at });
 });
 
 api.get("/booth/:bid/messages", async (req, res) => {

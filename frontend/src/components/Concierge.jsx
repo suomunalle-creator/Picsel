@@ -91,10 +91,9 @@ export const RescueButton = ({ concierge, onDone }) => {
   );
 };
 
-const clock = (d) => d.toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-const on3s = (ms) => new Date(Math.floor(ms / 3000) * 3000);
-// Every guess is for exactly 12 hours ahead: where will the concierge be then?
-export const GuessCard = ({ cell, guess, guessAt, ahead = 12, refresh, onClose }) => {
+const fmtSec = (n) => new Intl.NumberFormat("fi-FI").format(n);
+// Every guess is for exactly 12 hours ahead: where will the concierge be then? Time is only the seconds since the game began.
+export const GuessCard = ({ cell, guess, guessSec, gameSec, ahead = 12, refresh, onClose }) => {
   const [busy, setBusy] = useState(false);
   const send = async () => {
     setBusy(true);
@@ -109,7 +108,9 @@ export const GuessCard = ({ cell, guess, guessAt, ahead = 12, refresh, onClose }
   return (
     <Shell title={<Title text={squareName(cell)} />} onClose={onClose}>
       <p className="sub dim" data-testid="guess-time">
-        {guess === cell && guessAt ? `Arvaus lyödty: kello ${clock(new Date(guessAt))}` : `Missä ruudussa concierge on kello ${clock(on3s(Date.now() + ahead * 3600000))}? Se viipyy ruudussa vain muutaman sekunnin, ja arvauksen pitää osua tarkalleen.`}
+        {guess === cell && guessSec != null
+          ? `Arvaus lyöty: sekunti ${fmtSec(guessSec)}`
+          : `Missä ruudussa concierge on sekunnilla ${fmtSec(Math.floor((gameSec + ahead * 3600) / 3) * 3)}? Se viipyy ruudussa vain muutaman sekunnin, ja arvauksen pitää osua tarkalleen.`}
       </p>
       <button className="px-btn big" disabled={busy || guess === cell} onClick={send} aria-label={`Arvaa conciergen paikka ${ahead} tunnin päästä`}
         data-testid="guess-button">{guess === cell ? "\u25c8 \u2713" : "\u25c8 ?"}</button>

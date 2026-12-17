@@ -13,6 +13,11 @@ const BH = 9; // building height (same as the room)
 const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to the buildings)
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const NEAR = 0.15;
+// Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
+const DEMO = typeof window !== "undefined" && /[?&]taynna=1/.test(window.location.search);
+const DEMO_COLORS = ["#ff2e88", "#2de2e6", "#9d4edd", "#ff8c42", "#ffd23f", "#7dff9a"];
+const cellHash = (cell) => Math.imul(cell + 1, 2654435761) >>> 0;
+const demoColor = (cell) => (DEMO && cellHash(cell) % 100 < 75 ? DEMO_COLORS[(cellHash(cell) >>> 8) % DEMO_COLORS.length] : null);
 // Zoom-out stages: camera height, how far behind you it sits, how far down it looks, how many
 // blocks around you are drawn.
 const ALT = [
@@ -322,8 +327,9 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         {blocks.map(({ cell, it, x0, z0 }) => {
           if (!it) {
             // Nobody lives here: the cube is only a dim outline.
+            const demo = demoColor(cell);
             return (
-              <g key={cell} className="street-empty" onClick={tapGround}>
+              <g key={cell} className={demo ? "street-empty street-demo" : "street-empty"} style={demo ? { "--l": demo } : undefined} onClick={tapGround}>
                 {boxFaces(cam, x0, z0, BH).map((fc) => {
                   const pts = clip(cam, fc.pts);
                   return pts && <polygon key={fc.side} points={pts} />;

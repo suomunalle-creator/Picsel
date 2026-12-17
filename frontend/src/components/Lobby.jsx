@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { LogOut, MessagesSquare } from "lucide-react";
+import { Building2, LogOut, MessagesSquare } from "lucide-react";
+import { PixelApps } from "./PixelApps";
 import { toast } from "sonner";
 import { LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
 import { MeCard, PileCard, PlayerCard } from "./Cards";
@@ -72,6 +73,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
   const [goto, setGoto] = useState("");
   // Whispers are read around what you are looking at: an opened pixel, a picked square, else home.
   const [whispers, setWhispers] = useState(null);
+  const [apps, setApps] = useState(false);
   const openWhispers = () => {
     setWhispers({ center: open && open.kind !== "me" ? cellOf(open) : cell });
     setOpenKey(null);
@@ -138,6 +140,9 @@ export const Lobby = ({ state, refresh, onLeave }) => {
           <input className="px-input" value={goto} maxLength={8} onChange={(e) => setGoto(e.target.value)}
             placeholder="A1" aria-label="Hyppää ruutuun" autoCapitalize="characters" data-testid="jump-input" />
         </form>
+        <button className="icon-btn" onClick={() => setApps(true)} aria-label="Pikseliäpit" data-testid="apps-button">
+          <Building2 size={20} />
+        </button>
         <button className="icon-btn" onClick={openWhispers} aria-label="Kuiskaukset" data-testid="whispers-button">
           <MessagesSquare size={20} />
         </button>
@@ -194,6 +199,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         {whispers && !open && cell === null && (
           <WhispersCard center={whispers.center} onClose={() => setWhispers(null)} onGo={goAuthor} />
         )}
+        {apps && <PixelApps onClose={() => setApps(false)} />}
         <Requests state={state} refresh={refresh} />
       </div>
     </main>

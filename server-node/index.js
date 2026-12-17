@@ -119,6 +119,7 @@ const INDEXES = {
   room_says: [[{ room: 1, at: -1 }, { name: "room_time" }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
   concierge_stash: [[{ id: 1 }, { name: "id", unique: true }], [{ created_at: -1 }, { name: "time" }]],
   phone_registry: [[{ player_id: 1 }, { name: "player" }]],
+  pixel_apps: [[{ id: 1 }, { name: "id", unique: true }]],
 };
 
 const ensureIndexes = async () => {
@@ -132,6 +133,8 @@ const ensureIndexes = async () => {
     }
   }
   await C("players").updateMany({ help_left: { $exists: false } }, { $set: { help_left: 3 } });
+  // El Hot (Void) is the first pixel app. More are added by hand until the earning rules exist.
+  await C("pixel_apps").updateOne({ id: "elhot" }, { $setOnInsert: { id: "elhot", name: "El Hot", url: "https://void.suomunalle.uno", created_at: iso(now()) } }, { upsert: true });
 };
 
 const isDup = (e) => e?.code === 11000;
@@ -1323,6 +1326,14 @@ api.post("/booth/:bid/like", async (req, res) => {
 const CAL_PER_HOUR = 30;
 const CAL_MAX_OPEN = 20;
 const dayKey = (y, m, d) => (y - 1) * 364 + (m - 1) * 28 + (d - 1);
+
+// Pixel app registry: every pixel app lives on its own host and repo; Picsel only knows where it opens.
+// Only https addresses are listed, so a bad row cannot open anything else in the player's browser.
+api.get("/pixel-apps", async (req, res) => {
+  await current(req);
+  const rows = await C("pixel_apps").find({ url: /^https:\/\// }, NO_ID).sort({ created_at: 1 }).limit(200).toArray();
+  res.json(rows.map((r) => ({ id: r.id, name: r.name, url: r.url })));
+});
 
 api.get("/calendar", async (req, res) => {
   const year = int(req.query, "year", { where: "query" });

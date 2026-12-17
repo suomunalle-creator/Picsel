@@ -16,6 +16,16 @@ export const PixelApps = ({ onClose }) => {
     });
   }, [onClose]);
 
+  // The app gets a one-time ticket in the address (#ticket=...), never a Picsel cookie.
+  const openApp = async (a) => {
+    try {
+      const t = await api.pixelAppTicket(a.id);
+      setOpen({ ...a, url: t.url });
+    } catch (e) {
+      toast.error(errText(e));
+    }
+  };
+
   if (open) {
     return (
       <div className="pixel-app-layer" data-testid="pixel-app-layer">
@@ -42,7 +52,7 @@ export const PixelApps = ({ onClose }) => {
       {list === null && <p className="card-status">…</p>}
       {list && list.length === 0 && <p className="card-status">Ei vielä äppejä</p>}
       {list && list.map((a) => (
-        <button key={a.id} className="px-btn big" onClick={() => setOpen(a)} data-testid={`pixel-app-${a.id}`}>
+        <button key={a.id} className="px-btn big" onClick={() => openApp(a)} data-testid={`pixel-app-${a.id}`}>
           {a.name}
         </button>
       ))}

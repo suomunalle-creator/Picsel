@@ -5,7 +5,7 @@
 // - the red-light sweep runs on join and at most hourly on /api/state instead of a timer;
 // - extra floors (the locked blueprint feature) are not ported: booth.blueprint is always null.
 import path from "node:path";
-import { timingSafeEqual, scryptSync, randomBytes } from "node:crypto";
+import { timingSafeEqual, scryptSync, randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import compression from "compression";
@@ -1401,6 +1401,31 @@ api.get("/pixel-apps", async (req, res) => {
   await current(req);
   const rows = await C("pixel_apps").find({ url: /^https:\/\// }, NO_ID).sort({ created_at: 1 }).limit(200).toArray();
   res.json(rows.map((r) => ({ id: r.id, name: r.name, url: r.url })));
+});
+
+// A pixel app gets only the player's name and a pseudonymous id, proven by a one-time ticket: the
+// ticket goes to the app in the frame address (after #, so it never reaches a server log), and the app's
+// server asks Picsel to verify it. No Picsel cookie ever reaches the app's origin.
+const TICKET_TTL_MS = 60000;
+const sha = (x) => createHash("sha256").update(String(x)).digest("hex");
+api.post("/pixel-apps/:aid/ticket", async (req, res) => {
+  const me = await current(req);
+  await rateLimit(req, "app_ticket", 120);
+  const app0 = await C("pixel_apps").findOne({ id: req.params.aid, url: /^https:\/\// }, NO_ID);
+  if (!app0) fail(404, "Äppiä ei löydy");
+  const ticket = randomBytes(24).toString("base64url");
+  await C("app_tickets").insertOne({ _id: sha(ticket), app_id: app0.id, player_id: me.id, name: me.name, expire_at: iso(addMs(now(), TICKET_TTL_MS)) });
+  res.json({ ticket, url: `${app0.url}${app0.url.includes("?") ? "&" : "?"}embed=1#ticket=${ticket}` });
+});
+// Called by the app's server, no session: consumes the ticket (valid once, 60 s).
+api.get("/app-tickets/:ticket", async (req, res) => {
+  await rateLimit(req, "app_ticket_verify", 600);
+  const t = String(req.params.ticket || "");
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(t)) fail(404, "Lippu ei kelpaa");
+  const row = await C("app_tickets").findOneAndDelete({ _id: sha(t), expire_at: { $gt: iso(now()) } });
+  const doc = row?.value ?? row; // driver versions differ
+  if (!doc || !doc.app_id) fail(404, "Lippu ei kelpaa tai on vanhentunut");
+  res.json({ app_id: doc.app_id, name: doc.name, player: sha(`${doc.player_id}:${doc.app_id}`).slice(0, 32) });
 });
 
 api.get("/calendar", async (req, res) => {

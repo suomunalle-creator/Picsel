@@ -5,17 +5,41 @@ import { api, errText } from "../lib/api";
 
 // Pixel apps: each runs on its own host. The list opens one as a full-screen layer.
 // The frame gets no Picsel cookies (different origin) and cannot reach the Picsel page.
-export const PixelApps = ({ onClose }) => {
+export const PixelApps = ({ onClose, admin = false }) => {
   const [list, setList] = useState(null);
   const [open, setOpen] = useState(null);
+  const [asks, setAsks] = useState({}); // admin: waiting permit requests per app
 
+  const load = () => api.pixelApps().then(setList);
   useEffect(() => {
-    api.pixelApps().then(setList).catch((e) => {
+    load().catch((e) => {
       toast.error(errText(e));
       onClose();
     });
   }, [onClose]);
 
+  // Boarding a ride: each pixel needs its own permit. Ask once, the admin (the concierge's human) grants it.
+  const askPermit = async (a) => {
+    try {
+      await api.appPermitRequest(a.id);
+      toast("Lupa pyydetty");
+      load();
+    } catch (e) {
+      toast.error(errText(e));
+    }
+  };
+  useEffect(() => {
+    if (!admin || !list) return;
+    Promise.all(list.map((a) => api.appPermitRequests(a.id).then((r) => [a.id, r]).catch(() => [a.id, []]))).then((rs) => setAsks(Object.fromEntries(rs)));
+  }, [admin, list]);
+  const decide = async (a, pid, grant) => {
+    try {
+      await api.appPermitSet(a.id, pid, grant);
+      load();
+    } catch (e) {
+      toast.error(errText(e));
+    }
+  };
   // The app gets a one-time ticket in the address (#ticket=...), never a Picsel cookie.
   const openApp = async (a) => {
     try {
@@ -52,9 +76,20 @@ export const PixelApps = ({ onClose }) => {
       {list === null && <p className="card-status">…</p>}
       {list && list.length === 0 && <p className="card-status">Ei vielä äppejä</p>}
       {list && list.map((a) => (
-        <button key={a.id} className="px-btn big" onClick={() => openApp(a)} data-testid={`pixel-app-${a.id}`}>
-          {a.name}
-        </button>
+        <div key={a.id}>
+          {a.permit === "granted" && (
+            <button className="px-btn big" onClick={() => openApp(a)} data-testid={`pixel-app-${a.id}`}>{a.name}</button>
+          )}
+          {a.permit === "pending" && <button className="px-btn big ghost" disabled data-testid={`pixel-app-${a.id}`}>{a.name} · LUPA ODOTTAA</button>}
+          {a.permit === "none" && <button className="px-btn big ghost" onClick={() => askPermit(a)} data-testid={`pixel-app-${a.id}`}>{a.name} · PYYDÄ LUPA</button>}
+          {admin && (asks[a.id] || []).map((r) => (
+            <p key={r.player_id} className="card-status">
+              {`${r.name} pyytää lupaa `}
+              <button className="px-btn" onClick={() => decide(a, r.player_id, true)}>ANNA</button>{" "}
+              <button className="px-btn ghost" onClick={() => decide(a, r.player_id, false)}>EI</button>
+            </p>
+          ))}
+        </div>
       ))}
     </div>
   );

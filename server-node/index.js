@@ -1398,9 +1398,11 @@ const dayKey = (y, m, d) => (y - 1) * 364 + (m - 1) * 28 + (d - 1);
 // Pixel app registry: every pixel app lives on its own host and repo; Picsel only knows where it opens.
 // Only https addresses are listed, so a bad row cannot open anything else in the player's browser.
 api.get("/pixel-apps", async (req, res) => {
-  await current(req);
+  const me = await current(req);
   const rows = await C("pixel_apps").find({ url: /^https:\/\// }, NO_ID).sort({ created_at: 1 }).limit(200).toArray();
-  res.json(rows.map((r) => ({ id: r.id, name: r.name, url: r.url })));
+  const permits = await C("app_permits").find({ player_id: me.id }, NO_ID).toArray();
+  const st = Object.fromEntries(permits.map((x) => [x.app_id, x.status]));
+  res.json(rows.map((r) => ({ id: r.id, name: r.name, url: r.url, permit: me.admin ? "granted" : st[r.id] || "none" })));
 });
 
 // A pixel app gets only the player's name and a pseudonymous id, proven by a one-time ticket: the
@@ -1413,9 +1415,37 @@ api.post("/pixel-apps/:aid/ticket", async (req, res) => {
   await rateLimit(req, "app_ticket", 120);
   const app0 = await C("pixel_apps").findOne({ id: req.params.aid, url: /^https:\/\// }, NO_ID);
   if (!app0) fail(404, "Äppiä ei löydy");
+  // Stepping into a pixel is like boarding a ride: each pixel app needs its own permit.
+  if (!me.admin && !(await C("app_permits").findOne({ _id: `${app0.id}:${me.id}`, status: "granted" }))) fail(403, "Tähän pikseliin tarvitaan erillinen pääsylupa");
   const ticket = randomBytes(24).toString("base64url");
   await C("app_tickets").insertOne({ _id: sha(ticket), app_id: app0.id, player_id: me.id, name: me.name, expire_at: iso(addMs(now(), TICKET_TTL_MS)) });
   res.json({ ticket, url: `${app0.url}${app0.url.includes("?") ? "&" : "?"}embed=1#ticket=${ticket}` });
+});
+api.post("/pixel-apps/:aid/permit-request", async (req, res) => {
+  const me = await current(req);
+  await rateLimit(req, "app_permit", 30);
+  const app0 = await C("pixel_apps").findOne({ id: req.params.aid }, NO_ID);
+  if (!app0) fail(404, "Äppiä ei löydy");
+  await ignoreDup(C("app_permits").insertOne({ _id: `${app0.id}:${me.id}`, app_id: app0.id, player_id: me.id, name: me.name, status: "pending", requested_at: iso(now()) }));
+  const cur = await C("app_permits").findOne({ _id: `${app0.id}:${me.id}` }, NO_ID);
+  res.json({ permit: cur?.status || "pending" });
+});
+// The admin (the concierge's human for now) sees the waiting requests and grants or refuses.
+api.get("/pixel-apps/:aid/permit-requests", async (req, res) => {
+  const me = await current(req);
+  if (!me.admin) fail(403, "Vain admin");
+  const rows = await C("app_permits").find({ app_id: req.params.aid, status: "pending" }, NO_ID).sort({ requested_at: 1 }).limit(100).toArray();
+  res.json(rows.map((r) => ({ player_id: r.player_id, name: r.name, requested_at: r.requested_at })));
+});
+api.post("/pixel-apps/:aid/permits", async (req, res) => {
+  const me = await current(req);
+  if (!me.admin) fail(403, "Vain admin");
+  const pid = str(req.body, "player_id", { min: 1, max: 64 });
+  const grant = bool(req.body, "grant");
+  const id = `${req.params.aid}:${pid}`;
+  if (grant) await C("app_permits").updateOne({ _id: id }, { $set: { status: "granted", granted_by: me.id, granted_at: iso(now()) } });
+  else await C("app_permits").deleteOne({ _id: id });
+  res.json({ ok: true });
 });
 // Called by the app's server, no session: consumes the ticket (valid once, 60 s).
 api.get("/app-tickets/:ticket", async (req, res) => {
@@ -1425,6 +1455,9 @@ api.get("/app-tickets/:ticket", async (req, res) => {
   const row = await C("app_tickets").findOneAndDelete({ _id: sha(t), expire_at: { $gt: iso(now()) } });
   const doc = row?.value ?? row; // driver versions differ
   if (!doc || !doc.app_id) fail(404, "Lippu ei kelpaa tai on vanhentunut");
+  // The gate checks again at the door: a permit taken back after the ticket was issued stops the entry.
+  const who = await C("players").findOne({ id: doc.player_id }, { projection: { admin: 1 } });
+  if (!who?.admin && !(await C("app_permits").findOne({ _id: `${doc.app_id}:${doc.player_id}`, status: "granted" }))) fail(403, "Pääsylupa on peruttu");
   res.json({ app_id: doc.app_id, name: doc.name, player: sha(`${doc.player_id}:${doc.app_id}`).slice(0, 32) });
 });
 

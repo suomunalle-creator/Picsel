@@ -1300,6 +1300,9 @@ const adminCodeOk = async (code) => {
 api.post("/admin/claim", async (req, res) => {
   const me = await current(req);
   await rateLimit(req, "admin", 10);
+  // Only one admin ever: once a player holds the role, nobody else can claim it.
+  const holder = await C("players").findOne({ admin: true }, { projection: { id: 1 } });
+  if (holder && holder.id !== me.id) fail(403, "Admin on jo otettu");
   if (!(await adminCodeOk(req.body?.code))) fail(403, "Väärä koodi");
   await C("players").updateOne({ id: me.id }, { $set: { admin: true } });
   res.json({ admin: true });

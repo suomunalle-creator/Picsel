@@ -491,6 +491,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         )}
         <button className="px-btn" onClick={zoomIn} aria-label="Lähennä" data-testid="street-zoom-in">+</button>
         <button className="px-btn" onClick={zoomOut} aria-label="Loitonna" data-testid="street-zoom-out">−</button>
+        <button className="px-btn" onClick={() => zoomTo(0)} disabled={alt < 0.05} aria-label="Katutasolle" data-testid="street-zoom-street">⤓</button>
       </div>
     </section>
   );

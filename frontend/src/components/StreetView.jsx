@@ -148,8 +148,8 @@ const useScreen = () => {
 
 // A pile grows the city upwards: one floor per member, a block of flats owned by its bottom member.
 // The concierge is a jet: one smooth shaft per wall with no cross lines, growing lighter the higher it
-// goes. It reaches as high as the tallest cube in the world (at least one floor above its own cube), so
-// it grows as the city does. Below the ground it still sinks without end, fading out. Its colour is the
+// goes. It reaches exactly as high as the tallest cube in the world, showing how high someone already
+// is; while nobody is above one floor, nothing rises above the concierge's own cube. Below the ground it still sinks without end, fading out. Its colour is the
 // concierge's current temperament (see lib/conciergeMood).
 const JET_DOWN = -BH * 400;
 const JET_FADE_DOWN = BH * 14;
@@ -190,7 +190,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   }, [items]);
 
   // The jet reaches the top of the tallest cube anywhere in the world.
-  const jetTop = useMemo(() => Math.max(BH * 2, ...items.filter((i) => i.kind !== "concierge").map(heightOf)), [items]);
+  const jetTop = useMemo(() => Math.max(BH, ...items.filter((i) => i.kind !== "concierge").map(heightOf)), [items]);
 
   // One animation loop moves the walker along its route and eases the camera height.
   useEffect(() => {
@@ -413,7 +413,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                 return pts && <polygon key={fc.side} points={pts} className={`f-${fc.side}`} />;
               })}
               {it.kind === "concierge" && (() => {
-                const up = jetAxis(x0, z0, BH, jetTop);
+                const up = jetTop > BH && jetAxis(x0, z0, BH, jetTop);
                 const dn = jetAxis(x0, z0, 0, -JET_FADE_DOWN);
                 const wall = (y0, y1, fill) => JET_WALLS.map(([ax, az, bx, bz], k) => {
                   const pts = clip(cam, [[x0 + ax, y0, z0 + az], [x0 + bx, y0, z0 + bz], [x0 + bx, y1, z0 + bz], [x0 + ax, y1, z0 + az]]);

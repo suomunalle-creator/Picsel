@@ -210,7 +210,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         {whispers && !open && cell === null && (
           <WhispersCard center={whispers.center} onClose={() => setWhispers(null)} onGo={goAuthor} />
         )}
-        {apps && <PixelApps onClose={() => setApps(false)} />}
+        {apps && <PixelApps admin={!!state.concierge.admin} onClose={() => setApps(false)} />}
         <Requests state={state} refresh={refresh} />
       </div>
     </main>

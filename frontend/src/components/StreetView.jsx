@@ -253,6 +253,21 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     if (it && Math.hypot(d.x - pos.x, d.z - pos.z) < 3) onEnter(it);
   };
   const zoomOut = () => zoomTo(Math.floor(altGoal.current + 0.001) + 1);
+  // Jump to street level a few squares from the concierge, looking at its pillar.
+  const toConcierge = () => {
+    const con = items.find((i) => i.kind === "concierge");
+    if (!con) return;
+    const c = cellOf(con);
+    const col = c % N;
+    const row = Math.floor(c / N);
+    const south = row + 3 < N;
+    const near = (south ? row + 3 : row - 3) * N + col;
+    walk.current = null;
+    setPos(doorOf(near));
+    setYaw(south ? 0 : Math.PI);
+    altGoal.current = 0;
+    setAlt(0);
+  };
 
   const goTo = (p) => {
     const t = snap(p.x, p.z);
@@ -492,6 +507,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         <button className="px-btn" onClick={zoomIn} aria-label="Lähennä" data-testid="street-zoom-in">+</button>
         <button className="px-btn" onClick={zoomOut} aria-label="Loitonna" data-testid="street-zoom-out">−</button>
         <button className="px-btn" onClick={() => zoomTo(0)} disabled={alt < 0.05} aria-label="Katutasolle" data-testid="street-zoom-street">⤓</button>
+        <button className="px-btn" onClick={toConcierge} aria-label="Conciergen luo" data-testid="street-to-concierge">◎</button>
       </div>
     </section>
   );

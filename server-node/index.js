@@ -5,7 +5,7 @@
 // - the red-light sweep runs on join and at most hourly on /api/state instead of a timer;
 // - extra floors (the locked blueprint feature) are not ported: booth.blueprint is always null.
 import path from "node:path";
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, scryptSync, randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import compression from "compression";
@@ -1274,16 +1274,33 @@ api.post("/questions", async (req, res) => {
   res.json({ ok: true, concierge: addressed });
 });
 
-// Admin: switched on with a secret code set on the host (ADMIN_CODE). Without that variable nobody can become admin.
-const adminCodeOk = (code) => {
-  const want = Buffer.from(String(process.env.ADMIN_CODE || ""));
-  const got = Buffer.from(String(code || ""));
-  return want.length >= 8 && want.length === got.length && timingSafeEqual(want, got);
+// Admin: switched on with a secret code. The code is either ADMIN_CODE on the host, or (if that is unset)
+// the first code claimed on a fresh game, which is then stored only as a scrypt hash in the database.
+const hashCode = (code, salt) => scryptSync(String(code), salt, 32);
+const adminCodeOk = async (code) => {
+  const got = String(code || "");
+  if (got.length < 8 || got.length > 200) return false;
+  const env = Buffer.from(String(process.env.ADMIN_CODE || ""));
+  if (env.length >= 8) {
+    const g = Buffer.from(got);
+    return env.length === g.length && timingSafeEqual(env, g);
+  }
+  const cfg = await C("config").findOne({ _id: "admin_code" });
+  if (!cfg) {
+    const salt = randomBytes(16);
+    try {
+      await C("config").insertOne({ _id: "admin_code", salt: salt.toString("hex"), hash: hashCode(got, salt).toString("hex") });
+      return true; // first claim wins and sets the code
+    } catch {
+      return adminCodeOk(got); // lost a race: compare with the stored one
+    }
+  }
+  return timingSafeEqual(Buffer.from(cfg.hash, "hex"), hashCode(got, Buffer.from(cfg.salt, "hex")));
 };
 api.post("/admin/claim", async (req, res) => {
   const me = await current(req);
   await rateLimit(req, "admin", 10);
-  if (!adminCodeOk(req.body?.code)) fail(403, "Väärä koodi");
+  if (!(await adminCodeOk(req.body?.code))) fail(403, "Väärä koodi");
   await C("players").updateOne({ id: me.id }, { $set: { admin: true } });
   res.json({ admin: true });
 });

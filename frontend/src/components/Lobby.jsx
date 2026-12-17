@@ -58,6 +58,17 @@ export const Lobby = ({ state, refresh, onLeave }) => {
     setOpenKey(it.key);
     setVisit(it.kind === "player" && it.light !== "red" ? it.key : null);
   };
+  // The admin QR opens /?admin=CODE: claim once, then wipe the code from the address bar.
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    const code = qs.get("admin");
+    if (!code) return;
+    qs.delete("admin");
+    const rest = qs.toString();
+    window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : ""));
+    api.claimAdmin(code).then(() => { toast("Admin päällä"); refresh(); }).catch((e) => toast.error(errText(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [jump, setJump] = useState(() => {
     const c = parseSquare(new URLSearchParams(window.location.search).get("sq") || "");
     return c === null ? null : { cell: c, link: true };

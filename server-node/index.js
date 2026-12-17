@@ -1800,6 +1800,7 @@ const roomOwner = async (req, me) => {
   if (oid === HALL) return HALL_OWNER;
   const o = await C("players").findOne({ id: oid }, NO_ID);
   if (!o) fail(404, "Pikseliä ei löydy");
+  if (me.admin) return o; // the admin goes in and out of every room, whatever the light or owner
   if (lightOf(o) === "red") fail(403, "Pikseli on punaisella, sinne ei nyt voi mennä");
   // Nobody goes into someone's room without them: the owner must be at home.
   if (!await ownerHome(o.id)) fail(403, "Huoneeseen voi mennä vain, kun omistaja on kotona");
@@ -1886,7 +1887,7 @@ api.post("/room/walk", async (req, res) => {
   const me = await current(req);
   const owner = await roomOwner({ query: { owner: req.body?.owner ?? undefined } }, me);
   const { x, z } = tile(req.body, tilesOf(owner));
-  if (hallBlocked(owner, { x, z })) fail(409, "Concierge seisoo siinä");
+  if (!me.admin && hallBlocked(owner, { x, z })) fail(409, "Concierge seisoo siinä");
   await C("room_presence").updateOne({ player_id: me.id }, { $set: { room: owner.id, x, z, at: iso(now()) } }, { upsert: true });
   // At home, the owner's phone keeps lending its pictures; away, they are dropped.
   if (owner.id === me.id) await C("room_pics").updateMany({ player_id: me.id }, { $set: { expire_at: picsUntil() } });

@@ -1488,11 +1488,12 @@ api.get("/app-tickets/:ticket", async (req, res) => {
   const doc = row?.value ?? row; // driver versions differ
   if (!doc || !doc.app_id) fail(404, "Lippu ei kelpaa tai on vanhentunut");
   // The gate checks again at the door: a permit taken back after the ticket was issued stops the entry.
-  const who = await C("players").findOne({ id: doc.player_id }, { projection: { admin: 1 } });
+  const who = await C("players").findOne({ id: doc.player_id }, { projection: { admin: 1, elhot_user: 1 } });
   if (!who?.admin && !(await C("app_permits").findOne({ _id: `${doc.app_id}:${doc.player_id}`, status: "granted" }))) fail(403, "Pääsylupa on peruttu");
   const ref = appRef(doc.player_id, doc.app_id);
   await C("players").updateOne({ id: doc.player_id }, { $set: { [`${doc.app_id}_ref`]: ref } });
-  res.json({ app_id: doc.app_id, name: doc.name, player: ref });
+  // A player who started in El Hot keeps that account: the app is told which one.
+  res.json({ app_id: doc.app_id, name: doc.name, player: ref, ...(doc.app_id === "elhot" && who?.elhot_user ? { user: who.elhot_user } : {}) });
 });
 
 // --- El Hot <-> Picsel: one login, both ways ------------------------------------------------------
@@ -1571,7 +1572,7 @@ api.post("/app-keys/verify", async (req, res) => {
   if (!p.admin && !(await C("app_permits").findOne({ _id: `${aid}:${p.id}`, status: "granted" }))) fail(403, "Tähän pikseliin tarvitaan erillinen pääsylupa");
   const ref = appRef(p.id, aid);
   await C("players").updateOne({ id: p.id }, { $set: { [`${aid}_ref`]: ref } });
-  res.json({ app_id: aid, name: p.name, player: ref });
+  res.json({ app_id: aid, name: p.name, player: ref, ...(aid === "elhot" && p.elhot_user ? { user: p.elhot_user } : {}) });
 });
 
 api.get("/calendar", async (req, res) => {

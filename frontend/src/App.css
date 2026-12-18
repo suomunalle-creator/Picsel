@@ -583,6 +583,20 @@
 .c-mood { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: var(--l); }
 .c-mood-dot { width: 8px; height: 8px; background: var(--l); box-shadow: 0 0 6px var(--l); }
 .street-pillar-down { stroke: var(--l); stroke-width: 1; opacity: 0.35; stroke-dasharray: 4 6; pointer-events: none; }
+/* Kasa: dug pixels heaped on the roof, glowing inside only (no glow outside the cube) */
+.street-kasa polygon { stroke: var(--l); stroke-width: 1; fill: color-mix(in srgb, var(--l) 35%, #12062a); filter: none; }
+.street-kasa .f-top { fill: color-mix(in srgb, var(--l) 55%, #12062a); }
+.street-bld.mine .street-kasa polygon { filter: none; }
+/* Tunnel card: the dim city below */
+.tunnel-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 1px; width: min(100%, 270px); aspect-ratio: 1; margin: 6px auto 0; background: #07010f; padding: 2px; border: 1px solid #3a1050; }
+.tunnel-cell { all: unset; aspect-ratio: 1; background: #0d0420; }
+.tunnel-cell.rock { background: #0d0420; }
+.tunnel-cell.other { background: #9d4edd; opacity: 0.45; }
+.tunnel-cell.mine { background: #2de2e6; box-shadow: inset 0 0 4px #fff0fb; }
+.tunnel-cell.open { cursor: pointer; outline: 1px dashed #2de2e6; outline-offset: -2px; }
+.tunnel-cell.open:disabled { cursor: wait; opacity: 0.5; }
+.tunnel-cell.home { outline: 1px solid #ff8c42; outline-offset: -1px; }
+.tunnel-cell.head { background: #fff0fb; }
 .street-floors line { stroke: var(--l); stroke-width: 1; opacity: 0.6; }
 .street-owner { font-size: 0.6em; fill: #ffd23f; }
 .stick-name.concierge { fill: #2de2e6; font-size: 13px; }

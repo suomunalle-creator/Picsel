@@ -91,6 +91,8 @@ export const api = {
   whisperReply: (id, text) => http.post(`/whispers/${id}/replies`, { text }).then((r) => r.data),
   whisperThanks: (id) => http.post(`/whispers/${id}/thanks`),
   whisperHide: (id) => http.post(`/whispers/${id}/hide`),
+  tunnel: (cell) => http.get("/tunnel", { params: cell == null ? {} : { cell } }).then((r) => r.data),
+  dig: (cell) => http.post("/tunnel/dig", { cell }).then((r) => r.data),
   calendarDelete: (id) => http.delete(`/calendar/${id}`),
   room: (owner) => http.get("/room", { params: owner ? { owner } : {} }).then((r) => r.data),
   roomWalk: (x, z, owner) => http.post("/room/walk", { x, z, owner }).then((r) => r.data),

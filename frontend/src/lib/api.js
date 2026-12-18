@@ -61,6 +61,7 @@ export const api = {
   propose: (bid, to_id) => http.post(`/booth/${bid}/propose`, { to_id }).then((r) => r.data),
   vote: (jid, accept) => http.post(`/booth/joins/${jid}/vote`, { accept }).then((r) => r.data),
   respondJoin: (jid, accept) => http.post(`/booth/joins/${jid}/respond`, { accept }).then((r) => r.data),
+  setPrice: (bid, price) => http.post(`/booth/${bid}/price`, { price }).then((r) => r.data),
   setTheme: (bid, theme) => http.post(`/booth/${bid}/theme`, { theme }).then((r) => r.data),
   kick: (bid, to_id) => http.post(`/booth/${bid}/kick`, { to_id }),
   writeWall: (text) => http.post("/wall", { text }).then((r) => r.data),
@@ -106,4 +107,17 @@ export const api = {
   roomDelete: (id) => http.delete(`/room/items/${id}`),
   roomLend: (id, img) => http.post("/room/pics", { id, img }),
   roomKeepLocal: (id) => http.post(`/room/items/${id}/local`),
+  // The pic economy: my box, mining ("I am here"), payments through the Kirstu.
+  box: () => http.get("/box").then((r) => r.data),
+  mine: () => http.post("/mine").then((r) => r.data),
+  // Digging in the koppi: "I am here" while standing in your own koppi.
+  digInfo: () => http.get("/dig").then((r) => r.data),
+  rules: () => http.get("/rules").then((r) => r.data),
+  borrowPickaxe: () => http.post("/pickaxe/borrow", { read: true }).then((r) => r.data),
+  dig: () => http.post("/dig").then((r) => r.data),
+  kirstu: () => http.get("/kirstu").then((r) => r.data),
+  picPay: (to_id, amount) => http.post("/pic/pay", { to_id, amount }).then((r) => r.data),
+  // The shop: only floors in a block of flats are for sale, never pixels.
+  shopPrice: (price) => http.post("/shop/price", { price }).then((r) => r.data),
+  shopBuy: (to_id, price) => http.post("/shop/buy", { to_id, price }).then((r) => r.data),
 };

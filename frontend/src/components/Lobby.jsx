@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, LogOut, MessagesSquare, Pickaxe } from "lucide-react";
+import { Building2, Coins, LogOut, MessagesSquare, Pickaxe } from "lucide-react";
 import { PixelApps } from "./PixelApps";
 import { toast } from "sonner";
 import { HOTEL_CELL, LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
@@ -10,6 +10,7 @@ import { ConciergeCard, GuessCard, PublicCard } from "./Concierge";
 import { Requests } from "./Requests";
 import { WhispersCard } from "./Whispers";
 import { TunnelCard } from "./Tunnel";
+import { KirstuCard } from "./Kirstu";
 import { Ticker } from "./Market";
 import { GameClock } from "./GameClock";
 import { LIGHTS, ORDER } from "./Light";
@@ -35,6 +36,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
   const [meCard, setMeCard] = useState(false);
   const [visit, setVisit] = useState(null); // id of the pixel whose room you are visiting
   const [askConcierge, setAskConcierge] = useState(false); // the concierge's card, opened in the hall
+  const [kirstu, setKirstu] = useState(false); // the Kirstu card: box, mining and the public Kirstu
   const close = () => {
     setOpenKey(null);
     setMeCard(false);
@@ -163,6 +165,9 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         <button className="icon-btn" onClick={() => setTunnel(true)} aria-label="Kaiva tunnelia" data-testid="tunnel-button">
           <Pickaxe size={20} />
         </button>
+        <button className="icon-btn" onClick={() => setKirstu((v) => !v)} aria-label="Kirstu" data-testid="kirstu-button">
+          <Coins size={20} />
+        </button>
         <button className="icon-btn" onClick={openWhispers} aria-label="Kuiskaukset" data-testid="whispers-button">
           <MessagesSquare size={20} />
         </button>
@@ -222,6 +227,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         )}
         {tunnel && <TunnelCard onClose={() => setTunnel(false)} onDug={refresh} />}
         {apps && <PixelApps admin={!!state.concierge.admin} onClose={() => setApps(false)} />}
+        {kirstu && !open && cell === null && <KirstuCard onClose={() => setKirstu(false)} />}
         <Requests state={state} refresh={refresh} />
       </div>
     </main>

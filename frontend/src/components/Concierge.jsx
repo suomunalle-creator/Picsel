@@ -10,6 +10,41 @@ import { conciergeMood } from "../lib/conciergeMood";
 
 export const leftText = (c) => (c.unlimited ? "\u221e" : String(c.left));
 
+// The pickaxe is lent for free on one condition: you read the rules and say so.
+const PickaxeTab = () => {
+  const [d, setD] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api.rules().then(setD).catch((e) => toast.error(errText(e)));
+  }, []);
+  const borrow = async () => {
+    setBusy(true);
+    try {
+      await api.borrowPickaxe();
+      setD((x) => ({ ...x, has_pickaxe: true }));
+      toast.success("Hakku on lainassa. Mene kotisi koppiin louhimaan.");
+    } catch (e) {
+      toast.error(errText(e));
+    }
+    setBusy(false);
+  };
+  if (!d) return <p className="sub dim">...</p>;
+  return (
+    <div data-testid="concierge-pickaxe">
+      <ol className="sub" data-testid="concierge-rules">
+        {d.rules.map((r) => <li key={r}>{r}</li>)}
+      </ol>
+      {d.has_pickaxe ? (
+        <p className="sub" data-testid="pickaxe-have">{"\u26cf"} Hakku on lainassasi.</p>
+      ) : (
+        <button type="button" className="px-btn big" disabled={busy} onClick={borrow} data-testid="pickaxe-borrow">
+          {"\u26cf"} LUIN SÄÄNNÖT, LAINAA HAKKU
+        </button>
+      )}
+    </div>
+  );
+};
+
 export const ConciergeCard = ({ concierge, square, refresh, onClose }) => {
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState("");
@@ -51,12 +86,14 @@ export const ConciergeCard = ({ concierge, square, refresh, onClose }) => {
           onClick={() => setTab("chat")} data-testid="concierge-tab-chat">{"\u25c8"}</button>
         <button role="tab" aria-selected={tab === "market"} className={`px-btn${tab === "market" ? "" : " ghost"}`}
           onClick={() => setTab("market")} data-testid="concierge-tab-market">PÖRSSI</button>
+        <button role="tab" aria-selected={tab === "pickaxe"} className={`px-btn${tab === "pickaxe" ? "" : " ghost"}`}
+          onClick={() => setTab("pickaxe")} data-testid="concierge-tab-pickaxe">{"\u26cf"}</button>
         <button role="tab" aria-selected={tab === "cal"} className={`px-btn${tab === "cal" ? "" : " ghost"}`}
           onClick={() => setTab("cal")} data-testid="concierge-tab-calendar">{"\u263e"}</button>
         <button role="tab" aria-selected={tab === "admin"} className={`px-btn${tab === "admin" ? "" : " ghost"}`}
           onClick={() => setTab("admin")} data-testid="concierge-tab-admin">⚿</button>
       </div>
-      {tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : tab === "admin" ? <AdminForm admin={concierge.admin} refresh={refresh} /> : <>
+      {tab === "pickaxe" ? <PickaxeTab /> : tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : tab === "admin" ? <AdminForm admin={concierge.admin} refresh={refresh} /> : <>
       {Number.isInteger(concierge.mood) && (
         <p className="sub c-mood" style={{ "--l": conciergeMood(concierge.mood).color }} data-testid="concierge-mood">
           <span className="c-mood-dot" aria-hidden="true" />{conciergeMood(concierge.mood).name}

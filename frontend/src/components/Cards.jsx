@@ -7,6 +7,8 @@ import { RescueButton } from "./Concierge";
 import { LIGHTS, LightPicker } from "./Light";
 import { ACT_PREFIX, KeyQr, QrScanner, readQr } from "./Qr";
 import { InstallApp } from "./InstallApp";
+import { SendPic } from "./SendPic";
+import { BuyFloor, FloorPrice } from "./Shop";
 
 const LABELS = {
   none: "+ KONTAKTI",
@@ -91,7 +93,9 @@ export const PlayerCard = ({ player, square, refresh, onClose, onVisit, canMoveU
       {onVisit && player.light !== "red" && (
         <button className="px-btn ghost" onClick={onVisit} data-testid="pixel-card-visit">VIERAILE HUONEESSA</button>
       )}
+      <SendPic player={player} refresh={refresh} />
       {player.storeys > 1 && <p className="sub dim" data-testid="player-storeys">🏢 {player.storeys} kerrosta</p>}
+      {canMoveUp && player.light !== "red" && player.stack_price > 0 && <BuyFloor player={player} refresh={refresh} />}
       {canMoveUp && player.light !== "red" && <MoveUp player={player} />}
     </Shell>
   );
@@ -244,6 +248,7 @@ export const MeCard = ({ me, fresh, concierge, square, refresh, onClose }) => {
         <p className="sub" data-testid="me-owner">🏢 Omistat kerrostalon: {me.storeys} kerrosta</p>
       ) : null}
       <Picsels me={me} />
+      <FloorPrice me={me} refresh={refresh} />
       <LightPicker value={me.light} onPick={async (k) => { await api.setLight(k).catch((e) => toast.error(errText(e))); refresh(); }} />
       <RedCountdown me={me} />
       <WallWriter locked={fresh} onWritten={written} />
@@ -260,6 +265,7 @@ export const MeCard = ({ me, fresh, concierge, square, refresh, onClose }) => {
 export const PileCard = ({ pile, square, onClose }) => (
   <Shell title={<Title text={pile.theme ? `\u2727 ${pile.theme}` : `\u25a3 ${pile.count}`} />} square={square} onClose={onClose}>
     {pile.theme && <p className="theme-line dim">{`\u25a3 ${pile.count}`}</p>}
+    {pile.price > 0 && <p className="theme-line" data-testid="pile-price">{`\u25c6 Liittyminen ${pile.price.toLocaleString("fi-FI")} pic`}</p>}
     <ul className="pile-list" data-testid="pile-members">
       {pile.members.map((m, i) => <li key={`${m}-${i}`}>{i === 0 ? `\u25a3 ${m}` : `\u25a1 ${m}`}</li>)}
     </ul>

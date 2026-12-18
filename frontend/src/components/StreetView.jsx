@@ -12,6 +12,7 @@ const P = B + S; // one block = building + street
 const BH = 9; // building height (same as the room)
 const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to the buildings)
 const EYE = FIG_H * 0.37; // eye height follows the figure
+const FLAME_H = 45; // the concierge's flame stands this tall above its roof
 const NEAR = 0.15;
 // Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
 import { toast } from "sonner";
@@ -539,6 +540,24 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
             })}
           </g>
         )}
+        {blocks.filter((b) => b.it?.kind === "concierge").map(({ cell, it, x0, z0 }) => {
+          // The concierge's flame: a tall burning beacon above the building, visible from far away.
+          const top = heightOf(it);
+          const a = cam.toCam([x0 + B / 2, top, z0 + B / 2]);
+          const b = cam.toCam([x0 + B / 2, top + FLAME_H, z0 + B / 2]);
+          if (a[2] < NEAR || b[2] < NEAR) return null;
+          const [bx, by] = cam.toScreen(a);
+          const [, ty] = cam.toScreen(b);
+          const h = by - ty;
+          if (h < 4) return null;
+          return (
+            <g key={`fl${cell}`} className="street-flame" data-testid="concierge-flame"
+              transform={`translate(${bx.toFixed(1)},${by.toFixed(1)}) scale(${(h * 0.0105).toFixed(4)},${(h / 60).toFixed(4)})`}>
+              <g className="flame-a"><path className="flame-out" d="M0 0 C-12 -8 -14 -26 -6 -40 C-4 -32 -1 -30 0 -36 C2 -48 6 -54 4 -60 C16 -46 18 -16 0 0 Z" /></g>
+              <g className="flame-b"><path className="flame-in" d="M0 0 C-6 -4 -7 -14 -2 -22 C0 -16 3 -16 3 -24 C8 -16 8 -6 0 0 Z" /></g>
+            </g>
+          );
+        })}
         {blocks.filter((b) => b.it && b.depth < 90).map(({ cell, it, x0, z0, depth }) => {
           const c = cam.toCam([x0 + B / 2, it.kind === "concierge" ? BH + 1 : BH * floorsOf(it) + 1, z0 + B / 2]);
           if (c[2] < NEAR) return null;

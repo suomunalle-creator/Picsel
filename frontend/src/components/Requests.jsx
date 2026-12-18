@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
+import { fmtPic } from "../lib/mining";
 
 const Row = ({ testId, text, okLabel, onAnswer, waiting }) => (
   <li className="req-row blink-in" data-testid={testId}>
@@ -37,7 +38,7 @@ export const Requests = ({ state, refresh }) => {
         ))}
         {state.group_invites.map((g) => (
           <Row key={g.id} testId={`group-invite-${g.id}`} okLabel="✓ ▣"
-            text={<b>{g.members.join(", ")}</b>}
+            text={<><b>{g.members.join(", ")}</b>{g.price ? ` \u00b7 \u25c6 ${fmtPic(g.price)} pic` : ""}</>}
             waiting={g.accepted} onAnswer={run((a) => api.respondJoin(g.id, a))} />
         ))}
         {state.booth_invites.map((i) => (

@@ -4,6 +4,7 @@ import { Toaster, toast } from "sonner";
 import { api, adoptLegacy, errText } from "./lib/api";
 import { startRealtime, stopRealtime, useNudge, useRealtimeConnected } from "./lib/realtime";
 import { usePalette } from "./hooks/usePalette";
+import { useMiningRunner } from "./lib/mining";
 import { JoinScreen } from "./components/JoinScreen";
 import { Lobby } from "./components/Lobby";
 import { Booth } from "./components/Booth";
@@ -93,6 +94,7 @@ const Screen = ({ game }) => {
 function App() {
   usePalette();
   const game = useGameState();
+  useMiningRunner(game.phase === "in" && !game.state?.pending);
   return (
     <div className="app">
       <OfflineBanner />

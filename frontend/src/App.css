@@ -289,6 +289,11 @@
 .picsel-bar { flex: 1; height: 10px; background: rgba(255, 255, 255, 0.12); border: 2px solid var(--b); }
 .picsel-bar > span { display: block; height: 100%; background: var(--b); }
 
+/* Kirstu: laatikko, louhinta ja pic-lahetys */
+.kirstu-big { font-size: 30px; color: var(--b); }
+.kirstu-box { display: flex; flex-direction: column; gap: 6px; border: 2px solid var(--b); padding: 8px; }
+.send-pic { display: flex; flex-direction: column; gap: 8px; }
+
 /* Pelikello: 13 x 28 calendar, clock 12 h apart from Helsinki */
 .infobar { display: flex; align-items: stretch; min-width: 0; flex: none; }
 .infobar .ticker { flex: 1; min-width: 0; }
@@ -391,10 +396,19 @@
 .room-glow line { fill: none; stroke: var(--l); stroke-width: 3; stroke-linejoin: round; filter: drop-shadow(0 0 6px var(--l)); }
 .room-head {
   position: absolute; top: 0; left: 0; right: 0; z-index: 4; box-sizing: border-box;
-  height: calc(env(safe-area-inset-top) + 236px); padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
-  display: flex; flex-direction: column; align-items: center; gap: 6px; overflow-y: auto;
+  height: calc(env(safe-area-inset-top) + 46px); padding: calc(env(safe-area-inset-top) + 5px) 10px 5px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden;
   background: rgba(11, 2, 24, 0.9); border-bottom: 2px solid var(--l); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
 }
+.room-dock {
+  position: absolute; left: 0; right: 64px; bottom: 0; z-index: 4; box-sizing: border-box; max-height: 45%;
+  padding: 6px 8px calc(env(safe-area-inset-bottom) + 8px);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; overflow-y: auto;
+  background: rgba(11, 2, 24, 0.85); border-top: 2px solid var(--l); border-right: 2px solid var(--l);
+}
+.room-dock > * { max-width: 100%; box-sizing: border-box; }
+.room-dock .room-tools, .room-dock .room-floor-ui { width: 100%; }
+.room-head .px-btn, .room-dock .px-btn { min-height: 32px; padding: 5px 10px; font-size: 9px; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.35), 3px 3px 0 #000; }
 .room-top { align-self: stretch; display: flex; justify-content: space-between; gap: 8px; }
 .room-floor-ui { width: min(92vw, 420px); }
 .room-label { margin: 0 0 6px; font-size: 10px; letter-spacing: 2px; color: var(--paper); }
@@ -475,10 +489,10 @@
   width: min(86vw, 70vh); height: min(86vw, 70vh); object-fit: contain; image-rendering: pixelated;
   border: 3px solid #ff2e88; box-shadow: 0 0 24px rgba(255, 46, 136, 0.45); background: repeating-conic-gradient(#170730 0 25%, #12052a 0 50%) 0 0 / 24px 24px;
 }
-.room-head .light-picker { flex-flow: row wrap; gap: 6px; }
-.room-head .light-opt { flex: 1 1 0; padding: 6px 4px; gap: 5px; font-size: 13px; justify-content: center; min-width: 0; }
-.room-head .light-dot { width: 12px; height: 12px; }
-.room-head .red-note { flex-basis: 100%; margin: 2px 0 0; font-size: 12px; line-height: 1.2; }
+.room-head .light-picker, .room-dock .light-picker { flex-flow: row wrap; gap: 6px; }
+.room-head .light-opt, .room-dock .light-opt { flex: 1 1 0; padding: 6px 4px; gap: 5px; font-size: 13px; justify-content: center; min-width: 0; }
+.room-head .light-dot, .room-dock .light-dot { width: 12px; height: 12px; }
+.room-head .red-note, .room-dock .red-note { flex-basis: 100%; margin: 2px 0 0; font-size: 12px; line-height: 1.2; }
 
 .install-app { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .install-help { font-size: 14px; line-height: 1.35; background: rgba(45, 226, 230, 0.08); border-left: 3px solid #2de2e6; padding: 8px 10px; }
@@ -614,3 +628,14 @@
 .pixel-app-layer iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 .pixel-app-close { position: absolute; top: 8px; right: 8px; z-index: 2; }
 .pixel-app-list { gap: 12px; padding: 16px; align-items: stretch; }
+
+/* The concierge's flame in the street view */
+.street-flame { pointer-events: none; filter: drop-shadow(0 0 10px #ff8c42) drop-shadow(0 0 22px rgba(255, 46, 136, 0.6)); }
+.street-flame .flame-out { fill: #ff4d1f; }
+.street-flame .flame-in { fill: #ffd23f; }
+.street-flame .flame-a, .street-flame .flame-b { transform-box: fill-box; transform-origin: 50% 100%; }
+.street-flame .flame-a { animation: flame-a 0.42s ease-in-out infinite alternate; }
+.street-flame .flame-b { animation: flame-b 0.31s ease-in-out infinite alternate; }
+@keyframes flame-a { from { transform: scale(0.92, 0.9) skewX(-4deg); } to { transform: scale(1.08, 1.1) skewX(4deg); } }
+@keyframes flame-b { from { transform: scale(1.1, 0.88) skewX(5deg); } to { transform: scale(0.9, 1.1) skewX(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .street-flame .flame-a, .street-flame .flame-b { animation: none; } }

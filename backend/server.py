@@ -40,6 +40,12 @@ INDEXES: dict[str, list[IndexModel]] = {
         IndexModel([("token", ASCENDING)], name="token", unique=True),
         IndexModel([("last_seen", ASCENDING)], name="last_seen"),
         IndexModel([("name_key", ASCENDING)], name="name_key"),
+        IndexModel([("login_key", ASCENDING)], name="login_key", unique=True,
+                   partialFilterExpression={"login_key": {"$type": "string"}}),
+        IndexModel([("act_code", ASCENDING)], name="act_code",
+                   partialFilterExpression={"act_code": {"$type": "string"}}),
+        IndexModel([("activated_by", ASCENDING), ("activated_at", DESCENDING)], name="activated_by",
+                   partialFilterExpression={"activated_by": {"$type": "string"}}),
     ],
     "contacts": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
@@ -123,6 +129,11 @@ JOINS_PER_HOUR = 30
 LLM_PER_HOUR = 30
 QUESTIONS_PER_HOUR = 30
 PROXY_HOPS = 2
+ACTIVATION = os.environ.get("ACTIVATION", "on").strip().lower() != "off"
+ACTIVATIONS_PER_PERIOD = 3
+ACTIVATION_PERIOD = timedelta(days=28)
+ACT_CODE_TTL = timedelta(minutes=10)
+PENDING_DAYS = 7
 
 
 def client_ip(request: Request) -> str:
@@ -431,8 +442,10 @@ async def online_opened() -> dict:
 
 
 async def online_lobby() -> list:
-    return await db.players.find({"last_seen": {"$gte": ago(ONLINE_SECONDS)}, "booth_id": None}, {"_id": 0}).sort(
-        "created_at", 1).to_list(201)
+    return await db.players.find(
+        {"last_seen": {"$gte": ago(ONLINE_SECONDS)}, "booth_id": None, "pending": {"$ne": True}},
+        {"_id": 0},
+    ).sort("created_at", 1).to_list(201)
 
 
 async def piles_view() -> list:
@@ -501,12 +514,14 @@ def set_session(response: Response, token: str) -> None:
     response.set_cookie(COOKIE, token, max_age=30 * 24 * 3600, path="/api", secure=True, httponly=True, samesite="lax")
 
 
-async def current(token: Optional[str]) -> dict:
+async def current(token: Optional[str], pending: bool = False) -> dict:
     if not token:
         raise HTTPException(401, "Ei istuntoa")
     p = await db.players.find_one({"token": token}, {"_id": 0})
     if not p:
         raise HTTPException(401, "Istunto vanhentunut")
+    if p.get("pending") and not pending:
+        raise HTTPException(403, "Pikselisi odottaa aktivointia. Pyydä pelaajaa skannaamaan QR-koodisi.")
     return p
 
 
@@ -559,7 +574,9 @@ async def join(body: JoinIn, request: Request, response: Response):
         raise HTTPException(422, "Kuvaa ei voitu lukea")
     await rate_limit(request, "join", JOINS_PER_HOUR)
     await purge_red()
-    p = {"id": new_id(), "name": name, "token": secrets.token_urlsafe(24),
+    pending = ACTIVATION and await db.players.find_one({"pending": {"$ne": True}}, {"_id": 1}) is not None
+    p = {"id": new_id(), "name": name, "token": secrets.token_urlsafe(24), "login_key": secrets.token_urlsafe(24),
+         **({"pending": True} if pending else {}),
          "pixel_name": " ".join(body.pixel_name.split()),
          "booth_id": None, "help_left": HELP_REQUESTS, "light": body.light,
          "light_since": iso(now()), "red_bank": 0,
@@ -627,9 +644,104 @@ async def come_back(body: ReturnIn, request: Request, response: Response):
     return {"token": p["token"], "me": public(p)}
 
 
+QR_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
+
+
+async def activation_code(me: dict) -> dict:
+    if me.get("act_code") and me.get("act_expires", "") > iso(now() + timedelta(minutes=2)):
+        return {"code": me["act_code"], "expires_at": me["act_expires"]}
+    code = secrets.token_urlsafe(24)
+    expires = iso(now() + ACT_CODE_TTL)
+    await db.players.update_one({"id": me["id"]}, {"$set": {"act_code": code, "act_expires": expires}})
+    return {"code": code, "expires_at": expires}
+
+
+async def activations_left(me: dict) -> int:
+    used = await db.players.count_documents({
+        "activated_by": me["id"],
+        "activated_at": {"$gte": iso(now() - ACTIVATION_PERIOD)},
+    })
+    return ACTIVATIONS_PER_PERIOD - used
+
+
+async def find_pending(code: str) -> dict:
+    if not QR_KEY_RE.match(code):
+        raise HTTPException(422, "Tämä ei ole Picselin aktivointikoodi")
+    p = await db.players.find_one({"act_code": code, "pending": True}, {"_id": 0})
+    if not p or p.get("act_expires", "") < iso(now()):
+        raise HTTPException(404, "Koodi on vanhentunut. Pyydä uutta koodia näkyviin.")
+    return p
+
+
+class CodeIn(BaseModel):
+    code: str = Field(min_length=20, max_length=64)
+
+
+@api.get("/join-info")
+async def join_info():
+    return {"phone_required": False}
+
+
+@api.get("/me/key")
+async def my_key(x_token: Optional[str] = Header(None)):
+    me = await current(x_token, pending=True)
+    key = me.get("login_key")
+    if not key:
+        key = secrets.token_urlsafe(24)
+        await db.players.update_one({"id": me["id"], "login_key": {"$exists": False}}, {"$set": {"login_key": key}})
+        me = await db.players.find_one({"id": me["id"]}, {"_id": 0})
+        key = me["login_key"]
+    return {"key": key, "name": me["name"]}
+
+
+@api.post("/activate/preview")
+async def activate_preview(body: CodeIn, x_token: Optional[str] = Header(None)):
+    me = await current(x_token)
+    p = await find_pending(body.code)
+    return {"name": p["name"], "pixel_name": p.get("pixel_name") or "", "gender": p.get("gender") or "",
+            "left": await activations_left(me)}
+
+
+@api.post("/activate")
+async def activate(body: CodeIn, x_token: Optional[str] = Header(None)):
+    me = await current(x_token)
+    if light_of(me) == "red":
+        raise HTTPException(403, "Valosi on punainen")
+    p = await find_pending(body.code)
+    left = await activations_left(me)
+    if left <= 0:
+        raise HTTPException(429, f"Olet päästänyt sisään jo {ACTIVATIONS_PER_PERIOD} uutta tämän pelikuukauden aikana. Yritä myöhemmin.")
+    t = iso(now())
+    result = await db.players.update_one(
+        {"id": p["id"], "pending": True, "act_code": p["act_code"]},
+        {"$set": {"activated_by": me["id"], "activated_at": t, "last_seen": t},
+         "$unset": {"pending": "", "act_code": "", "act_expires": ""}},
+    )
+    if result.modified_count != 1:
+        raise HTTPException(409, "Pikseli on jo aktivoitu")
+    return {"ok": True, "name": p["name"], "left": await activations_left(me)}
+
+
+class QrKeyIn(BaseModel):
+    key: str = Field(min_length=20, max_length=64)
+
+
+@api.post("/return/qr")
+async def come_back_by_qr(body: QrKeyIn, request: Request, response: Response):
+    if not QR_KEY_RE.match(body.key):
+        raise HTTPException(422, "Tämä ei ole Picselin avain")
+    await rate_limit(request, "return", JOINS_PER_HOUR)
+    p = await db.players.find_one({"login_key": body.key}, {"_id": 0})
+    if not p:
+        raise HTTPException(403, "Avainta ei tunnisteta. Pikseli on ehkä poistettu.")
+    await db.players.update_one({"id": p["id"]}, {"$set": {"last_seen": iso(now())}})
+    set_session(response, p["token"])
+    return {"token": p["token"], "me": public(p)}
+
+
 @api.post("/session")
 async def session_adopt(response: Response, x_token: Optional[str] = Header(None)):
-    me = await current(x_token)
+    me = await current(x_token, pending=True)
     set_session(response, me["token"])
     return {"ok": True}
 
@@ -637,7 +749,7 @@ async def session_adopt(response: Response, x_token: Optional[str] = Header(None
 @api.post("/leave")
 async def leave(response: Response, x_token: Optional[str] = Header(None)):
     response.delete_cookie(COOKIE, path="/api", secure=True, httponly=True, samesite="lax")
-    me = await current(x_token)
+    me = await current(x_token, pending=True)
     await db.blind_queue.delete_one({"player_id": me["id"]})
     if me.get("booth_id"):
         await remove_member(me["booth_id"], me["id"])
@@ -853,14 +965,21 @@ async def blueprint_view(b: dict, pmap: dict, me_id: str) -> dict:
 
 @api.get("/state")
 async def state(x_token: Optional[str] = Header(None)):
-    me = await current(x_token)
+    me = await current(x_token, pending=True)
     if me["last_seen"] < ago(5):
         await db.players.update_one({"id": me["id"]}, {"$set": {"last_seen": iso(now())}})
+    if me.get("pending"):
+        return JSONResponse({
+            "pending": True,
+            "me": {**public(me), "pending": True, "activate": await activation_code(me),
+                    "pending_days": PENDING_DAYS},
+        })
     booth = await booth_view(me, me["booth_id"]) if me.get("booth_id") else None
     extra = {"picsels": me.get("picsels", 0), "floor_at": FLOOR_PICSELS, "floors_locked": not FLOORS_OPEN}
     extra["storeys"] = 1 + (await uppers_build()).get(me.get("stack_on") or me["id"], 0)
     extra["stack_floor"] = me.get("stack_floor")
     extra["stack_owner"] = await db.players.find_one({"id": me["stack_on"]}, {"_id": 0, "id": 1, "name": 1}) if me.get("stack_on") else None
+    extra["activations_left"] = await activations_left(me) if ACTIVATION else 0
     out = {"me": {**public(me), **extra, "face": face_url(me),
                   "red_until": me.get("red_deadline") if light_of(me) == "red" else None,
                   "red_bank_days": round(red_balance(me) / 86400, 1),
@@ -1217,8 +1336,10 @@ async def purge_player(p: dict) -> None:
 
 
 async def purge_red() -> int:
-    gone = await db.players.find({"light": "red", "red_deadline": {"$ne": None, "$lte": iso(now())}},
-                                 {"_id": 0}).to_list(1000)
+    gone = await db.players.find({"$or": [
+        {"light": "red", "red_deadline": {"$ne": None, "$lte": iso(now())}},
+        {"pending": True, "created_at": {"$lt": iso(now() - timedelta(days=PENDING_DAYS))}},
+    ]}, {"_id": 0}).to_list(1000)
     for p in gone:
         await purge_player(p)
     return len(gone)

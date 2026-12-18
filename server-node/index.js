@@ -17,6 +17,9 @@ import {
 import { mountSite } from "./site.js";
 import { phoneRequired, normalizePhone, phoneHash, sendCode, checkCode } from "./phone.js";
 import { mountMcp } from "./mcp.js";
+import { mountDig } from "./dig.js";
+import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.js";
+import { mountShop } from "./shop.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // One client, reconnected on demand: a MongoClient whose first connect fails stays closed
@@ -58,6 +61,7 @@ const connectDb = () => {
 };
 const C = (name) => db.collection(name);
 const NO_ID = { projection: { _id: 0 } };
+const payments = () => payments.impl || (payments.impl = createPayments({ C, iso, now }));
 
 const ONLINE_SECONDS = 25;
 const STALE_SECONDS = 60;
@@ -126,7 +130,7 @@ const INDEXES = {
 };
 
 const ensureIndexes = async () => {
-  for (const [name, models] of Object.entries(INDEXES)) {
+  for (const [name, models] of Object.entries({ ...INDEXES, ...PIC_INDEXES })) {
     for (const [keys, opts] of models) {
       try {
         await C(name).createIndex(keys, opts);
@@ -460,7 +464,7 @@ const pilesBuild = async () => {
   const names = Object.fromEntries(rows.map((p) => [p.id, p.name]));
   const themes = Object.fromEntries(rows.map((p) => [p.id, p.pixel_name || p.name]));
   return alive.map((b) => ({
-    id: b.id, theme: pileTheme(b, themes), admin: { id: b.members[0], name: names[b.members[0]] ?? "?" },
+    id: b.id, theme: pileTheme(b, themes), admin: { id: b.members[0], name: names[b.members[0]] ?? "?" }, price: b.join_price || 0,
     members: b.members.map((m) => names[m] ?? "?"), count: b.members.length,
   }));
 };
@@ -552,6 +556,16 @@ const tryFinalize = async (jid) => {
   if (!await claim(j.invitee_id, b.id)) {
     await C("booth_joins").updateOne({ id: jid }, { $set: { status: "expired" } });
     return "gone";
+  }
+  // The price the invitee saw when the proposal was made, paid to the bottom card through the Kirstu.
+  // Only a player who could join is charged, and nobody joins without paying.
+  if (j.price > 0) {
+    const paid = await payments().pay({ fromId: j.invitee_id, toId: b.members[0], units: j.price * PIC_UNIT, kind: "join", ref: b.id });
+    if (!paid.ok) {
+      await C("players").updateOne({ id: j.invitee_id, booth_id: b.id }, { $set: { booth_id: null } });
+      await C("booth_joins").updateOne({ id: jid }, { $set: { status: "expired" } });
+      return "unpaid";
+    }
   }
   const seat = await nextSeat();
   await C("booths").updateOne({ id: b.id }, { $push: { members: j.invitee_id }, $set: { [`seats.${j.invitee_id}`]: seat } });
@@ -669,11 +683,11 @@ const lobbyView = async (me) => {
       const b = jbooths[j.booth_id];
       if (!b) continue;
       groupInvites.push({ id: j.id, members: b.members.filter((m) => m in jnames).map((m) => jnames[m]),
-        accepted: j.invitee_accepted, waiting: b.members.filter((m) => !j.approvals.includes(m)).length });
+        accepted: j.invitee_accepted, waiting: b.members.filter((m) => !j.approvals.includes(m)).length, price: j.price || 0 });
     }
   }
   return {
-    lobby: others.map((o) => ({ ...pub(o), relation: rel[o.id] || "none", fresh: opened[o.id] === false, storeys: 1 + (uppers[o.id] || 0) })),
+    lobby: others.map((o) => ({ ...pub(o), relation: rel[o.id] || "none", fresh: opened[o.id] === false, storeys: 1 + (uppers[o.id] || 0), stack_price: o.stack_on ? 0 : o.stack_price || 0 })),
     stack_requests: await stackRequestsFor(me),
     my_wall: { fresh: opened[me.id] === false },
     piles: await pilesView(),
@@ -725,7 +739,7 @@ const boothView = async (me, bid) => {
   const addable = lobbyPlayers.filter((p) => !pendingIds.has(p.id) && friends.has(p.id)).map(pub);
   const blind = b.blind ? { ends_at: b.ends_at, i_liked: (b.likes || []).includes(me.id) } : null;
   const themes = Object.fromEntries(players.map((p) => [p.id, p.pixel_name || p.name]));
-  return { id: b.id, seat: b.seats[me.id], members, theme: pileTheme(b, themes), theme_next: b.theme_next ?? null,
+  return { id: b.id, seat: b.seats[me.id], members, theme: pileTheme(b, themes), theme_next: b.theme_next ?? null, join_price: b.join_price || 0,
     admin_id: b.members[0], is_admin: b.members[0] === me.id,
     pending_joins: blind ? [] : pending, addable: blind ? [] : addable, blind, blueprint: null };
 };
@@ -1005,7 +1019,7 @@ api.get("/state", async (req, res) => {
   const out = {
     me: { ...pub(me), storeys: 1 + ((await uppersView())[me.stack_on || me.id] || 0), stack_floor: me.stack_floor || null,
       stack_owner: me.stack_on ? await C("players").findOne({ id: me.stack_on }, { projection: { _id: 0, id: 1, name: 1 } }) : null,
-      face: faceUrl(me), picsels: me.picsels || 0, floor_at: FLOOR_PICSELS, floors_locked: true,
+      face: faceUrl(me), picsels: me.picsels || 0, stack_price: me.stack_price || 0, pic: (me.pic || 0) / 100, floor_at: FLOOR_PICSELS, floors_locked: true,
       activations_left: ACTIVATION ? await activationsLeft(me) : 0,
       red_until: lightOf(me) === "red" ? (me.red_deadline ?? null) : null,
       red_bank_days: round1(redBalance(me) / 86400), green_left_days: round1(greenLeft(me) / 86400) },
@@ -1122,7 +1136,7 @@ api.post("/booth/:bid/propose", async (req, res) => {
   if (!await isContact(me.id, toId)) fail(403, "Voit ehdottaa vain omaa kontaktiasi");
   if (await C("booth_joins").findOne({ booth_id: b.id, invitee_id: toId, status: "pending" })) fail(409, "Ehdotus on jo käynnissä");
   await C("booth_joins").insertOne({ id: newId(), booth_id: b.id, invitee_id: toId, proposer_id: me.id, approvals: [me.id],
-    invitee_accepted: false, status: "pending", created_at: iso(now()) });
+    invitee_accepted: false, status: "pending", price: b.join_price || 0, created_at: iso(now()) });
   res.json({ status: "pending" });
 });
 
@@ -1149,6 +1163,7 @@ api.post("/booth/joins/:jid/respond", async (req, res) => {
     await C("booth_joins").updateOne({ id: j.id }, { $set: { status: "declined" } });
     return res.json({ status: "declined" });
   }
+  if (j.price > 0 && (me.pic || 0) < j.price * PIC_UNIT) fail(402, `Liittyminen maksaa ${j.price} pic, eivätkä picisi riitä`);
   await C("booth_joins").updateOne({ id: j.id }, { $set: { invitee_accepted: true } });
   return res.json({ status: await tryFinalize(j.id) });
 });
@@ -1160,6 +1175,18 @@ api.post("/booth/:bid/kick", async (req, res) => {
   if (toId === me.id || !b.members.includes(toId)) fail(404, "Jäsentä ei löytynyt");
   await removeMember(b.id, toId);
   res.json({ ok: true });
+});
+
+// The bottom card sets what joining the pile costs, in pic (0 = free). Proposals already made keep their price.
+const MAX_JOIN_PRICE = 100000;
+api.post("/booth/:bid/price", async (req, res) => {
+  const price = int(req.body, "price", { min: 0, maxExcl: MAX_JOIN_PRICE + 1 });
+  const [me, b] = await myBooth(req, req.params.bid);
+  if (b.blind) fail(403, "Sokkotreffeille ei voi asettaa hintaa");
+  if (b.members[0] !== me.id) fail(403, "Vain pinon alimmainen voi asettaa hinnan");
+  await C("booths").updateOne({ id: b.id }, { $set: { join_price: price } });
+  clearCache("piles");
+  res.json({ ok: true, price });
 });
 
 const THEME_DAYS = 28;
@@ -2151,6 +2178,13 @@ const publicStats = async () => {
   return val;
 };
 api.get("/public/stats", async (req, res) => res.set("Cache-Control", "public, max-age=30").json(await publicStats()));
+
+mountPic(api, { C, current, fail, str, int, now, iso, rateLimit, helsinkiParts, pad2, NO_ID, payments: payments() });
+mountDig(api, { C, current, fail, rateLimit, now, iso, helsinkiParts, pad2, inOwnKoppi: async (me) => {
+  const p = await C("room_presence").findOne({ player_id: me.id, room: me.id, at: { $gt: iso(addMs(now(), -ROOM_STAY_MS)) } }, NO_ID);
+  return inKoppi(p);
+} });
+mountShop(api, { C, current, fail, int, now, iso, rateLimit, uppersBuild, checkLights, clearCache, NO_ID, payments: payments() });
 
 app.use("/api", api);
 app.use("/api", (req, res) => res.status(404).json({ detail: "Not Found" }));

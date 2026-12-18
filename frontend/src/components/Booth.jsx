@@ -5,6 +5,7 @@ import { api, errText } from "../lib/api";
 import { useNudge, useRealtimeConnected } from "../lib/realtime";
 import { ExpandPanel } from "./ExpandPanel";
 import { Blueprint } from "./Blueprint";
+import { fmtPic } from "../lib/mining";
 
 // The pile's theme. The bottom card may rename it once a game month, so stale themes do not haunt.
 const ThemeBar = ({ booth, refresh }) => {
@@ -34,6 +35,39 @@ const ThemeBar = ({ booth, refresh }) => {
       {booth.is_admin && (locked
         ? <span className="dim"> · vaihdettavissa {new Date(booth.theme_next).toLocaleDateString("fi-FI")}</span>
         : <button className="spark" onClick={() => setEdit(booth.theme)} data-testid="booth-theme-edit">vaihda</button>)}
+    </p>
+  );
+};
+
+// What joining the pile costs, in pic. The bottom card sets it; the payer's pic go to the bottom card
+// through the Kirstu (its share is kept). Proposals already made keep the price they had.
+const PriceBar = ({ booth, refresh }) => {
+  const [edit, setEdit] = useState(null);
+  const price = booth.join_price || 0;
+  const save = async (e) => {
+    e.preventDefault();
+    try {
+      await api.setPrice(booth.id, Number(edit));
+      setEdit(null);
+      refresh();
+    } catch (err) {
+      toast.error(errText(err));
+    }
+  };
+  if (edit !== null) {
+    return (
+      <form className="theme-bar" onSubmit={save} data-testid="booth-price-form">
+        {"\u25c6"} <input className="px-input" inputMode="numeric" maxLength={6} value={edit} autoFocus
+          onChange={(e) => setEdit(e.target.value.replace(/\D/g, ""))} data-testid="booth-price-input" />
+        <button className="px-btn" disabled={edit === ""} data-testid="booth-price-save">{"\u25b6"}</button>
+      </form>
+    );
+  }
+  if (!price && !booth.is_admin) return null;
+  return (
+    <p className="theme-bar" data-testid="booth-price">
+      {"\u25c6"} Liittyminen {price ? `${fmtPic(price)} pic` : "ilmaista"}
+      {booth.is_admin && <button className="spark" onClick={() => setEdit(String(price))} data-testid="booth-price-edit">vaihda</button>}
     </p>
   );
 };
@@ -173,6 +207,7 @@ export const Booth = ({ booth, me, refresh }) => {
         </button>
       </header>
       {booth.theme && <ThemeBar booth={booth} refresh={refresh} />}
+      {!booth.blind && <PriceBar booth={booth} refresh={refresh} />}
       <p className="line" data-testid="booth-partner-name">
         {booth.is_admin && <span className="member on" data-testid="booth-me-admin">▣</span>}
         {booth.members.map((m) => (

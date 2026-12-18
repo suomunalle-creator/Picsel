@@ -5,6 +5,7 @@ import { FIGURE_H, ITEM_SIZES } from "../lib/photoSprite";
 import { PhotoCutout } from "./PhotoCutout";
 import { LIGHTS, LightPicker } from "./Light";
 import { FaceCamera } from "./FaceCamera";
+import { DigButton } from "./DigButton";
 import { fetchAsDataUrl, localPics } from "../lib/localPics";
 
 // Your own pixel from the inside: a tiny square on the board opens into a huge, empty cube.
@@ -830,6 +831,9 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         {!visiting && <button className="px-btn" onClick={onCard} data-testid="pixel-room-card">PIKSELI</button>}
         {hall && <button className="px-btn" onClick={onConcierge} data-testid="hall-concierge">◈ CONCIERGE</button>}
       </div>
+      </div>
+      <div className="room-dock">
+      {!visiting && !hall && inKoppi(myTile) && <DigButton />}
       <div className="room-info" data-testid="room-info">
         <b>{owner?.name || "…"}</b>
         {owner?.pixel_name && <span>✧ {owner.pixel_name}</span>}

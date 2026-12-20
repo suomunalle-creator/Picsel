@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Coins, LogOut, MessagesSquare, Pickaxe } from "lucide-react";
+import { Building2, ConciergeBell, Coins, Footprints, LogOut, MessagesSquare, Pickaxe } from "lucide-react";
 import { PixelApps } from "./PixelApps";
 import { toast } from "sonner";
 import { HOTEL_CELL, LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
@@ -50,6 +50,23 @@ export const Lobby = ({ state, refresh, onLeave }) => {
     close();
     setCell(null);
     setStreet({ cell: c });
+  };
+  // Straight from the map to the street outside your own pixel, without going through your room first.
+  const goStreet = () => {
+    setWhispers(null);
+    setKirstu(false);
+    toStreet(myCell);
+  };
+  // The concierge's card from anywhere: it opens as if you stood in the hall.
+  const callConcierge = () => {
+    setWhispers(null);
+    setKirstu(false);
+    setStreet(null);
+    setCell(null);
+    setMeCard(false);
+    setVisit(null);
+    setOpenKey("concierge");
+    setAskConcierge(true);
   };
   const toMap = (c) => {
     setStreet(null);
@@ -162,6 +179,12 @@ export const Lobby = ({ state, refresh, onLeave }) => {
             <Building2 size={20} />
           </button>
         )}
+        <button className="icon-btn" onClick={callConcierge} aria-label="Concierge" data-testid="concierge-button">
+          <ConciergeBell size={20} />
+        </button>
+        <button className="icon-btn" onClick={goStreet} aria-label="Laudalta kadulle" data-testid="street-button">
+          <Footprints size={20} />
+        </button>
         <button className="icon-btn" onClick={() => setTunnel(true)} aria-label="Kaiva tunnelia" data-testid="tunnel-button">
           <Pickaxe size={20} />
         </button>

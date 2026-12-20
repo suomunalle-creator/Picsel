@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
 import { FIGURE_H, ITEM_SIZES } from "../lib/photoSprite";
+import { WordPotCard } from "./WordPot";
 import { PhotoCutout } from "./PhotoCutout";
 import { LIGHTS, LightPicker } from "./Light";
 import { FaceCamera } from "./FaceCamera";
@@ -15,6 +16,9 @@ import { fetchAsDataUrl, localPics } from "../lib/localPics";
 const TILES = 8;
 const HALL_TILES = 24;
 const CONCIERGE_H = 6;
+// The arcade machine in the hall: one tile wide, a little taller than a stick figure.
+const ARCADE = { x: 18, z: 18 };
+const ARCADE_H = FIGURE_H * 1.15;
 const ROOM_H = 9;
 const EYE = 0.66;
 const CAM_END = [7.6, EYE, 7.6];
@@ -328,8 +332,11 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   const S = T;
   // In the hall the concierge stands in the middle, on the four middle tiles.
   const conciergeAt = (t) => hall && (t.x === T / 2 || t.x === T / 2 - 1) && (t.z === T / 2 || t.z === T / 2 - 1);
+  const arcadeAt = (t) => hall && t.x === ARCADE.x && t.z === ARCADE.z;
+  const [playOpen, setPlayOpen] = useState(false);
   const [people, setPeople] = useState([]);
   const [myTile, setMyTile] = useState(() => (ownerId === HALL ? { x: HALL_TILES - 3, z: HALL_TILES - 3 } : HOME));
+  const nearArcade = hall && Math.max(Math.abs(myTile.x - ARCADE.x), Math.abs(myTile.z - ARCADE.z)) <= 1;
   const [shot, setShot] = useState(null); // photo mode: { sprites: {mini, midi, maxi}, size }
   const [pending, setPending] = useState(null); // { img, size } waiting for its tile
   const [sel, setSel] = useState(null); // id of the item being moved
@@ -517,7 +524,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       // Into the hall you come through the door near your own corner; elsewhere near the middle.
       const mid = hall ? n - 3 : 4;
       const free = Array.from({ length: n * n }, (_, k) => ({ x: k % n, z: Math.floor(k / n) }))
-        .filter((t) => !taken.has(`${t.x}-${t.z}`) && !conciergeAt(t))
+        .filter((t) => !taken.has(`${t.x}-${t.z}`) && !conciergeAt(t) && !arcadeAt(t))
         .sort((a, b) => Math.hypot(a.x - mid, a.z - mid) + Math.random() - Math.hypot(b.x - mid, b.z - mid) - Math.random());
       walk(free[0] || HOME);
     })();
@@ -567,6 +574,10 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       const b = billboard(cam, T / 2, T / 2, CONCIERGE_H);
       return b && { kind: "concierge", ...b };
     })(),
+    hall && (() => {
+      const b = billboard(cam, ARCADE.x + 0.5, ARCADE.z + 0.5, ARCADE_H);
+      return b && { kind: "arcade", ...b };
+    })(),
   ]
     .filter(Boolean)
     .sort((a, b) => b.depth - a.depth);
@@ -593,6 +604,12 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     // What the finger is on: a wall thing, the thing on top (if the finger is on it), the floor thing.
     const touched = onWall || (top && hitBox(top) ? top : base) || null;
     if (!pending && !sel) {
+      const arc = hall && sprites.find((q) => q.kind === "arcade");
+      if (arc && Math.abs(sx - arc.bx) <= Math.max(arc.h * 0.3, 24) && sy >= arc.by - arc.h && sy <= arc.by) {
+        if (nearArcade) setPlayOpen(true);
+        else toast("Kävele pelikoneen luo");
+        return;
+      }
       const host = hall && sprites.find((q) => q.kind === "concierge");
       if (host && Math.abs(sx - host.bx) <= Math.max(host.h * 0.3, 24) && sy >= host.by - host.h && sy <= host.by) {
         onConcierge?.();
@@ -611,7 +628,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       if (menu) return setMenu(null);
       const tile = cam.floorTile(sx, sy);
       const taken = items.some((i) => !isWall(i) && i.x === tile?.x && i.z === tile?.z)
-        || people.some((p) => p.id !== me.id && p.x === tile?.x && p.z === tile?.z) || (tile && conciergeAt(tile));
+        || people.some((p) => p.id !== me.id && p.x === tile?.x && p.z === tile?.z) || (tile && (conciergeAt(tile) || arcadeAt(tile)));
       if (tile && !taken) walk(tile);
       return;
     }
@@ -687,7 +704,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   const goNext = (p) => {
     const taken = new Set([...items.filter((i) => !isWall(i)), ...people.filter((q) => q.id !== me.id)].map((t) => `${t.x}-${t.z}`));
     const spots = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dz) => ({ x: p.x + dx, z: p.z + dz })))
-      .filter((t) => (t.x !== p.x || t.z !== p.z) && t.x >= 0 && t.z >= 0 && t.x < T && t.z < T && !conciergeAt(t) && !taken.has(`${t.x}-${t.z}`))
+      .filter((t) => (t.x !== p.x || t.z !== p.z) && t.x >= 0 && t.z >= 0 && t.x < T && t.z < T && !conciergeAt(t) && !arcadeAt(t) && !taken.has(`${t.x}-${t.z}`))
       .sort((a, b) => Math.hypot(a.x - myTile.x, a.z - myTile.z) - Math.hypot(b.x - myTile.x, b.z - myTile.z));
     if (!spots.length) return toast("Hänen vieressään ei ole tilaa");
     walk(spots[0]);
@@ -783,7 +800,21 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         )}
         {selItem && !isWall(selItem) && <polygon className="room-sel-tile" points={tileOutline(cam, selItem.x, selItem.z)} />}
         {sprites.map((s) =>
-          s.kind === "concierge" ? (
+          s.kind === "arcade" ? (
+            <g key="arcade" className="room-arcade" data-testid="room-arcade"
+              transform={`translate(${s.bx.toFixed(1)},${s.by.toFixed(1)}) scale(${(s.h / 100).toFixed(4)})`}>
+              <polygon points="-30,0 -30,-80 -22,-100 22,-100 30,-80 30,0" fill="#1a0933" stroke="#39ff14" strokeWidth="2.5" strokeLinejoin="miter" />
+              <polygon points="-20,-96 20,-96 24,-84 -24,-84" fill="#39ff14" />
+              <text x="0" y="-87" textAnchor="middle" fontSize="8" fill="#031a05" fontFamily="monospace">SANA</text>
+              <polygon points="-22,-80 22,-80 19,-50 -19,-50" fill="#031a05" stroke="#39ff14" strokeWidth="2" />
+              <polygon points="-24,-46 24,-46 30,-34 -30,-34" fill="#2a1250" stroke="#39ff14" strokeWidth="1.5" />
+              <polygon points="-14,-43 -10,-43 -8,-38 -16,-38" fill="#ff8c42" />
+              <polygon points="6,-43 12,-43 12,-38 6,-38" fill="#2de2e6" />
+              <polygon points="16,-43 22,-43 22,-38 16,-38" fill="#ff3b6b" />
+              <polygon points="-26,-34 26,-34 26,0 -26,0" fill="#12062a" stroke="#39ff14" strokeWidth="1.5" />
+              <polygon points="-8,-14 8,-14 8,-6 -8,-6" fill="#2a1250" />
+            </g>
+          ) : s.kind === "concierge" ? (
             <g key="concierge" className="room-concierge" data-testid="room-concierge"
               transform={`translate(${s.bx.toFixed(1)},${s.by.toFixed(1)}) scale(${(s.h / 100).toFixed(4)})`}>
               <StickFigure color="#2de2e6" step={0} figure="tikku" face id="concierge"
@@ -803,6 +834,9 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
             </g>
           ),
         )}
+        {sprites.filter((s) => s.kind === "arcade").map((s) => (
+          <text key="n-arcade" className="stick-name" x={s.bx} y={s.by - s.h - 8} textAnchor="middle">PELIKONE</text>
+        ))}
         {sprites.filter((s) => s.kind === "concierge").map((s) => (
           <text key="n-concierge" className="stick-name concierge" x={s.bx} y={s.by - s.h - 8} textAnchor="middle">CONCIERGE ◈</text>
         ))}
@@ -830,6 +864,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         )}
         {!visiting && <button className="px-btn" onClick={onCard} data-testid="pixel-room-card">PIKSELI</button>}
         {hall && <button className="px-btn" onClick={onConcierge} data-testid="hall-concierge">◈ CONCIERGE</button>}
+        {nearArcade && <button className="px-btn big" onClick={() => setPlayOpen(true)} data-testid="arcade-play">▶ PELAA</button>}
       </div>
       </div>
       <div className="room-dock">
@@ -945,6 +980,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto}
           data-testid="room-file" />
       )}
+      {playOpen && <WordPotCard onClose={() => setPlayOpen(false)} />}
       {faceCam && (
         <FaceCamera onCancel={() => setFaceCam(false)} onDone={async () => { setFaceCam(false); await refresh(); await load(); }} />
       )}

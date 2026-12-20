@@ -10,7 +10,8 @@ const B = 8; // building footprint (same as the room floor: 8 x 8)
 const S = 6; // street width
 const P = B + S; // one block = building + street
 const BH = 9; // building height (same as the room)
-const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to the buildings)
+// Stick figure height: same figure-to-building ratio as in VOID (figure 0.8 tiles, door 1.4 tiles = 0.57).
+const FIG_H = BH * (0.8 / 1.4);
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const FLAME_H = 45; // the concierge's flame stands this tall above its roof
 const NEAR = 0.15;
@@ -37,7 +38,7 @@ const demoColor = (cell, level, on) => {
 // blocks around you are drawn.
 const ALT = [
   { h: EYE, back: 1.6, pitch: 0.12, r: 4, fov: 0.62 },
-  { h: 2, back: 5, pitch: -0.2, r: 5, fov: 0.62 },
+  { h: FIG_H * 1.1, back: FIG_H * 2.2, pitch: -0.15, r: 5, fov: 0.62 },
   { h: 8, back: 14, pitch: -0.5, r: 7, fov: 0.55 },
   { h: 26, back: 30, pitch: -0.74, r: 10, fov: 0.48 },
   { h: 70, back: 58, pitch: -0.95, r: 14, fov: 0.4 },

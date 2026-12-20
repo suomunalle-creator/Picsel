@@ -10,7 +10,7 @@ const B = 8; // building footprint (same as the room floor: 8 x 8)
 const S = 6; // street width
 const P = B + S; // one block = building + street
 const BH = 9; // building height (same as the room)
-const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to the buildings)
+const FIG_H = 0.5; // stick figure height: small on purpose, so the buildings feel huge (was 0.9, before that 1.8)
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const FLAME_H = 45; // the concierge's flame stands this tall above its roof
 const NEAR = 0.15;

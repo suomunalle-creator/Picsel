@@ -38,13 +38,14 @@ const demoColor = (cell, level, on) => {
 const ALT = [
   { h: EYE, back: 1.6, pitch: 0.12, r: 4, fov: 0.62 },
   // Play view, bird's eye like VOID: camera above the roofs (BH 9) behind the figure, looking steeply down so the figure stays in sight.
-  { h: 13, back: 10, pitch: -0.92, r: 6, fov: 0.62 },
-  { h: 20, back: 20, pitch: -0.8, r: 8, fov: 0.55 },
-  { h: 26, back: 30, pitch: -0.74, r: 10, fov: 0.48 },
+  { h: 22, back: 16, pitch: -0.95, r: 8, fov: 0.62 },
+  { h: 34, back: 30, pitch: -0.85, r: 9, fov: 0.5 },
+  { h: 46, back: 40, pitch: -0.9, r: 12, fov: 0.45 },
   { h: 70, back: 58, pitch: -0.95, r: 14, fov: 0.4 },
   { h: 170, back: 95, pitch: -1.15, r: 20, fov: 0.33 },
 ];
 export const STREET_TOP = ALT.length - 1;
+const PLAY_YAW = Math.PI / 4; // the play view looks from a corner, not straight along the street
 const PLAY_ALT = 1; // the stage you play in: the bird's-eye view with the figure in sight
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -201,7 +202,7 @@ const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb" };
 export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) => {
   const scr = useScreen();
   const [pos, setPos] = useState(() => doorOf(startCell));
-  const [yaw, setYaw] = useState(0);
+  const [yaw, setYaw] = useState(PLAY_YAW);
   const [alt, setAlt] = useState(PLAY_ALT);
   const [level, setLevel] = useState(1);
   const [LEVELS, setLevels] = useState(readLevels);
@@ -298,7 +299,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     const near = (south ? row + 3 : row - 3) * N + col;
     walk.current = null;
     setPos(doorOf(near));
-    setYaw(south ? 0 : Math.PI);
+    setYaw((south ? 0 : Math.PI) + PLAY_YAW);
     altGoal.current = PLAY_ALT;
     setAlt(PLAY_ALT);
   };

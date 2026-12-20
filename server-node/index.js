@@ -20,6 +20,7 @@ import { mountMcp } from "./mcp.js";
 import { mountDig } from "./dig.js";
 import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.js";
 import { mountShop } from "./shop.js";
+import { mountGuess, GUESS_INDEXES } from "./guess.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // One client, reconnected on demand: a MongoClient whose first connect fails stays closed
@@ -130,7 +131,7 @@ const INDEXES = {
 };
 
 const ensureIndexes = async () => {
-  for (const [name, models] of Object.entries({ ...INDEXES, ...PIC_INDEXES })) {
+  for (const [name, models] of Object.entries({ ...INDEXES, ...PIC_INDEXES, ...GUESS_INDEXES })) {
     for (const [keys, opts] of models) {
       try {
         await C(name).createIndex(keys, opts);
@@ -2186,6 +2187,7 @@ mountDig(api, { C, current, fail, rateLimit, now, iso, helsinkiParts, pad2, inOw
   return inKoppi(p);
 } });
 mountShop(api, { C, current, fail, int, now, iso, rateLimit, uppersBuild, checkLights, clearCache, NO_ID, payments: payments() });
+mountGuess(api, { C, current, fail, str, int, now, iso, rateLimit, NO_ID });
 
 app.use("/api", api);
 app.use("/api", (req, res) => res.status(404).json({ detail: "Not Found" }));

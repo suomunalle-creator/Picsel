@@ -120,4 +120,10 @@ export const api = {
   // The shop: only floors in a block of flats are for sale, never pixels.
   shopPrice: (price) => http.post("/shop/price", { price }).then((r) => r.data),
   shopBuy: (to_id, price) => http.post("/shop/buy", { to_id, price }).then((r) => r.data),
+  // The word pot in the arcade machine.
+  wordpot: () => http.get("/wordpot").then((r) => r.data),
+  wordpotGuess: (word) => http.post("/wordpot/guess", { word }).then((r) => r.data),
+  wordpotAdmin: () => http.get("/wordpot/admin").then((r) => r.data),
+  wordpotSetWord: (word, seed) => http.post("/wordpot/admin/word", { word, seed }).then((r) => r.data),
+  wordpotClose: () => http.post("/wordpot/admin/close").then((r) => r.data),
 };

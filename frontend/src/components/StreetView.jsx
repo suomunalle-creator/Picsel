@@ -38,7 +38,7 @@ const demoColor = (cell, level, on) => {
 const ALT = [
   { h: EYE, back: 1.6, pitch: 0.12, r: 4, fov: 0.62 },
   // Play view, bird's eye like VOID: camera above the roofs (BH 9) behind the figure, looking steeply down so the figure stays in sight.
-  { h: 22, back: 16, pitch: -0.95, r: 8, fov: 0.62 },
+  { h: 11, back: 8, pitch: -0.9, r: 6, fov: 0.62 },
   { h: 34, back: 30, pitch: -0.85, r: 9, fov: 0.5 },
   { h: 46, back: 40, pitch: -0.9, r: 12, fov: 0.45 },
   { h: 70, back: 58, pitch: -0.95, r: 14, fov: 0.4 },

@@ -10,8 +10,7 @@ const B = 8; // building footprint (same as the room floor: 8 x 8)
 const S = 6; // street width
 const P = B + S; // one block = building + street
 const BH = 9; // building height (same as the room)
-// Stick figure height: same figure-to-building ratio as in VOID (figure 0.8 tiles, door 1.4 tiles = 0.57).
-const FIG_H = BH * (0.8 / 1.4);
+const FIG_H = 0.9; // stick figure height (was 1.8: half the size relative to the buildings)
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const FLAME_H = 45; // the concierge's flame stands this tall above its roof
 const NEAR = 0.15;
@@ -38,13 +37,15 @@ const demoColor = (cell, level, on) => {
 // blocks around you are drawn.
 const ALT = [
   { h: EYE, back: 1.6, pitch: 0.12, r: 4, fov: 0.62 },
-  { h: FIG_H * 1.1, back: FIG_H * 2.2, pitch: -0.15, r: 5, fov: 0.62 },
+  // Play view like VOID: camera behind and above the figure, tilted 40 degrees down, figure about 5% of the screen width.
+  { h: 6.4, back: 7.7, pitch: -0.7, r: 5, fov: 0.62 },
   { h: 8, back: 14, pitch: -0.5, r: 7, fov: 0.55 },
   { h: 26, back: 30, pitch: -0.74, r: 10, fov: 0.48 },
   { h: 70, back: 58, pitch: -0.95, r: 14, fov: 0.4 },
   { h: 170, back: 95, pitch: -1.15, r: 20, fov: 0.33 },
 ];
 export const STREET_TOP = ALT.length - 1;
+const PLAY_ALT = 1; // the stage you play in: the VOID-like view with the figure in sight
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -201,7 +202,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   const scr = useScreen();
   const [pos, setPos] = useState(() => doorOf(startCell));
   const [yaw, setYaw] = useState(0);
-  const [alt, setAlt] = useState(0);
+  const [alt, setAlt] = useState(PLAY_ALT);
   const [level, setLevel] = useState(1);
   const [LEVELS, setLevels] = useState(readLevels);
   const toggleUni = (e) => {
@@ -214,7 +215,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   };
   // Fake claimed cubes on the current level only in developer previews; the dream (UNI) shows only the dim ghost levels.
   const demoOn = TAYNNA || (typeof window !== "undefined" && /[?&]tasot=/.test(window.location.search));
-  const altGoal = useRef(0);
+  const altGoal = useRef(PLAY_ALT);
   const walk = useRef(null);
   const drag = useRef(null);
   const pinch = useRef(null);
@@ -298,8 +299,8 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     walk.current = null;
     setPos(doorOf(near));
     setYaw(south ? 0 : Math.PI);
-    altGoal.current = 0;
-    setAlt(0);
+    altGoal.current = PLAY_ALT;
+    setAlt(PLAY_ALT);
   };
 
   const goTo = (p) => {
@@ -334,7 +335,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     e.stopPropagation();
     if (!tapped()) return;
     const d = doorOf(cell);
-    if (Math.hypot(d.x - pos.x, d.z - pos.z) < 3 || alt > 0.5) {
+    if (Math.hypot(d.x - pos.x, d.z - pos.z) < 3 || alt > 1.5) {
       if (it) onEnter(it);
       return;
     }

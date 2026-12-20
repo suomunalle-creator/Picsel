@@ -37,15 +37,15 @@ const demoColor = (cell, level, on) => {
 // blocks around you are drawn.
 const ALT = [
   { h: EYE, back: 1.6, pitch: 0.12, r: 4, fov: 0.62 },
-  // Play view like VOID: camera behind and above the figure, tilted 40 degrees down, figure about 5% of the screen width.
-  { h: 6.4, back: 7.7, pitch: -0.7, r: 5, fov: 0.62 },
-  { h: 8, back: 14, pitch: -0.5, r: 7, fov: 0.55 },
+  // Play view, bird's eye like VOID: camera above the roofs (BH 9) behind the figure, looking steeply down so the figure stays in sight.
+  { h: 13, back: 10, pitch: -0.92, r: 6, fov: 0.62 },
+  { h: 20, back: 20, pitch: -0.8, r: 8, fov: 0.55 },
   { h: 26, back: 30, pitch: -0.74, r: 10, fov: 0.48 },
   { h: 70, back: 58, pitch: -0.95, r: 14, fov: 0.4 },
   { h: 170, back: 95, pitch: -1.15, r: 20, fov: 0.33 },
 ];
 export const STREET_TOP = ALT.length - 1;
-const PLAY_ALT = 1; // the stage you play in: the VOID-like view with the figure in sight
+const PLAY_ALT = 1; // the stage you play in: the bird's-eye view with the figure in sight
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

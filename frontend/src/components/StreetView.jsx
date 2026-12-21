@@ -13,6 +13,7 @@ const BH = 9; // building height (same as the room)
 const FIG_H = 0.5; // stick figure height: small on purpose, so the buildings feel huge (was 0.9, before that 1.8)
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const FLAME_H = 45; // the concierge's flame stands this tall above its roof
+const FLAME_BASE = 3; // half of the width of its pyramid base
 const NEAR = 0.15;
 // Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
 import { toast } from "sonner";
@@ -544,20 +545,49 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           </g>
         )}
         {blocks.filter((b) => b.it?.kind === "concierge").map(({ cell, it, x0, z0 }) => {
-          // The concierge's flame: a tall burning beacon above the building, visible from far away.
+          // The concierge's flame: a pyramid shaped like a cube's roof, standing on the building's roof.
+          // Cold at the bottom, hot at the top (the colours are a gradient along the height).
           const top = heightOf(it);
-          const a = cam.toCam([x0 + B / 2, top, z0 + B / 2]);
-          const b = cam.toCam([x0 + B / 2, top + FLAME_H, z0 + B / 2]);
+          const cx = x0 + B / 2;
+          const cz = z0 + B / 2;
+          const R = FLAME_BASE;
+          const base = [[cx - R, top, cz - R], [cx + R, top, cz - R], [cx + R, top, cz + R], [cx - R, top, cz + R]];
+          const apex = [cx, top + FLAME_H, cz];
+          const a = cam.toCam([cx, top, cz]);
+          const b = cam.toCam(apex);
           if (a[2] < NEAR || b[2] < NEAR) return null;
-          const [bx, by] = cam.toScreen(a);
+          const [, by] = cam.toScreen(a);
           const [, ty] = cam.toScreen(b);
-          const h = by - ty;
-          if (h < 4) return null;
+          if (by - ty < 4) return null;
+          const faces = base
+            .map((p, i) => {
+              const q = base[(i + 1) % 4];
+              const pts = clip(cam, [p, q, apex]);
+              const mid = cam.toCam([(p[0] + q[0] + apex[0]) / 3, (p[1] + q[1] + apex[1]) / 3, (p[2] + q[2] + apex[2]) / 3]);
+              return pts && { i, pts, depth: mid[2] };
+            })
+            .filter(Boolean)
+            .sort((m, n) => n.depth - m.depth);
+          const gid = `fg${cell}`;
           return (
-            <g key={`fl${cell}`} className="street-flame" data-testid="concierge-flame"
-              transform={`translate(${bx.toFixed(1)},${by.toFixed(1)}) scale(${(h * 0.0105).toFixed(4)},${(h / 60).toFixed(4)})`}>
-              <g className="flame-a"><path className="flame-out" d="M0 0 C-12 -8 -14 -26 -6 -40 C-4 -32 -1 -30 0 -36 C2 -48 6 -54 4 -60 C16 -46 18 -16 0 0 Z" /></g>
-              <g className="flame-b"><path className="flame-in" d="M0 0 C-6 -4 -7 -14 -2 -22 C0 -16 3 -16 3 -24 C8 -16 8 -6 0 0 Z" /></g>
+            <g key={`fl${cell}`} className="street-flame" data-testid="concierge-flame">
+              <defs>
+                <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" y1={by.toFixed(1)} x2="0" y2={ty.toFixed(1)}>
+                  <stop offset="0" stopColor="#1b3fd8" />
+                  <stop offset="0.3" stopColor="#7a3cff" />
+                  <stop offset="0.55" stopColor="#ff4d1f" />
+                  <stop offset="0.8" stopColor="#ffd23f" />
+                  <stop offset="1" stopColor="#ffffff" />
+                </linearGradient>
+              </defs>
+              <g className="flame-a">
+                {faces.map((f) => (
+                  <g key={f.i}>
+                    <polygon points={f.pts} fill={`url(#${gid})`} />
+                    <polygon points={f.pts} fill="#000" fillOpacity={[0.28, 0.1, 0.0, 0.18][f.i]} />
+                  </g>
+                ))}
+              </g>
             </g>
           );
         })}

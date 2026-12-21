@@ -629,13 +629,9 @@
 .pixel-app-close { position: absolute; top: 8px; right: 8px; z-index: 2; }
 .pixel-app-list { gap: 12px; padding: 16px; align-items: stretch; }
 
-/* The concierge's flame in the street view */
+/* The concierge's flame in the street view: a pyramid, cold at the bottom and hot at the top */
 .street-flame { pointer-events: none; filter: drop-shadow(0 0 10px #ff8c42) drop-shadow(0 0 22px rgba(255, 46, 136, 0.6)); }
-.street-flame .flame-out { fill: #ff4d1f; }
-.street-flame .flame-in { fill: #ffd23f; }
-.street-flame .flame-a, .street-flame .flame-b { transform-box: fill-box; transform-origin: 50% 100%; }
+.street-flame polygon { stroke: none; }
 .street-flame .flame-a { animation: flame-a 0.42s ease-in-out infinite alternate; }
-.street-flame .flame-b { animation: flame-b 0.31s ease-in-out infinite alternate; }
-@keyframes flame-a { from { transform: scale(0.92, 0.9) skewX(-4deg); } to { transform: scale(1.08, 1.1) skewX(4deg); } }
-@keyframes flame-b { from { transform: scale(1.1, 0.88) skewX(5deg); } to { transform: scale(0.9, 1.1) skewX(-5deg); } }
-@media (prefers-reduced-motion: reduce) { .street-flame .flame-a, .street-flame .flame-b { animation: none; } }
+@keyframes flame-a { from { opacity: 0.88; filter: brightness(0.95); } to { opacity: 1; filter: brightness(1.2); } }
+@media (prefers-reduced-motion: reduce) { .street-flame .flame-a { animation: none; } }

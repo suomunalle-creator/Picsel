@@ -30,6 +30,7 @@ const readLevels = () => {
   return isUni() ? 100 : 1;
 };
 const DEMO_COLORS = ["#ff2e88", "#2de2e6", "#9d4edd", "#ff8c42", "#ffd23f", "#7dff9a"];
+const strHash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
 const cellHash = (cell) => Math.imul(cell + 1, 2654435761) >>> 0;
 // Every level is the same world in size and colours; only which cubes are claimed differs.
 const demoColor = (cell, level, on) => {
@@ -560,7 +561,9 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           const [, ty] = cam.toScreen(b);
           if (by - ty < 4) return null;
           const gid = `fg${cell}`;
-          const n = Math.max(1, Math.min(FLAME_STRANDS_MAX, it.strands || 1));
+          // every column belongs to one person: its look comes from the player's id, so it is always the same column
+          const ids = (it.people?.length ? [...it.people] : ["-"]).map((k) => [String(k), strHash(String(k))]).sort((m, k) => m[1] - k[1]).slice(0, FLAME_STRANDS_MAX);
+          const n = ids.length;
           const g = Math.ceil(Math.sqrt(n));
           const step = Math.min((2 * FLAME_BASE) / g, FLAME_COL); // distance between columns
           const half = (g * step) / 2;
@@ -568,12 +571,12 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           for (let r = 0; r < g; r++) for (let c = 0; c < g; c++) slots.push({ u: (c + 0.5) * step - half, v: (r + 0.5) * step - half });
           // the first people stand in the middle, so the flame grows outwards from its centre
           const cols = slots.sort((m, k) => Math.hypot(m.u, m.v) - Math.hypot(k.u, k.v)).slice(0, n).map((sl, i) => {
-            const rnd = (cellHash(i * 13 + 5) % 1000) / 1000;
+            const rnd = (cellHash(ids[i][1] + 5) % 1000) / 1000;
             const edge = Math.max(Math.abs(sl.u), Math.abs(sl.v)) / half; // 0 in the middle, 1 at the rim: the roof slope
             const hgt = FLAME_H * Math.max(0.15, 1 - edge * 0.85) * (0.7 + 0.3 * rnd);
             const w = step * 0.8;
             const mid = cam.toCam([cx + sl.u, top, cz + sl.v]);
-            return { i, sl, hgt, w, depth: mid[2] };
+            return { i, id: ids[i][0], seed: ids[i][1], sl, hgt, w, depth: mid[2] };
           }).filter((c) => c.depth >= NEAR).sort((m, k) => k.depth - m.depth);
           return (
             <g key={`fl${cell}`} className="street-flame" data-testid="concierge-flame" data-strands={n}>
@@ -586,8 +589,8 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                   <stop offset="1" stopColor="#ffffff" />
                 </linearGradient>
               </defs>
-              {cols.map(({ i, sl, hgt, w }) => (
-                <g key={i} className={`eq eq${i % 5}`}>
+              {cols.map(({ id, seed, sl, hgt, w }) => (
+                <g key={id} className={`eq eq${seed % 5}`} data-player={id}>
                   {boxAt(cam, cx + sl.u - w / 2, cz + sl.v - w / 2, w, w, top, top + hgt).map((fc) => {
                     const pts = clip(cam, fc.pts);
                     return pts && (

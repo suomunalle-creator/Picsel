@@ -575,8 +575,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           // the first people stand in the middle, so the flame grows outwards from its centre
           const cols = slots.sort((m, k) => Math.hypot(m.u, m.v) - Math.hypot(k.u, k.v)).slice(0, n).map((sl, i) => {
             const rnd = (cellHash(ids[i][1] + 5) % 1000) / 1000;
-            const edge = Math.max(Math.abs(sl.u), Math.abs(sl.v)) / half; // 0 in the middle, 1 at the rim: the roof slope
-            const hgt = FLAME_H * (1 - 0.3 * edge) * (0.18 + 0.82 * rnd); // uneven: every column has its own height
+            const hgt = FLAME_H * (0.18 + 0.82 * rnd); // uneven: every column has its own height, no roof slope
             const w = step * 0.8;
             const mid = cam.toCam([cx + sl.u, top, cz + sl.v]);
             return { i, id: ids[i][0], seed: ids[i][1], sl, hgt, w, depth: mid[2] };

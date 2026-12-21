@@ -201,9 +201,9 @@ const dugOf = (it) => Math.max(0, Number(it?.dug) || 0);
 const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("")}`;
 const JET_WALLS = [[0, 0, B, 0], [B, 0, B, B], [B, B, 0, B], [0, B, 0, 0]];
 const heightOf = (it) => (it?.kind === "concierge" ? BH : BH * floorsOf(it));
-// Burnt rubber: where the concierge drove in the last two days, painted on the road like tyre marks.
+// Burnt rubber: where the concierge drove in the last week, painted on the road like tyre marks.
 // Between two neighbouring squares it follows the streets (along the street under the building, then across
-// by the street on the east side). Newest marks glow hot, older ones char black and fade out in 48 hours.
+// by the street on the east side). Newest marks glow hot, older ones char black and fade over a week; the oldest then vanishes.
 const doorPt = (cell) => [colOf(cell) * P + B / 2, rowOf(cell) * P + B + S / 2];
 const trailSegments = (trail) => {
   const segs = [];
@@ -233,8 +233,9 @@ const RUBBER = [
   { to: 60, fill: "#ff7a2a", op: 0.95, hot: true },
   { to: 240, fill: "#4a160e", op: 0.92 },
   { to: 720, fill: "#1c0f0f", op: 0.85 },
-  { to: 1440, fill: "#151010", op: 0.6 },
-  { to: 2880, fill: "#151010", op: 0.3 },
+  { to: 1440, fill: "#151010", op: 0.7 },
+  { to: 4320, fill: "#151010", op: 0.45 },
+  { to: 10080, fill: "#151010", op: 0.22 },
 ];
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
 const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb" };

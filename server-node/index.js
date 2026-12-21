@@ -315,9 +315,9 @@ const conciergeNow = async () => {
 
 const isChampion = (c, pid) => c.champion_id === pid && c.champion_until > iso(now());
 
-// The concierge's route of the last two days near a square: the street view paints it on the road as
+// The concierge's route of the last week near a square: the street view paints it on the road as
 // burnt-rubber marks. [square, minutes ago] pairs from the oldest; null where it left the area.
-const TRAIL_HOURS = 48;
+const TRAIL_HOURS = 7 * 24; // the marks stay a week; the oldest vanishes as new ones come
 const TRAIL_RADIUS = 8;
 api.get("/concierge/trail", async (req, res) => {
   await current(req);
@@ -330,7 +330,7 @@ api.get("/concierge/trail", async (req, res) => {
   const out = [];
   let last = -1;
   let inside = false;
-  for (let k = Math.floor((TRAIL_HOURS * HOUR) / STEP_MS); k >= 0 && out.length < 4000; k--) {
+  for (let k = Math.floor((TRAIL_HOURS * HOUR) / STEP_MS); k >= 0 && out.length < 12000; k--) {
     const cell = conciergeCellAt(c.seed, t0 - k * STEP_MS);
     const near = Math.abs((cell % GRID) - cc) <= TRAIL_RADIUS && Math.abs(Math.floor(cell / GRID) - cr) <= TRAIL_RADIUS;
     if (!near) {

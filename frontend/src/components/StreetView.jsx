@@ -14,6 +14,7 @@ const FIG_H = 0.5; // stick figure height: small on purpose, so the buildings fe
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const FLAME_H = 45; // the concierge's flame stands this tall above its roof
 const FLAME_BASE = 3; // half of the width of its pyramid base
+const FLAME_STRANDS_MAX = 400; // one strand per person, drawn up to this many
 const NEAR = 0.15;
 // Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
 import { toast } from "sonner";
@@ -545,32 +546,38 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           </g>
         )}
         {blocks.filter((b) => b.it?.kind === "concierge").map(({ cell, it, x0, z0 }) => {
-          // The concierge's flame: a pyramid shaped like a cube's roof, standing on the building's roof.
-          // Cold at the bottom, hot at the top (the colours are a gradient along the height).
+          // The concierge's flame: one thin strand per person, together a pyramid like a cube's roof.
+          // Cold at the bottom, hot at the top (a gradient along the height).
           const top = heightOf(it);
           const cx = x0 + B / 2;
           const cz = z0 + B / 2;
           const R = FLAME_BASE;
-          const base = [[cx - R, top, cz - R], [cx + R, top, cz - R], [cx + R, top, cz + R], [cx - R, top, cz + R]];
-          const apex = [cx, top + FLAME_H, cz];
           const a = cam.toCam([cx, top, cz]);
-          const b = cam.toCam(apex);
+          const b = cam.toCam([cx, top + FLAME_H, cz]);
           if (a[2] < NEAR || b[2] < NEAR) return null;
           const [, by] = cam.toScreen(a);
           const [, ty] = cam.toScreen(b);
-          if (by - ty < 4) return null;
-          const faces = base
-            .map((p, i) => {
-              const q = base[(i + 1) % 4];
-              const pts = clip(cam, [p, q, apex]);
-              const mid = cam.toCam([(p[0] + q[0] + apex[0]) / 3, (p[1] + q[1] + apex[1]) / 3, (p[2] + q[2] + apex[2]) / 3]);
-              return pts && { i, pts, depth: mid[2] };
-            })
-            .filter(Boolean)
-            .sort((m, n) => n.depth - m.depth);
+          const h = by - ty;
+          if (h < 4) return null;
           const gid = `fg${cell}`;
+          const n = Math.max(1, Math.min(FLAME_STRANDS_MAX, it.strands || 1));
+          const strands = [];
+          for (let i = 0; i < n; i++) {
+            const r = (k) => (cellHash(i * 13 + k) % 10000) / 10000;
+            const ox = (r(1) * 2 - 1) * R;
+            const oz = (r(2) * 2 - 1) * R;
+            const tip = 0.72 + 0.28 * r(3); // how high this strand reaches (the pyramid narrows to its tip)
+            const bend = (r(4) - 0.5) * 1.2;
+            // base, middle and tip of the strand; the offset shrinks with height so every strand stays inside the pyramid
+            const pts = [[0, 0], [tip / 2, bend], [tip, 0]].map(([t, w]) => cam.toCam([cx + ox * (1 - t) + w, top + FLAME_H * t, cz + oz * (1 - t)]));
+            if (pts.some((c) => c[2] < NEAR)) continue;
+            strands.push(
+              <polyline key={i} className={`strand s${i % 4}`} fill="none" stroke={`url(#${gid})`}
+                points={pts.map((c) => cam.toScreen(c).map((v) => v.toFixed(1)).join(",")).join(" ")} />,
+            );
+          }
           return (
-            <g key={`fl${cell}`} className="street-flame" data-testid="concierge-flame">
+            <g key={`fl${cell}`} className="street-flame" data-testid="concierge-flame" data-strands={n}>
               <defs>
                 <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" y1={by.toFixed(1)} x2="0" y2={ty.toFixed(1)}>
                   <stop offset="0" stopColor="#1b3fd8" />
@@ -580,14 +587,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                   <stop offset="1" stopColor="#ffffff" />
                 </linearGradient>
               </defs>
-              <g className="flame-a">
-                {faces.map((f) => (
-                  <g key={f.i}>
-                    <polygon points={f.pts} fill={`url(#${gid})`} />
-                    <polygon points={f.pts} fill="#000" fillOpacity={[0.28, 0.1, 0.0, 0.18][f.i]} />
-                  </g>
-                ))}
-              </g>
+              <g className="flame-a" strokeWidth={Math.max(0.6, h * 0.012).toFixed(2)} strokeLinecap="round" strokeLinejoin="round">{strands}</g>
             </g>
           );
         })}

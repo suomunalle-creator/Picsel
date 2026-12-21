@@ -14,7 +14,8 @@ const FIG_H = 0.5; // stick figure height: small on purpose, so the buildings fe
 const EYE = FIG_H * 0.37; // eye height follows the figure
 const FLAME_H = 45; // the concierge's flame stands this tall above its roof
 const FLAME_BASE = 3; // half of the width of its pyramid base
-const FLAME_STRANDS_MAX = 400; // one strand per person, drawn up to this many
+const FLAME_STRANDS_MAX = 400; // one column per person, drawn up to this many
+const FLAME_COL = 0.7; // widest distance between two columns
 const NEAR = 0.15;
 // Preview of a full world (?taynna=1): about 3/4 of the empty cubes drawn as claimed, glowing in their own colour.
 import { toast } from "sonner";
@@ -546,36 +547,34 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           </g>
         )}
         {blocks.filter((b) => b.it?.kind === "concierge").map(({ cell, it, x0, z0 }) => {
-          // The concierge's flame: one thin strand per person, together a pyramid like a cube's roof.
+          // The concierge's flame: an equaliser. One thin column (a stretched cube) per person; the columns
+          // together make a pyramid like a cube's roof and bounce like equaliser bars.
           // Cold at the bottom, hot at the top (a gradient along the height).
           const top = heightOf(it);
           const cx = x0 + B / 2;
           const cz = z0 + B / 2;
-          const R = FLAME_BASE;
           const a = cam.toCam([cx, top, cz]);
           const b = cam.toCam([cx, top + FLAME_H, cz]);
           if (a[2] < NEAR || b[2] < NEAR) return null;
           const [, by] = cam.toScreen(a);
           const [, ty] = cam.toScreen(b);
-          const h = by - ty;
-          if (h < 4) return null;
+          if (by - ty < 4) return null;
           const gid = `fg${cell}`;
           const n = Math.max(1, Math.min(FLAME_STRANDS_MAX, it.strands || 1));
-          const strands = [];
-          for (let i = 0; i < n; i++) {
-            const r = (k) => (cellHash(i * 13 + k) % 10000) / 10000;
-            const ox = (r(1) * 2 - 1) * R;
-            const oz = (r(2) * 2 - 1) * R;
-            const tip = 0.72 + 0.28 * r(3); // how high this strand reaches (the pyramid narrows to its tip)
-            const bend = (r(4) - 0.5) * 1.2;
-            // base, middle and tip of the strand; the offset shrinks with height so every strand stays inside the pyramid
-            const pts = [[0, 0], [tip / 2, bend], [tip, 0]].map(([t, w]) => cam.toCam([cx + ox * (1 - t) + w, top + FLAME_H * t, cz + oz * (1 - t)]));
-            if (pts.some((c) => c[2] < NEAR)) continue;
-            strands.push(
-              <polyline key={i} className={`strand s${i % 4}`} fill="none" stroke={`url(#${gid})`}
-                points={pts.map((c) => cam.toScreen(c).map((v) => v.toFixed(1)).join(",")).join(" ")} />,
-            );
-          }
+          const g = Math.ceil(Math.sqrt(n));
+          const step = Math.min((2 * FLAME_BASE) / g, FLAME_COL); // distance between columns
+          const half = (g * step) / 2;
+          const slots = [];
+          for (let r = 0; r < g; r++) for (let c = 0; c < g; c++) slots.push({ u: (c + 0.5) * step - half, v: (r + 0.5) * step - half });
+          // the first people stand in the middle, so the flame grows outwards from its centre
+          const cols = slots.sort((m, k) => Math.hypot(m.u, m.v) - Math.hypot(k.u, k.v)).slice(0, n).map((sl, i) => {
+            const rnd = (cellHash(i * 13 + 5) % 1000) / 1000;
+            const edge = Math.max(Math.abs(sl.u), Math.abs(sl.v)) / half; // 0 in the middle, 1 at the rim: the roof slope
+            const hgt = FLAME_H * Math.max(0.15, 1 - edge * 0.85) * (0.7 + 0.3 * rnd);
+            const w = step * 0.8;
+            const mid = cam.toCam([cx + sl.u, top, cz + sl.v]);
+            return { i, sl, hgt, w, depth: mid[2] };
+          }).filter((c) => c.depth >= NEAR).sort((m, k) => k.depth - m.depth);
           return (
             <g key={`fl${cell}`} className="street-flame" data-testid="concierge-flame" data-strands={n}>
               <defs>
@@ -587,7 +586,19 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                   <stop offset="1" stopColor="#ffffff" />
                 </linearGradient>
               </defs>
-              <g className="flame-a" strokeWidth={Math.max(0.6, h * 0.012).toFixed(2)} strokeLinecap="round" strokeLinejoin="round">{strands}</g>
+              {cols.map(({ i, sl, hgt, w }) => (
+                <g key={i} className={`eq eq${i % 5}`}>
+                  {boxAt(cam, cx + sl.u - w / 2, cz + sl.v - w / 2, w, w, top, top + hgt).map((fc) => {
+                    const pts = clip(cam, fc.pts);
+                    return pts && (
+                      <g key={fc.side}>
+                        <polygon points={pts} fill={`url(#${gid})`} />
+                        <polygon points={pts} fill="#000" fillOpacity={{ top: 0, s: 0.12, w: 0.2, e: 0.3, n: 0.38 }[fc.side]} />
+                      </g>
+                    );
+                  })}
+                </g>
+              ))}
             </g>
           );
         })}

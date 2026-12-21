@@ -631,12 +631,12 @@
 
 /* The concierge's flame in the street view: a pyramid, cold at the bottom and hot at the top */
 .street-flame { pointer-events: none; filter: drop-shadow(0 0 10px #ff8c42) drop-shadow(0 0 22px rgba(255, 46, 136, 0.6)); }
-.street-flame .strand { opacity: 0.9; }
-.street-flame .s0 { animation: strand 0.5s ease-in-out infinite alternate; }
-.street-flame .s1 { animation: strand 0.37s ease-in-out -0.1s infinite alternate; }
-.street-flame .s2 { animation: strand 0.43s ease-in-out -0.2s infinite alternate; }
-.street-flame .s3 { animation: strand 0.31s ease-in-out -0.3s infinite alternate; }
-@keyframes strand { from { opacity: 0.55; } to { opacity: 1; } }
-.street-flame .flame-a { animation: flame-a 0.42s ease-in-out infinite alternate; }
-@keyframes flame-a { from { opacity: 0.88; filter: brightness(0.95); } to { opacity: 1; filter: brightness(1.2); } }
-@media (prefers-reduced-motion: reduce) { .street-flame .flame-a, .street-flame .strand { animation: none; } }
+.street-flame polygon { stroke: none; }
+.street-flame .eq { transform-box: fill-box; transform-origin: 50% 100%; }
+.street-flame .eq0 { animation: eq 0.62s ease-in-out infinite alternate; }
+.street-flame .eq1 { animation: eq 0.47s ease-in-out -0.15s infinite alternate; }
+.street-flame .eq2 { animation: eq 0.71s ease-in-out -0.3s infinite alternate; }
+.street-flame .eq3 { animation: eq 0.39s ease-in-out -0.1s infinite alternate; }
+.street-flame .eq4 { animation: eq 0.55s ease-in-out -0.4s infinite alternate; }
+@keyframes eq { from { transform: scaleY(0.55); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .street-flame .eq { animation: none; } }

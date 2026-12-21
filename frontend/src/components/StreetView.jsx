@@ -569,8 +569,11 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           const half = (g * step) / 2;
           const slots = [];
           for (let r = 0; r < g; r++) for (let c = 0; c < g; c++) slots.push({ u: (c + 0.5) * step - half, v: (r + 0.5) * step - half });
+          // Far away the flame is one cheap pyramid; the single columns show only up close or zoomed in:
+          // t is 0 when a column is thinner than 2 px on the screen and 1 when it is 5 px or more.
+          const t = Math.max(0, Math.min(1, ((step * 0.8 * cam.f) / a[2] - 2) / 3));
           // the first people stand in the middle, so the flame grows outwards from its centre
-          const cols = slots.sort((m, k) => Math.hypot(m.u, m.v) - Math.hypot(k.u, k.v)).slice(0, n).map((sl, i) => {
+          const cols = t === 0 ? [] : slots.sort((m, k) => Math.hypot(m.u, m.v) - Math.hypot(k.u, k.v)).slice(0, n).map((sl, i) => {
             const rnd = (cellHash(ids[i][1] + 5) % 1000) / 1000;
             const edge = Math.max(Math.abs(sl.u), Math.abs(sl.v)) / half; // 0 in the middle, 1 at the rim: the roof slope
             const hgt = FLAME_H * Math.max(0.15, 1 - edge * 0.85) * (0.7 + 0.3 * rnd);
@@ -589,8 +592,22 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
                   <stop offset="1" stopColor="#ffffff" />
                 </linearGradient>
               </defs>
+              {t < 1 && (
+                <g opacity={1 - t}>
+                  {[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz], k, arr) => {
+                    const [ex, ez] = arr[(k + 1) % 4];
+                    const pts = clip(cam, [[cx + sx * half, top, cz + sz * half], [cx + ex * half, top, cz + ez * half], [cx, top + FLAME_H * 0.85, cz]]);
+                    return pts && (
+                      <g key={k}>
+                        <polygon points={pts} fill={`url(#${gid})`} />
+                        <polygon points={pts} fill="#000" fillOpacity={[0.12, 0.3, 0.38, 0.2][k]} />
+                      </g>
+                    );
+                  })}
+                </g>
+              )}
               {cols.map(({ id, seed, sl, hgt, w }) => (
-                <g key={id} className={`eq eq${seed % 5}`} data-player={id}>
+                <g key={id} className={`eq eq${seed % 5}`} data-player={id} opacity={t}>
                   {boxAt(cam, cx + sl.u - w / 2, cz + sl.v - w / 2, w, w, top, top + hgt).map((fc) => {
                     const pts = clip(cam, fc.pts);
                     return pts && (

@@ -12,6 +12,7 @@ export const WordPotCard = ({ onClose }) => {
   const [adm, setAdm] = useState(null); // admin: secret word and numbers
   const [newWord, setNewWord] = useState("");
   const [seed, setSeed] = useState("");
+  const [leaving, setLeaving] = useState(false); // asking "leave the game?" before closing
 
   const load = useCallback(async () => {
     try {
@@ -68,7 +69,7 @@ export const WordPotCard = ({ onClose }) => {
   };
 
   return (
-    <Shell title={<Title text="PELIKONE: SANA" />} onClose={onClose}>
+    <Shell title={<Title text="PELIKONE: SANA" />} noClose>
       {!g && <p className="sub dim">…</p>}
       {g?.status === "none" && <p className="sub dim" data-testid="wordpot-none">Peli ei ole vielä käynnissä</p>}
       {g && g.status !== "none" && (
@@ -103,6 +104,15 @@ export const WordPotCard = ({ onClose }) => {
           </form>
           {adm?.open && <button className="px-btn ghost" onClick={close} data-testid="wordpot-close">SULJE PELI</button>}
         </div>
+      )}
+      {leaving ? (
+        <div className="move-up-confirm" data-testid="wordpot-leave-confirm">
+          <p className="sub">Poistutko pelistä?</p>
+          <button className="px-btn" onClick={onClose} data-testid="wordpot-leave-yes">KYLLÄ, POISTU</button>
+          <button className="px-btn ghost" onClick={() => setLeaving(false)} data-testid="wordpot-leave-no">JATKA PELAAMISTA</button>
+        </div>
+      ) : (
+        <button className="px-btn ghost" onClick={() => setLeaving(true)} data-testid="wordpot-leave">POISTU PELISTÄ</button>
       )}
     </Shell>
   );

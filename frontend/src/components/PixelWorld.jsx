@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../lib/api";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { lightColor } from "./Light";
 
@@ -123,6 +124,10 @@ const tile = (ctx, x, y, w0, h0, color) => {
   ctx.fillRect(x + g, y + g + h - e, w, e);
   ctx.fillRect(x + g + w - e, y + g, e, h);
 };
+
+// The concierge's route of the last week glows on the map: hot when fresh, cooling and fading with age.
+const TRAIL_COLORS = [[60, "#fff2c8", 1], [240, "#ffb347", 0.9], [720, "#ff5a1f", 0.8], [1440, "#c2304a", 0.7], [4320, "#7a2f8a", 0.5], [10080, "#34307a", 0.35]];
+const trailStyle = (age) => TRAIL_COLORS.find(([to]) => age < to) || null;
 
 const mark = (ctx, x, y, w) => {
   const m = Math.max(3, Math.round(w * 0.34));
@@ -312,6 +317,25 @@ export const PixelWorld = ({ items, selected, guess, pickedCell, jump, onPick, o
   const lit = useMemo(() => new Set(placed.map((it) => blockOf(it.cell, v))), [placed, v]);
 
   const seenTiles = useMemo(() => new Set(seen.map((c) => blockOf(c, v))), [seen, v]);
+  const [trail, setTrail] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const ask = () => api.conciergeTrailMap().then((d) => live && setTrail(d)).catch(() => {});
+    ask();
+    const t = setInterval(ask, 300000);
+    return () => { live = false; clearInterval(t); };
+  }, []);
+  // youngest age per drawn block (in the zoomed-in view a block holds many squares)
+  const trailBlocks = useMemo(() => {
+    const m = new Map();
+    if (!trail) return m;
+    trail.cells.forEach((c, i) => {
+      const b = blockOf(c, v);
+      const old = m.get(b);
+      if (old === undefined || trail.ages[i] < old) m.set(b, trail.ages[i]);
+    });
+    return m;
+  }, [trail, v]);
   const fullBoard = useMemo(() => (v.full ? boardImage(v, seenTiles) : null), [v, seenTiles]);
 
   useEffect(() => {
@@ -348,6 +372,23 @@ export const PixelWorld = ({ items, selected, guess, pickedCell, jump, onPick, o
         const bx = Math.round(v.ox * v.dpr);
         const by = Math.round(v.oy * v.dpr);
         ctx.drawImage(fullBoard, bx, by);
+        if (trail) {
+          const dotT = v.cd >= 2 ? v.cd - 1 : v.cd;
+          trail.cells.forEach((c, i) => {
+            const st = trailStyle(trail.ages[i]);
+            if (!st) return;
+            const tx = bx + (c % N) * v.cd;
+            const ty = by + Math.floor(c / N) * v.cd;
+            ctx.fillStyle = st[1];
+            if (trail.ages[i] < 1440) {
+              ctx.globalAlpha = 0.22 * st[2];
+              ctx.fillRect(tx - v.cd, ty - v.cd, dotT + 2 * v.cd, dotT + 2 * v.cd);
+            }
+            ctx.globalAlpha = st[2];
+            ctx.fillRect(tx, ty, dotT, dotT);
+          });
+          ctx.globalAlpha = 1;
+        }
         const dot = v.cd >= 2 ? v.cd - 1 : v.cd;
         placed.forEach((it) => {
           const px = bx + (it.cell % N) * v.cd;
@@ -382,6 +423,18 @@ export const PixelWorld = ({ items, selected, guess, pickedCell, jump, onPick, o
         return;
       }
       drawBoard(ctx, box, v, tilesFor(Number(css("--hue")) || 0), lit, seenTiles);
+      if (trailBlocks.size) {
+        const bw = (v.sx * N) / v.cols;
+        const bh = (v.sy * N) / v.rows;
+        trailBlocks.forEach((age, b) => {
+          const st = trailStyle(age);
+          if (!st) return;
+          ctx.globalAlpha = 0.55 * st[2];
+          ctx.fillStyle = st[1];
+          ctx.fillRect(Math.round(v.ox + (b % v.cols) * bw), Math.round(v.oy + Math.floor(b / v.cols) * bh), Math.round(bw), Math.round(bh));
+        });
+        ctx.globalAlpha = 1;
+      }
       spots.forEach(({ it, x, y, s }) => {
         drawItem(ctx, it, x, y, s, tick % 2 === 1, MARK);
         if (it.key === selected) {
@@ -398,7 +451,7 @@ export const PixelWorld = ({ items, selected, guess, pickedCell, jump, onPick, o
     draw(tick);
     const t = setInterval(() => draw(++tick), 450);
     return () => clearInterval(t);
-  }, [box, spots, placed, selected, guess, pickedCell, v, lit, seenTiles, fullBoard]);
+  }, [box, spots, placed, selected, guess, pickedCell, v, lit, seenTiles, fullBoard, trail, trailBlocks]);
 
   const pick = (e) => {
     const r = canvasRef.current.getBoundingClientRect();

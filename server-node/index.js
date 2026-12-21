@@ -346,6 +346,21 @@ api.get("/concierge/trail", async (req, res) => {
   res.set("Cache-Control", "no-store").json({ trail: out, radius: TRAIL_RADIUS });
 });
 
+// The whole week's route on the map: every square it visited with how long ago it was last there (minutes).
+let trailMapCache = { at: 0, body: null };
+api.get("/concierge/trail/map", async (req, res) => {
+  await current(req);
+  await rateLimit(req, "trailmap", 120);
+  if (!trailMapCache.body || Date.now() - trailMapCache.at > 60000) {
+    const c = await cached("concierge", conciergeNow);
+    const t0 = now().getTime();
+    const seen = new Map();
+    for (let k = Math.floor((TRAIL_HOURS * HOUR) / STEP_MS); k >= 0; k--) seen.set(conciergeCellAt(c.seed, t0 - k * STEP_MS), Math.round((k * STEP_MS) / 60000));
+    trailMapCache = { at: Date.now(), body: { cells: [...seen.keys()], ages: [...seen.values()] } };
+  }
+  res.set("Cache-Control", "no-store").json(trailMapCache.body);
+});
+
 const conciergeView = async (me) => {
   const c = await cached("concierge", conciergeNow);
   const g = await C("guesses").findOne({ player_id: me.id }, NO_ID);

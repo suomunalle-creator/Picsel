@@ -68,6 +68,7 @@ export const api = {
   setLight: (light) => http.post("/me/light", { light }).then((r) => r.data),
   setPixelName: (pixel_name) => http.post("/me/pixel-name", { pixel_name }).then((r) => r.data),
   conciergeMessages: () => http.get("/concierge/messages").then((r) => r.data),
+  conciergeTrailMap: () => http.get("/concierge/trail/map").then((r) => r.data),
   conciergeTrail: (cell) => http.get("/concierge/trail", { params: { cell } }).then((r) => r.data),
   askConcierge: (text) => http.post("/concierge/ask", { text }).then((r) => r.data),
   claimAdmin: (code) => http.post("/admin/claim", { code }).then((r) => r.data),

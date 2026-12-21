@@ -21,6 +21,7 @@ const NEAR = 0.15;
 import { toast } from "sonner";
 import { isUni, setUni } from "../lib/uni";
 import { conciergeMood } from "../lib/conciergeMood";
+import { api } from "../lib/api";
 const TAYNNA = typeof window !== "undefined" && /[?&]taynna=1/.test(window.location.search);
 // 100 dim ghost levels when the dream is on (switched on at the concierge); ?tasot=N is a developer override.
 const readLevels = () => {
@@ -200,6 +201,41 @@ const dugOf = (it) => Math.max(0, Number(it?.dug) || 0);
 const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("")}`;
 const JET_WALLS = [[0, 0, B, 0], [B, 0, B, B], [B, B, 0, B], [0, B, 0, 0]];
 const heightOf = (it) => (it?.kind === "concierge" ? BH : BH * floorsOf(it));
+// Burnt rubber: where the concierge drove in the last two days, painted on the road like tyre marks.
+// Between two neighbouring squares it follows the streets (along the street under the building, then across
+// by the street on the east side). Newest marks glow hot, older ones char black and fade out in 48 hours.
+const doorPt = (cell) => [colOf(cell) * P + B / 2, rowOf(cell) * P + B + S / 2];
+const trailSegments = (trail) => {
+  const segs = [];
+  let prev = null;
+  for (const e of trail) {
+    if (!e) { prev = null; continue; }
+    const [cell, age] = e;
+    if (prev) {
+      const [a, b] = [prev[0], cell];
+      const da = doorPt(a);
+      const db = doorPt(b);
+      let pts = [da, db];
+      if (rowOf(a) !== rowOf(b)) {
+        const xs = Math.min(colOf(a), colOf(b)) * P + B + S / 2;
+        pts = [da, [xs, da[1]], [xs, db[1]], db];
+      }
+      for (let i = 0; i + 1 < pts.length; i++) {
+        if (pts[i][0] !== pts[i + 1][0] || pts[i][1] !== pts[i + 1][1]) segs.push({ p: pts[i], q: pts[i + 1], age });
+      }
+    }
+    prev = e;
+  }
+  return segs;
+};
+// Age bins (minutes): fill colour, opacity, whether it still glows.
+const RUBBER = [
+  { to: 60, fill: "#ff7a2a", op: 0.95, hot: true },
+  { to: 240, fill: "#4a160e", op: 0.92 },
+  { to: 720, fill: "#1c0f0f", op: 0.85 },
+  { to: 1440, fill: "#151010", op: 0.6 },
+  { to: 2880, fill: "#151010", op: 0.3 },
+];
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
 const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb" };
 
@@ -209,6 +245,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   const [yaw, setYaw] = useState(PLAY_YAW);
   const [alt, setAlt] = useState(PLAY_ALT);
   const [level, setLevel] = useState(1);
+  const [trail, setTrail] = useState([]);
   const [LEVELS, setLevels] = useState(readLevels);
   const toggleUni = (e) => {
     e.stopPropagation();
@@ -266,6 +303,17 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
 
   const cam = camera(scr, pos, yaw, alt);
   const here = { c: Math.floor(pos.x / P), r: Math.floor(pos.z / P) };
+  // The route near you: asked again when you have walked a few blocks or after two minutes.
+  const trailKey = `${Math.floor(here.c / 4)}:${Math.floor(here.r / 4)}`;
+  useEffect(() => {
+    let live = true;
+    const [kc, kr] = trailKey.split(":").map(Number);
+    const ask = () => api.conciergeTrail((kr * 4 + 2) * N + kc * 4 + 2).then((d) => live && setTrail(d.trail || [])).catch(() => {});
+    ask();
+    const t = setInterval(ask, 120000);
+    return () => { live = false; clearInterval(t); };
+  }, [trailKey]);
+  const rubber = useMemo(() => trailSegments(trail), [trail]);
 
   const zoomTo = (g) => {
     if (g > STREET_TOP) {
@@ -435,6 +483,24 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         </defs>
         <rect width={scr.W} height={scr.H} fill="url(#sky)" />
         {ground && <polygon points={ground} className="street-ground" onClick={tapGround} data-testid="street-ground" />}
+        {RUBBER.map((bin, bi) => {
+          const lo = bi ? RUBBER[bi - 1].to : 0;
+          let d = "";
+          for (const sg of rubber) {
+            if (sg.age < lo || sg.age >= bin.to) continue;
+            const horiz = sg.p[1] === sg.q[1]; // runs along x
+            for (const off of [-0.55, 0.55]) {
+              const w = 0.13;
+              const q = horiz
+                ? [[Math.min(sg.p[0], sg.q[0]) - w, 0.02, sg.p[1] + off - w], [Math.max(sg.p[0], sg.q[0]) + w, 0.02, sg.p[1] + off - w], [Math.max(sg.p[0], sg.q[0]) + w, 0.02, sg.p[1] + off + w], [Math.min(sg.p[0], sg.q[0]) - w, 0.02, sg.p[1] + off + w]]
+                : [[sg.p[0] + off - w, 0.02, Math.min(sg.p[1], sg.q[1]) - w], [sg.p[0] + off + w, 0.02, Math.min(sg.p[1], sg.q[1]) - w], [sg.p[0] + off + w, 0.02, Math.max(sg.p[1], sg.q[1]) + w], [sg.p[0] + off - w, 0.02, Math.max(sg.p[1], sg.q[1]) + w]];
+              if (Math.abs(q[0][0] - pos.x) > (R + 2) * P || Math.abs(q[0][2] - pos.z) > (R + 2) * P) continue;
+              const pts = clip(cam, q);
+              if (pts) d += `M${pts.replace(/ /g, "L")}Z`;
+            }
+          }
+          return d && <path key={bi} d={d} fill={bin.fill} fillOpacity={bin.op} className={bin.hot ? "rubber-hot" : "rubber"} style={{ pointerEvents: "none" }} />;
+        })}
         {blocks.map(({ cell, it, x0, z0 }) => {
           if (!it) {
             // Nobody lives here: the cube is only a dim outline.

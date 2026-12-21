@@ -315,6 +315,37 @@ const conciergeNow = async () => {
 
 const isChampion = (c, pid) => c.champion_id === pid && c.champion_until > iso(now());
 
+// The concierge's route of the last week near a square: the street view paints it on the road as
+// burnt-rubber marks. [square, minutes ago] pairs from the oldest; null where it left the area.
+const TRAIL_HOURS = 7 * 24; // the marks stay a week; the oldest vanishes as new ones come
+const TRAIL_RADIUS = 8;
+api.get("/concierge/trail", async (req, res) => {
+  await current(req);
+  await rateLimit(req, "trail", 300);
+  const centre = int(req.query, "cell", { min: 0, maxExcl: GRID * GRID, where: "query" });
+  const c = await cached("concierge", conciergeNow);
+  const t0 = now().getTime();
+  const cc = centre % GRID;
+  const cr = Math.floor(centre / GRID);
+  const out = [];
+  let last = -1;
+  let inside = false;
+  for (let k = Math.floor((TRAIL_HOURS * HOUR) / STEP_MS); k >= 0 && out.length < 12000; k--) {
+    const cell = conciergeCellAt(c.seed, t0 - k * STEP_MS);
+    const near = Math.abs((cell % GRID) - cc) <= TRAIL_RADIUS && Math.abs(Math.floor(cell / GRID) - cr) <= TRAIL_RADIUS;
+    if (!near) {
+      if (inside) out.push(null);
+      inside = false;
+      last = -1;
+      continue;
+    }
+    inside = true;
+    if (cell !== last) out.push([cell, Math.round((k * STEP_MS) / 60000)]);
+    last = cell;
+  }
+  res.set("Cache-Control", "no-store").json({ trail: out, radius: TRAIL_RADIUS });
+});
+
 const conciergeView = async (me) => {
   const c = await cached("concierge", conciergeNow);
   const g = await C("guesses").findOne({ player_id: me.id }, NO_ID);

@@ -140,7 +140,7 @@ const ReturnPanel = ({ onJoined, onCancel, phoneRequired }) => {
           Kuva kadonnut? Palaa puhelinnumerolla.
         </button>
       ) : null}
-      <button type="button" className="px-btn ghost" onClick={onCancel} data-testid="return-cancel">UUSI PELAAJA</button>
+      <button type="button" className="px-btn ghost" onClick={onCancel} data-testid="return-cancel">TAKAISIN</button>
     </div>
   );
 };
@@ -245,10 +245,10 @@ export const JoinScreen = ({ onJoined, register = false, onCancel }) => {
         {returning ? <ReturnPanel onJoined={onJoined} onCancel={() => setReturning(false)} phoneRequired={phoneRequired} /> : (
           <div className="join-form rise d2">
             <button type="button" className="px-btn big" disabled={busy} onClick={play} data-testid="play-button">
-              {busy ? "..." : "GUEST QUEST"}
+              {busy ? "..." : "KOKEILE"}
             </button>
-            <button type="button" className="join-return-link" onClick={() => setReturning(true)} data-testid="join-return-link">
-              Palaa omaan pikseliin
+            <button type="button" className="px-btn big" disabled={busy} onClick={() => setReturning(true)} data-testid="join-return-link">
+              KIRJAUDU
             </button>
           </div>
         )}

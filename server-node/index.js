@@ -1405,7 +1405,7 @@ api.post("/admin/claim", async (req, res) => {
   if (!(await adminCodeOk(req.body?.code))) fail(403, "Väärä koodi");
   // Only one admin at a time: the secret code moves the role to whoever uses it now (new phone, cleared cookies).
   await C("players").updateMany({ admin: true, id: { $ne: me.id } }, { $unset: { admin: "" } });
-  await C("players").updateOne({ id: me.id }, { $set: { admin: true }, $unset: { pending: "" } }); // admin needs no activation
+  await C("players").updateOne({ id: me.id }, { $set: { admin: true }, $unset: { pending: "", guest_until: "" } }); // admin needs no activation or sign-up
   res.json({ admin: true });
 });
 

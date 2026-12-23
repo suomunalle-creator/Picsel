@@ -83,7 +83,13 @@ const Screen = ({ game }) => {
   const [registering, setRegistering] = useState(false);
   if (game.phase === "out") return <JoinScreen onJoined={game.refresh} />;
   if (!game.state) {
-    return <main className="screen center"><p className="loading" data-testid="loading">...</p><SiteLinks /></main>;
+    return (
+      <main className="screen join-screen">
+        <div className="join-title"><h1 className="logo">PICSEL</h1></div>
+        <p className="loading" data-testid="loading" style={{ textAlign: "center" }}>...</p>
+        <SiteLinks />
+      </main>
+    );
   }
   if (game.state.pending) return <WaitingScreen me={game.state.me} onLeave={game.leave} onClaimed={game.refresh} />;
   const open = !!game.state.me.register_open;

@@ -34,21 +34,27 @@
     </head>
     <body>
         <noscript>
-            <h1>Picsel – tutustumispeli pikselilaudalla</h1>
+            <h2>Picsel – tutustumispeli pikselilaudalla</h2>
             <p>Picsel on suomenkielinen tekstipohjainen tutustumispeli. Jokainen pelaaja on yksi pikseli 240 × 240 ruudun laudalla.
             Kun kaksi pelaajaa hyväksyy toisensa, he voivat avata kahdenkeskisen kopin. Pelaaja nimeää pikselinsä, ja nimestä tulee
             siihen kasvavan pinon teema. Laudalla voi myös kuiskata lähellä oleville ja kertoa liikennevalolla, onko avoin tutustumaan.</p>
             <p>Peli vaatii JavaScriptin.</p>
         </noscript>
-        <!-- Replaced by the app on load; the app shows the same links on its join screen. -->
+        <!-- Replaced by the app on load. The title is here so that it shows before the script and /api/state
+             have arrived; App.js keeps the same markup while loading. -->
         <div id="root">
-            <nav class="site-links" aria-label="Tietoa Picselistä">
-                <a href="/about">Tietoa</a>
-                <a href="/contact">Yhteystiedot</a>
-                <a href="/terms">Käyttöehdot</a>
-                <a href="/privacy">Tietosuoja</a>
-                <a href="mailto:suomunalle@suomunalle.uno">suomunalle@suomunalle.uno</a>
-            </nav>
+            <div class="app">
+                <main class="screen join-screen">
+                    <div class="join-title"><h1 class="logo">PICSEL</h1></div>
+                    <nav class="site-links" aria-label="Tietoa Picselistä">
+                        <a href="/about">Tietoa</a>
+                        <a href="/contact">Yhteystiedot</a>
+                        <a href="/terms">Käyttöehdot</a>
+                        <a href="/privacy">Tietosuoja</a>
+                        <a href="mailto:suomunalle@suomunalle.uno">suomunalle@suomunalle.uno</a>
+                    </nav>
+                </main>
+            </div>
         </div>
     </body>
 </html>

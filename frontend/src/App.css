@@ -635,3 +635,19 @@
 .street-flame .flame-a { animation: flame-a 0.42s ease-in-out infinite alternate; }
 @keyframes flame-a { from { opacity: 0.88; filter: brightness(0.95); } to { opacity: 1; filter: brightness(1.2); } }
 @media (prefers-reduced-motion: reduce) { .street-flame .flame-a { animation: none; } }
+
+/* Language choice: four in a row */
+[data-testid="lang-picker"].join-gender { grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 420px; }
+
+/* Top bar drop-downs */
+.menu { position: relative; }
+.topbar.slim .menu > .icon-btn { width: auto; padding: 0 8px; grid-auto-flow: column; gap: 4px; font-family: "VT323", monospace; font-size: 16px; white-space: nowrap; }
+.menu-list { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; display: flex; flex-direction: column; min-width: 190px; background: var(--ink); border: 2px solid var(--b); }
+.menu-list button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; background: none; border: 0; color: var(--paper); font-family: "VT323", monospace; font-size: 18px; text-align: left; cursor: pointer; }
+.menu-list button:disabled { opacity: 0.4; }
+.menu-list svg { width: 16px; height: 16px; color: var(--b); }
+.menu-back { position: fixed; inset: 0; z-index: 39; background: none; border: 0; }
+
+/* Smaller edge strips: clock and ticker */
+.infobar .ticker, .infobar .game-clock { font-size: 13px; }
+.infobar .ticker-track { padding: 2px 0; }

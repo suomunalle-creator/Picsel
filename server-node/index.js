@@ -95,6 +95,7 @@ const MOODS = [
 const FLOOR_PICSELS = GRID * GRID;
 const RED_DAYS = 28;
 const RED_LIMIT = RED_DAYS * DAY;
+const GUEST_PLAY = 24 * HOUR; // play without signing up; after this signing up opens
 const PICSEL_RULES = { wall_opened: 1, wall_open: 1, contact: 3, booth: 5, group_join: 5, blind_match: 10, guess_win: 25 };
 const COOKIE = "picsel_session";
 
@@ -217,7 +218,7 @@ const current = async (req, { pending = false } = {}) => {
   const p = await C("players").findOne({ token: tok }, NO_ID);
   if (!p) fail(401, "Istunto vanhentunut");
   if (ACTIVATION && p.pending && !pending) fail(403, "Pikselisi odottaa aktivointia. Pyydä pelaajaa skannaamaan QR-koodisi.");
-  return p;
+  return expireGuest(p);
 };
 
 // --- Game calendar (same rules as frontend/src/lib/gameTime.js) --------------------------------
@@ -620,7 +621,20 @@ const purgePlayer = async (p) => {
   await C("players").deleteOne({ id: pid });
 };
 
+// A guest who has not signed up in time goes on red: the pixel stays, and the red light rules apply.
+const guestOver = (p) => !!p.guest_until && p.guest_until <= iso(now());
+const expireGuest = async (p) => {
+  if (!guestOver(p) || lightOf(p) === "red") return p;
+  const t = now();
+  const bank = redBalance(p, t);
+  const set = { light: "red", light_since: iso(t), red_bank: bank, red_deadline: iso(addMs(t, RED_LIMIT - bank * 1000)) };
+  await C("players").updateOne({ id: p.id }, { $set: set });
+  await C("blind_queue").deleteOne({ player_id: p.id });
+  return { ...p, ...set };
+};
 const purgeRed = async () => {
+  const over = await C("players").find({ guest_until: { $lte: iso(now()) }, light: { $ne: "red" } }, NO_ID).limit(1000).toArray();
+  for (const p of over) await expireGuest(p);
   const gone = await C("players").find({ $or: [
     { light: "red", red_deadline: { $ne: null, $lte: iso(now()) } },
     ...(ACTIVATION ? [{ pending: true, created_at: { $lt: ago(PENDING_DAYS * 86400) } }] : []),
@@ -837,6 +851,58 @@ api.post("/join", async (req, res) => {
   res.json({ token: p.token, me: pub(p) });
 });
 
+// Just play: a pixel with full player rights (not admin), no questions asked.
+api.post("/guest", async (req, res) => {
+  await rateLimit(req, "join", JOINS_PER_HOUR);
+  await purgeRed();
+  const t = now();
+  const name = `Pelaaja${1000 + randBelow(9000)}`;
+  const p = { id: newId(), name, token: newToken(), login_key: newToken(), pixel_name: "", booth_id: null, help_left: HELP_REQUESTS,
+    light: "green", light_since: iso(t), red_bank: 0, red_deadline: null, last_seen: iso(t), created_at: iso(t),
+    gender: "", name_key: nameKey(name), gift_id: null, photo_key: null, guest_until: iso(addMs(t, GUEST_PLAY)) };
+  await C("players").insertOne({ ...p });
+  setSession(res, p.token);
+  res.json({ token: p.token, me: pub(p) });
+});
+
+// Signing up opens when the free play is over; the same pixel is kept and the light turns green.
+api.post("/guest/register", async (req, res) => {
+  const me = await current(req);
+  if (!guestOver(me)) fail(409, "Kirjautuminen ei ole vielä auki");
+  const body = req.body || {};
+  const name = str(body, "name", { min: 1, max: 16 }).trim();
+  if (!name) fail(400, "Nimi puuttuu");
+  const pixelName = str(body, "pixel_name", { min: 1, max: 24 });
+  const gender = oneOf(body, "gender", GENDERS, "");
+  const gift = str(body, "gift_img", { min: 30, max: ROOM_IMG_MAX });
+  if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(gift)) fail(422, "Kuvan pitää olla PNG");
+  const photoKey = str(body, "photo_key", { min: 32, max: 32 });
+  if (!KEY_RE.test(photoKey)) fail(422, "Kuvaa ei voitu lukea");
+  const phone = phoneRequired() ? normalizePhone(str(body, "phone", { min: 5, max: 32 })) : null;
+  await rateLimit(req, "join", JOINS_PER_HOUR);
+  let phoneKey = null;
+  if (phone) {
+    if (!(await checkCode(phone, body.code))) fail(403, "Koodi on väärä tai vanhentunut");
+    phoneKey = await phoneHash(C, phone);
+    try {
+      await C("phone_registry").insertOne({ _id: phoneKey, player_id: me.id, created_at: iso(now()) });
+    } catch (e) {
+      if (!isDup(e)) throw e;
+      fail(409, "Tällä numerolla on jo liitytty Picseliin.");
+    }
+  }
+  const t = iso(now());
+  const giftId = newId();
+  await C("players").updateOne({ id: me.id }, {
+    $set: { name, name_key: nameKey(name), pixel_name: squash(pixelName), gender, ...(gender === "nainen" ? { figure: "mekko" } : {}),
+      gift_id: giftId, photo_key: photoKey, ...(phoneKey ? { phone_key: phoneKey } : {}),
+      light: "green", light_since: t, red_bank: 0, red_deadline: null },
+    $unset: { guest_until: "" },
+  });
+  await C("concierge_stash").insertOne({ id: giftId, img: gift, from_id: me.id, created_at: t });
+  res.json({ ok: true });
+});
+
 // The concierge's store: every newcomer's entry gift. Shown on the join screen, no session needed.
 api.get("/stash", async (req, res) => {
   const [count, recent] = await Promise.all([
@@ -1020,6 +1086,7 @@ api.get("/state", async (req, res) => {
   const out = {
     me: { ...pub(me), storeys: 1 + ((await uppersView())[me.stack_on || me.id] || 0), stack_floor: me.stack_floor || null,
       stack_owner: me.stack_on ? await C("players").findOne({ id: me.stack_on }, { projection: { _id: 0, id: 1, name: 1 } }) : null,
+      register_open: guestOver(me),
       face: faceUrl(me), picsels: me.picsels || 0, stack_price: me.stack_price || 0, pic: (me.pic || 0) / 100, floor_at: FLOOR_PICSELS, floors_locked: true,
       activations_left: ACTIVATION ? await activationsLeft(me) : 0,
       red_until: lightOf(me) === "red" ? (me.red_deadline ?? null) : null,
@@ -1209,6 +1276,7 @@ api.post("/me/light", async (req, res) => {
   const light = oneOf(req.body, "light", LIGHTS);
   const me = await current(req);
   if (light === lightOf(me)) return res.json({ light });
+  if (guestOver(me)) fail(403, "Rekisteröidy, niin valosi aukeaa");
   const t = now();
   const bank = redBalance(me, t);
   const deadline = light === "red" ? iso(new Date(t.getTime() + RED_LIMIT - bank * 1000)) : null;
@@ -1337,7 +1405,7 @@ api.post("/admin/claim", async (req, res) => {
   if (!(await adminCodeOk(req.body?.code))) fail(403, "Väärä koodi");
   // Only one admin at a time: the secret code moves the role to whoever uses it now (new phone, cleared cookies).
   await C("players").updateMany({ admin: true, id: { $ne: me.id } }, { $unset: { admin: "" } });
-  await C("players").updateOne({ id: me.id }, { $set: { admin: true }, $unset: { pending: "" } }); // admin needs no activation
+  await C("players").updateOne({ id: me.id }, { $set: { admin: true }, $unset: { pending: "", guest_until: "" } }); // admin needs no activation or sign-up
   res.json({ admin: true });
 });
 

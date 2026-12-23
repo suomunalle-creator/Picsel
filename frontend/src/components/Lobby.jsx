@@ -15,6 +15,7 @@ import { Ticker } from "./Market";
 import { GameClock } from "./GameClock";
 import { LIGHTS, ORDER } from "./Light";
 import { api, errText } from "../lib/api";
+import { Menu, MenuItem } from "./Menu";
 
 const useItems = (state) => useMemo(() => [
   // Living upstairs you have no street-level pixel of your own: your home is the owner's square.
@@ -30,6 +31,7 @@ const useItems = (state) => useMemo(() => [
 
 export const Lobby = ({ state, refresh, onLeave }) => {
   const [openKey, setOpenKey] = useState(null);
+  const [menu, setMenu] = useState(null); // the open drop-down of the top bar
   const [cell, setCell] = useState(null);
   const items = useItems(state);
   const open = items.find((i) => i.key === openKey);
@@ -173,38 +175,26 @@ export const Lobby = ({ state, refresh, onLeave }) => {
           <input className="px-input" value={goto} maxLength={8} onChange={(e) => setGoto(e.target.value)}
             placeholder="A1" aria-label="Hyppää ruutuun" autoCapitalize="characters" data-testid="jump-input" />
         </form>
-        {/* Players find El Hot in the world; the list of pixel apps is the admin's tool (permits). */}
-        {state.concierge.admin && (
-          <button className="icon-btn" onClick={() => setApps(true)} aria-label="Pikseliäpit" data-testid="apps-button">
-            <Building2 size={20} />
-          </button>
-        )}
-        <button className="icon-btn" onClick={callConcierge} aria-label="Concierge" data-testid="concierge-button">
-          <ConciergeBell size={20} />
-        </button>
-        <button className="icon-btn" onClick={goStreet} aria-label="Laudalta kadulle" data-testid="street-button">
-          <Footprints size={20} />
-        </button>
-        <button className="icon-btn" onClick={() => setTunnel(true)} aria-label="Kaiva tunnelia" data-testid="tunnel-button">
-          <Pickaxe size={20} />
-        </button>
-        <button className="icon-btn" onClick={() => setKirstu((v) => !v)} aria-label="Kirstu" data-testid="kirstu-button">
-          <Coins size={20} />
-        </button>
-        <button className="icon-btn" onClick={openWhispers} aria-label="Kuiskaukset" data-testid="whispers-button">
-          <MessagesSquare size={20} />
-        </button>
+        {/* Buttons of one subject share a drop-down; the light stays in sight. */}
+        <Menu id="explore" label="Seikkailu" open={menu} setOpen={setMenu}>
+          <MenuItem icon={<Footprints />} text="Kadulle" onClick={goStreet} testid="street-button" />
+          <MenuItem icon={<Pickaxe />} text="Kaiva tunnelia" onClick={() => setTunnel(true)} testid="tunnel-button" />
+        </Menu>
+        <Menu id="people" label="Ihmiset" open={menu} setOpen={setMenu} mark={state.blind_waiting}>
+          <MenuItem icon={<ConciergeBell />} text="Concierge" onClick={callConcierge} testid="concierge-button" />
+          <MenuItem icon={<MessagesSquare />} text="Kuiskaukset" onClick={openWhispers} testid="whispers-button" />
+          <MenuItem icon={"\u2665"} text={state.blind_waiting ? "Peru sokkotreffit" : "Sokkotreffit"} onClick={blind}
+            disabled={state.me.light === "red" && !state.blind_waiting} testid="blind-button" />
+        </Menu>
+        <Menu id="own" label="Oma" open={menu} setOpen={setMenu}>
+          <MenuItem icon={<Coins />} text="Kirstu" onClick={() => setKirstu((v) => !v)} testid="kirstu-button" />
+          {/* Players find El Hot in the world; the list of pixel apps is the admin's tool (permits). */}
+          {state.concierge.admin && <MenuItem icon={<Building2 />} text="Pikseliäpit" onClick={() => setApps(true)} testid="apps-button" />}
+          <MenuItem icon={<LogOut />} text="Poistu" onClick={onLeave} testid="lobby-leave-button" />
+        </Menu>
         <button className="icon-btn light-btn" onClick={cycleLight} style={{ "--l": (LIGHTS[state.me.light] || LIGHTS.green).color }}
           aria-label={`Liikennevalo: ${(LIGHTS[state.me.light] || LIGHTS.green).text}`} data-testid="light-button">
           <span className="light-dot" />
-        </button>
-        <button className={`icon-btn${state.blind_waiting ? " waiting" : ""}`} onClick={blind}
-          disabled={state.me.light === "red" && !state.blind_waiting}
-          aria-label={state.blind_waiting ? "Peru sokkotreffit" : "Sokkotreffit"} data-testid="blind-button">
-          {state.blind_waiting ? "\u2665\u2026" : "\u2665?"}
-        </button>
-        <button className="icon-btn" onClick={onLeave} aria-label="Poistu" data-testid="lobby-leave-button">
-          <LogOut size={20} />
         </button>
       </header>
       <div className="infobar">

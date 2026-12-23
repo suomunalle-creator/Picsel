@@ -4,6 +4,7 @@ import { api, errText } from "../lib/api";
 import { PhotoCutout } from "./PhotoCutout";
 import { photoKey } from "../lib/photoKey";
 import { SiteLinks } from "./SiteLinks";
+import { LANGS, getLang, setLang } from "../lib/i18n";
 import { KEY_PREFIX, QrScanner, readQr } from "./Qr";
 
 const GENDERS = [
@@ -144,7 +145,9 @@ const ReturnPanel = ({ onJoined, onCancel, phoneRequired }) => {
   );
 };
 
-export const JoinScreen = ({ onJoined }) => {
+// The start is just PLAY. The full form (register) opens when the free day is over.
+export const JoinScreen = ({ onJoined, register = false, onCancel }) => {
+  const [lang, pickLang] = useState(getLang);
   const [returning, setReturning] = useState(false);
   const [name, setName] = useState("");
   const [theme, setTheme] = useState("");
@@ -192,18 +195,15 @@ export const JoinScreen = ({ onJoined }) => {
     }
   };
 
-  // The name "jeszman" or the admin link (/?admin=CODE) is enough to join: no theme, gender or gift photo (not when a phone number is required).
-  const adminLink = !!new URLSearchParams(window.location.search).get("admin");
-  const quick = !phoneRequired && (adminLink || name.trim().toLowerCase() === "jeszman");
-  const ready = name.trim() && (quick || (theme.trim() && gender && gift && key)) && (!phoneRequired || code.length >= 4);
+  const ready = name.trim() && theme.trim() && gender && gift && key && (!phoneRequired || code.length >= 4);
   const submit = async (e) => {
     e.preventDefault();
     if (!ready) return;
     setBusy(true);
     try {
-      // The light is chosen inside your own pixel; everyone starts open (green).
-      await api.join(name.trim(), "green", theme.trim() || "jeszman", {
-        ...(gender ? { gender } : {}), ...(gift && key ? { gift_img: gift, photo_key: key } : {}), ...(phoneRequired ? { phone: phone.trim(), code } : {}),
+      await api.register({
+        name: name.trim(), pixel_name: theme.trim(), gender, gift_img: gift, photo_key: key,
+        ...(phoneRequired ? { phone: phone.trim(), code } : {}),
       });
       onJoined();
     } catch (err) {
@@ -212,6 +212,51 @@ export const JoinScreen = ({ onJoined }) => {
       setBusy(false);
     }
   };
+
+  const play = async () => {
+    setBusy(true);
+    try {
+      await api.guest();
+      await onJoined();
+    } catch (err) {
+      toast.error(errText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const langs = (
+    <div className="join-gender" role="radiogroup" aria-label="Language" data-testid="lang-picker">
+      {LANGS.map(([k, label]) => (
+        <button key={k} type="button" role="radio" aria-checked={lang === k} className={`px-btn ${lang === k ? "" : "ghost"}`}
+          onClick={() => { setLang(k); pickLang(k); }} data-testid={`lang-${k}`}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (!register) {
+    return (
+      <main className="screen join-screen" data-testid="join-screen">
+        <div className="join-title rise">
+          <h1 className="logo" data-testid="app-title">PICSEL</h1>
+        </div>
+        {returning ? <ReturnPanel onJoined={onJoined} onCancel={() => setReturning(false)} phoneRequired={phoneRequired} /> : (
+          <div className="join-form rise d2">
+            <button type="button" className="px-btn big" disabled={busy} onClick={play} data-testid="play-button">
+              {busy ? "..." : "GUEST QUEST"}
+            </button>
+            <button type="button" className="join-return-link" onClick={() => setReturning(true)} data-testid="join-return-link">
+              Palaa omaan pikseliin
+            </button>
+          </div>
+        )}
+        {langs}
+        <SiteLinks />
+      </main>
+    );
+  }
 
   return (
     <main className="screen join-screen" data-testid="join-screen">
@@ -230,7 +275,6 @@ export const JoinScreen = ({ onJoined }) => {
           <p className="sub dim">Conciergen varastossa {stash.count} esinettä tulijoilta. Mitä sinä tuot?</p>
         </div>
       ) : null}
-      {returning ? <ReturnPanel onJoined={onJoined} onCancel={() => setReturning(false)} phoneRequired={phoneRequired} /> : (
       <form onSubmit={submit} className="px-panel join-form rise d2" data-testid="join-form">
         <input
           id="nick"
@@ -291,16 +335,13 @@ export const JoinScreen = ({ onJoined }) => {
             <PhoneCode phone={phone} setPhone={setPhone} code={code} setCode={setCode} purpose="join" disabled={busy} testid="join-phone" />
           </div>
         ) : null}
-        <p className="sub dim join-hint" data-testid="join-activation-hint">Picseliin pääsee toisen pelaajan kautta: liittymisen jälkeen saat koodin, jonka joku jo pelaava skannaa kasvokkain.</p>
         <button type="submit" disabled={busy || !ready} className="px-btn big" data-testid="join-submit-button">
           {busy ? "..." : "▶"}
         </button>
-        <button type="button" className="join-return-link" onClick={() => setReturning(true)} data-testid="join-return-link">
-          Oletko jo pelannut? Palaa QR-avaimella tai tuliaiskuvalla.
-        </button>
+        <button type="button" className="px-btn ghost" onClick={onCancel} data-testid="register-cancel">TAKAISIN</button>
       </form>
-      )}
       {cutFile ? <PhotoCutout file={cutFile} onDone={cutDone} onCancel={() => setCutFile(null)} /> : null}
+      {langs}
       <SiteLinks />
     </main>
   );

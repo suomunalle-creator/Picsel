@@ -80,15 +80,25 @@ const useGameState = () => {
 };
 
 const Screen = ({ game }) => {
+  const [registering, setRegistering] = useState(false);
   if (game.phase === "out") return <JoinScreen onJoined={game.refresh} />;
   if (!game.state) {
     return <main className="screen center"><p className="loading" data-testid="loading">...</p><SiteLinks /></main>;
   }
   if (game.state.pending) return <WaitingScreen me={game.state.me} onLeave={game.leave} onClaimed={game.refresh} />;
-  if (game.state.booth) {
-    return <Booth key={game.state.booth.id} booth={game.state.booth} me={game.state.me} refresh={game.refresh} />;
+  const open = !!game.state.me.register_open;
+  if (open && registering) {
+    return <JoinScreen register onJoined={async () => { await game.refresh(); setRegistering(false); }} onCancel={() => setRegistering(false)} />;
   }
-  return <Lobby state={game.state} refresh={game.refresh} onLeave={game.leave} />;
+  const signUp = open ? (
+    <button type="button" className="px-btn big" onClick={() => setRegistering(true)} data-testid="register-open">
+      REKISTERÖIDY
+    </button>
+  ) : null;
+  if (game.state.booth) {
+    return <>{signUp}<Booth key={game.state.booth.id} booth={game.state.booth} me={game.state.me} refresh={game.refresh} /></>;
+  }
+  return <>{signUp}<Lobby state={game.state} refresh={game.refresh} onLeave={game.leave} /></>;
 };
 
 function App() {

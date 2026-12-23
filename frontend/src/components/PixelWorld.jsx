@@ -200,7 +200,7 @@ const drawLabels = (ctx, box, v) => {
   ctx.fillRect(0, 0, box.w, LABEL_H);
   ctx.fillRect(0, 0, LABEL_W, box.h);
   ctx.fillStyle = PAPER;
-  ctx.font = '12px "VT323", monospace';
+  ctx.font = '10px "VT323", monospace';
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
   const x0 = Math.ceil(Math.max(0, (LABEL_W - v.ox) / bw) / step) * step;

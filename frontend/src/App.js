@@ -5,7 +5,6 @@ import { api, adoptLegacy, errText } from "./lib/api";
 import { startRealtime, stopRealtime, useNudge, useRealtimeConnected } from "./lib/realtime";
 import { usePalette } from "./hooks/usePalette";
 import { useMiningRunner } from "./lib/mining";
-import { t } from "./lib/i18n";
 import { JoinScreen } from "./components/JoinScreen";
 import { Lobby } from "./components/Lobby";
 import { Booth } from "./components/Booth";
@@ -93,7 +92,7 @@ const Screen = ({ game }) => {
   }
   const signUp = open ? (
     <button type="button" className="px-btn big" onClick={() => setRegistering(true)} data-testid="register-open">
-      {t("REKISTERÖIDY")}
+      REKISTERÖIDY
     </button>
   ) : null;
   if (game.state.booth) {

@@ -1,3 +1,4 @@
+import { startTranslating } from "./lib/i18n";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -32,3 +33,4 @@ window.addEventListener("beforeinstallprompt", (e) => {
 if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
 }
+startTranslating();

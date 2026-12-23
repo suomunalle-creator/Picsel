@@ -15,7 +15,6 @@ import { Ticker } from "./Market";
 import { GameClock } from "./GameClock";
 import { LIGHTS, ORDER } from "./Light";
 import { api, errText } from "../lib/api";
-import { t } from "../lib/i18n";
 import { Menu, MenuItem } from "./Menu";
 
 const useItems = (state) => useMemo(() => [
@@ -177,21 +176,21 @@ export const Lobby = ({ state, refresh, onLeave }) => {
             placeholder="A1" aria-label="Hyppää ruutuun" autoCapitalize="characters" data-testid="jump-input" />
         </form>
         {/* Buttons of one subject share a drop-down; the light stays in sight. */}
-        <Menu id="explore" label={t("Seikkailu")} open={menu} setOpen={setMenu}>
-          <MenuItem icon={<Footprints />} text={t("Kadulle")} onClick={goStreet} testid="street-button" />
-          <MenuItem icon={<Pickaxe />} text={t("Kaiva tunnelia")} onClick={() => setTunnel(true)} testid="tunnel-button" />
+        <Menu id="explore" label="Seikkailu" open={menu} setOpen={setMenu}>
+          <MenuItem icon={<Footprints />} text="Kadulle" onClick={goStreet} testid="street-button" />
+          <MenuItem icon={<Pickaxe />} text="Kaiva tunnelia" onClick={() => setTunnel(true)} testid="tunnel-button" />
         </Menu>
-        <Menu id="people" label={t("Ihmiset")} open={menu} setOpen={setMenu} mark={state.blind_waiting}>
+        <Menu id="people" label="Ihmiset" open={menu} setOpen={setMenu} mark={state.blind_waiting}>
           <MenuItem icon={<ConciergeBell />} text="Concierge" onClick={callConcierge} testid="concierge-button" />
-          <MenuItem icon={<MessagesSquare />} text={t("Kuiskaukset")} onClick={openWhispers} testid="whispers-button" />
-          <MenuItem icon={"\u2665"} text={t(state.blind_waiting ? "Peru sokkotreffit" : "Sokkotreffit")} onClick={blind}
+          <MenuItem icon={<MessagesSquare />} text="Kuiskaukset" onClick={openWhispers} testid="whispers-button" />
+          <MenuItem icon={"\u2665"} text={state.blind_waiting ? "Peru sokkotreffit" : "Sokkotreffit"} onClick={blind}
             disabled={state.me.light === "red" && !state.blind_waiting} testid="blind-button" />
         </Menu>
-        <Menu id="own" label={t("Oma")} open={menu} setOpen={setMenu}>
-          <MenuItem icon={<Coins />} text={t("Kirstu")} onClick={() => setKirstu((v) => !v)} testid="kirstu-button" />
+        <Menu id="own" label="Oma" open={menu} setOpen={setMenu}>
+          <MenuItem icon={<Coins />} text="Kirstu" onClick={() => setKirstu((v) => !v)} testid="kirstu-button" />
           {/* Players find El Hot in the world; the list of pixel apps is the admin's tool (permits). */}
-          {state.concierge.admin && <MenuItem icon={<Building2 />} text={t("Pikseliäpit")} onClick={() => setApps(true)} testid="apps-button" />}
-          <MenuItem icon={<LogOut />} text={t("Poistu")} onClick={onLeave} testid="lobby-leave-button" />
+          {state.concierge.admin && <MenuItem icon={<Building2 />} text="Pikseliäpit" onClick={() => setApps(true)} testid="apps-button" />}
+          <MenuItem icon={<LogOut />} text="Poistu" onClick={onLeave} testid="lobby-leave-button" />
         </Menu>
         <button className="icon-btn light-btn" onClick={cycleLight} style={{ "--l": (LIGHTS[state.me.light] || LIGHTS.green).color }}
           aria-label={`Liikennevalo: ${(LIGHTS[state.me.light] || LIGHTS.green).text}`} data-testid="light-button">

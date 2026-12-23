@@ -1,0 +1,2162 @@
+{
+"NAINEN": [
+"WOMAN",
+"ЖЕНЩИНА",
+"女"
+],
+"MIES": [
+"MAN",
+"МУЖЧИНА",
+"男"
+],
+"MUU": [
+"OTHER",
+"ДРУГОЕ",
+"其他"
+],
+"Koodi lähetetty tekstiviestinä": [
+"Code sent by text message",
+"Код отправлен по SMS",
+"验证码已通过短信发送"
+],
+"Puhelinnumero": [
+"Phone number",
+"Номер телефона",
+"电话号码"
+],
+"PUHELINNUMERO": [
+"PHONE NUMBER",
+"НОМЕР ТЕЛЕФОНА",
+"电话号码"
+],
+"LÄHETÄ UUSI KOODI": [
+"SEND A NEW CODE",
+"ОТПРАВИТЬ НОВЫЙ КОД",
+"重新发送验证码"
+],
+"📱 LÄHETÄ KOODI": [
+"📱 SEND CODE",
+"📱 ОТПРАВИТЬ КОД",
+"📱 发送验证码"
+],
+"Tekstiviestikoodi": [
+"Text message code",
+"Код из SMS",
+"短信验证码"
+],
+"KOODI": [
+"CODE",
+"КОД",
+"验证码"
+],
+"Tämä ei ole Picselin QR-avain": [
+"This is not a Picsel QR key",
+"Это не QR-ключ Picsel",
+"这不是 Picsel 的二维码密钥"
+],
+"Kuvaa ei voitu lukea": [
+"The picture could not be read",
+"Не удалось прочитать изображение",
+"无法读取图片"
+],
+"Kuvaa ei voitu käyttää": [
+"The picture could not be used",
+"Не удалось использовать изображение",
+"无法使用图片"
+],
+"NÄYTÄ QR-AVAIMESI": [
+"SHOW YOUR QR KEY",
+"ПОКАЖИТЕ СВОЙ QR-КЛЮЧ",
+"出示你的二维码密钥"
+],
+"Näytä avain kameralle tai valitse tallentamasi avainkuva.": [
+"Show the key to the camera or pick your saved key picture.",
+"Покажите ключ камере или выберите сохранённую картинку ключа.",
+"将密钥对准相机，或选择已保存的密钥图片。"
+],
+"PALAA PUHELINNUMEROLLA": [
+"RETURN WITH PHONE NUMBER",
+"ВЕРНУТЬСЯ ПО НОМЕРУ",
+"用电话号码返回"
+],
+"Saat koodin tekstiviestinä numeroon, jolla liityit.": [
+"A code is texted to the number you joined with.",
+"Код придёт по SMS на номер, с которым вы регистрировались.",
+"验证码将发送到你注册时使用的号码。"
+],
+"PALAA KUVALLA": [
+"RETURN WITH A PICTURE",
+"ВЕРНУТЬСЯ ПО ФОТО",
+"用图片返回"
+],
+"PALAA PIKSELIISI": [
+"RETURN TO YOUR PIXEL",
+"ВЕРНИТЕСЬ К СВОЕМУ ПИКСЕЛЮ",
+"回到你的像素"
+],
+"🔑 NÄYTÄ QR-AVAIN": [
+"🔑 SHOW QR KEY",
+"🔑 ПОКАЗАТЬ QR-КЛЮЧ",
+"🔑 出示二维码密钥"
+],
+"Tai nimesi ja tuliaiskuvasi:": [
+"Or your name and gift picture:",
+"Или ваше имя и фото подарка:",
+"或输入名字并出示礼物照片："
+],
+"Nimi": [
+"Name",
+"Имя",
+"名字"
+],
+"NIMESI": [
+"YOUR NAME",
+"ВАШЕ ИМЯ",
+"你的名字"
+],
+"NIMI": [
+"NAME",
+"ИМЯ",
+"名字"
+],
+"Näytä sama kuva, jonka annoit conciergelle tuliaiseksi. Se on avaimesi.": [
+"Show the same picture you gave the concierge as a gift. It is your key.",
+"Покажите то же фото, что подарили консьержу. Это ваш ключ.",
+"出示你送给管家的同一张照片，它就是你的钥匙。"
+],
+"🔑 NÄYTÄ KUVA": [
+"🔑 SHOW PICTURE",
+"🔑 ПОКАЗАТЬ ФОТО",
+"🔑 出示照片"
+],
+"Kuva kadonnut? Palaa puhelinnumerolla.": [
+"Lost the picture? Return with your phone number.",
+"Потеряли фото? Вернитесь по номеру телефона.",
+"照片丢了？用电话号码返回。"
+],
+"UUSI PELAAJA": [
+"NEW PLAYER",
+"НОВЫЙ ИГРОК",
+"新玩家"
+],
+"Palaa omaan pikseliin": [
+"Return to my pixel",
+"Вернуться к своему пикселю",
+"回到我的像素"
+],
+"Poimi esine oikeasta elämästä. Valitse sille paikka huoneessasi.": [
+"Pick an object from real life. Choose a place for it in your room.",
+"Возьмите предмет из реальной жизни. Выберите ему место в своей комнате.",
+"从现实生活中挑一件物品，在你的房间里给它找个位置。"
+],
+"Sukupuoli": [
+"Gender",
+"Пол",
+"性别"
+],
+"Pikselin teema": [
+"Pixel theme",
+"Тема пикселя",
+"像素主题"
+],
+"PIKSELIN TEEMA": [
+"PIXEL THEME",
+"ТЕМА ПИКСЕЛЯ",
+"像素主题"
+],
+"Teema kertoo, mistä pikselillesi kasvava pino kertoo.": [
+"The theme tells what the pile growing on your pixel is about.",
+"Тема говорит, о чём стопка, растущая на вашем пикселе.",
+"主题说明你像素上不断增高的堆叠是关于什么的。"
+],
+"Ota uusi kuva": [
+"Take a new picture",
+"Сделать новое фото",
+"重新拍照"
+],
+"Lahjasi conciergelle": [
+"Your gift to the concierge",
+"Ваш подарок консьержу",
+"你给管家的礼物"
+],
+"TULIAINEN CONCIERGELLE": [
+"A GIFT FOR THE CONCIERGE",
+"ПОДАРОК КОНСЬЕРЖУ",
+"给管家的礼物"
+],
+"Kuvaa yksi esine ympäriltäsi. Se jää conciergen varastoon, ja joku löytää sen vielä.": [
+"Photograph one object around you. It goes into the concierge's store, and someone will find it one day.",
+"Сфотографируйте предмет рядом с вами. Он попадёт в кладовую консьержа, и кто-то его найдёт.",
+"拍下身边的一件物品。它会进入管家的仓库，总有一天会有人发现它。"
+],
+"🔑 Pidä kuva tallessa puhelimessasi: näyttämällä sen pääset takaisin pikseliisi.": [
+"🔑 Keep the picture on your phone: show it to get back to your pixel.",
+"🔑 Сохраните фото в телефоне: покажите его, чтобы вернуться к своему пикселю.",
+"🔑 把照片保存在手机里：出示它即可回到你的像素。"
+],
+"💾 TALLENNA KUVA": [
+"💾 SAVE PICTURE",
+"💾 СОХРАНИТЬ ФОТО",
+"💾 保存照片"
+],
+"OTA UUSI": [
+"RETAKE",
+"ПЕРЕСНЯТЬ",
+"重拍"
+],
+"📷 KUVAA ESINE": [
+"📷 PHOTOGRAPH AN OBJECT",
+"📷 СНЯТЬ ПРЕДМЕТ",
+"📷 拍摄物品"
+],
+"Jokaisella on vain yksi pikseli. Numeroosi tulee koodi, joka sitoo kuvan ja numeron pikseliisi. Muut eivät näe numeroa, ja samalla numerolla voi liittyä vain kerran.": [
+"Everyone has only one pixel. A code sent to your number ties the picture and number to your pixel. Others cannot see the number, and each number can join only once.",
+"У каждого только один пиксель. Код, отправленный на ваш номер, привяжет фото и номер к пикселю. Другие номер не видят, зарегистрироваться с ним можно только раз.",
+"每人只有一个像素。发到你号码的验证码会把照片和号码绑定到你的像素。别人看不到号码，每个号码只能注册一次。"
+],
+"TAKAISIN": [
+"BACK",
+"НАЗАД",
+"返回"
+],
+"Seikkailu": [
+"Explore",
+"Квест",
+"探索"
+],
+"Ihmiset": [
+"People",
+"Люди",
+"社交"
+],
+"Oma": [
+"Mine",
+"Моё",
+"我的"
+],
+"Kadulle": [
+"To the street",
+"На улицу",
+"上街"
+],
+"Kaiva tunnelia": [
+"Dig a tunnel",
+"Копать туннель",
+"挖隧道"
+],
+"Kuiskaukset": [
+"Whispers",
+"Шёпот",
+"悄悄话"
+],
+"Sokkotreffit": [
+"Blind date",
+"Свидание вслепую",
+"盲约"
+],
+"Peru sokkotreffit": [
+"Cancel blind date",
+"Отменить свидание",
+"取消盲约"
+],
+"Kirstu": [
+"Treasure chest",
+"Сундук",
+"宝箱"
+],
+"Pikseliäpit": [
+"Pixel apps",
+"Приложения",
+"像素应用"
+],
+"Poistu": [
+"Leave",
+"Выйти",
+"退出"
+],
+"REKISTERÖIDY": [
+"SIGN UP",
+"РЕГИСТРАЦИЯ",
+"注册"
+],
+"Conciergen varastossa {} esinettä tulijoilta. Mitä sinä tuot?": [
+"The concierge's store holds {} objects from newcomers. What will you bring?",
+"В кладовой консьержа предметов от новичков: {}. Что принесёте вы?",
+"管家的仓库里有 {} 件新人带来的物品。你会带来什么？"
+],
+"Seuraavan kerroksen pohjapiirros": [
+"Floor plan of the next floor",
+"План следующего этажа",
+"下一层的平面图"
+],
+"Teidän pinonne: {} ruutua": [
+"Your pile: {} squares",
+"Ваша стопка: клеток — {}",
+"你们的堆叠：{} 格"
+],
+"Ruudut syttyvät, kun vähintään kaksi on paikalla": [
+"Squares light up when at least two are present",
+"Клетки загораются, когда здесь хотя бы двое",
+"至少两人在场时格子才会亮起"
+],
+"Liittyminen": [
+"Joining",
+"Вступление",
+"加入中"
+],
+"Kirjoita viesti...": [
+"Write a message...",
+"Напишите сообщение...",
+"输入消息…"
+],
+"Lähetä": [
+"Send",
+"Отправить",
+"发送"
+],
+"Tykkään": [
+"Like",
+"Нравится",
+"赞"
+],
+"Lopeta puhelu": [
+"End call",
+"Завершить звонок",
+"结束通话"
+],
+". päivä ·": [
+". day ·",
+". день ·",
+"日 ·"
+],
+"Edellinen kuu": [
+"Previous month",
+"Предыдущий месяц",
+"上个月"
+],
+"Seuraava kuu": [
+"Next month",
+"Следующий месяц",
+"下个月"
+],
+"{}. päivä{}": [
+"Day {}{}",
+"День {}{}",
+"第{}天{}"
+],
+", merkintöjä": [
+", has entries",
+", есть записи",
+"，有记录"
+],
+"Ei merkintöjä": [
+"No entries",
+"Нет записей",
+"没有记录"
+],
+"Poista merkintä": [
+"Delete entry",
+"Удалить запись",
+"删除记录"
+],
+"Tapahtuma, näkyy kaikille...": [
+"Event, visible to everyone...",
+"Событие, видно всем...",
+"活动，所有人可见…"
+],
+"Tapahtuma": [
+"Event",
+"Событие",
+"活动"
+],
+"Oikea aika": [
+"Real time",
+"Настоящее время",
+"真实时间"
+],
+"Paikka": [
+"Place",
+"Место",
+"地点"
+],
+"+ ILMOITA": [
+"+ ANNOUNCE",
+"+ ОБЪЯВИТЬ",
+"+ 发布"
+],
+"Kuut": [
+"Months",
+"Месяцы",
+"月份"
+],
+"13 kuuta × 28 päivää = 364 päivää. Pelin kello on 12 tuntia edellä: keskipäivä on oikeasti keskiyö.": [
+"13 months × 28 days = 364 days. The game clock is 12 hours ahead: noon is really midnight.",
+"13 месяцев × 28 дней = 364 дня. Игровые часы на 12 часов впереди: полдень на самом деле полночь.",
+"13个月×28天=364天。游戏时钟快12小时：游戏里的正午其实是午夜。"
+],
+"+ KONTAKTI": [
+"+ CONTACT",
+"+ КОНТАКТ",
+"+ 联系人"
+],
+"KOPPIIN": [
+"TO A BOOTH",
+"В КАБИНКУ",
+"进小屋"
+],
+"Sulje": [
+"Close",
+"Закрыть",
+"关闭"
+],
+"Pyyntö lähti: {} hyväksyy tai hylkää": [
+"Request sent: {} will accept or decline",
+"Запрос отправлен: {} примет или отклонит",
+"请求已发送：等待{}接受或拒绝"
+],
+"Pyyntö lähetetty talon omistajalle.": [
+"Request sent to the building owner.",
+"Запрос отправлен владельцу дома.",
+"请求已发给楼主。"
+],
+"🏢 MUUTA YLÄKERTAAN": [
+"🏢 MOVE UPSTAIRS",
+"🏢 ПЕРЕЕХАТЬ НАВЕРХ",
+"🏢 搬到楼上"
+],
+"Luovut katutason pikselistäsi ja muutat tämän talon uuteen kerrokseen. Talon alin omistaja hyväksyy tai hylkää.": [
+"You give up your street-level pixel and move to a new floor of this building. The bottom owner accepts or declines.",
+"Вы отдаёте свой пиксель на уровне улицы и переезжаете на новый этаж этого дома. Нижний владелец принимает или отклоняет.",
+"你将放弃街面像素，搬到这栋楼的新楼层。底层主人决定是否接受。"
+],
+"LÄHETÄ PYYNTÖ": [
+"SEND REQUEST",
+"ОТПРАВИТЬ ЗАПРОС",
+"发送请求"
+],
+"PERU": [
+"CANCEL",
+"ОТМЕНА",
+"取消"
+],
+"Tutustuminen tapahtuu vierekkäin: mene samaan huoneeseen, kävele viereen ja napauta mustaa päätä.": [
+"You get acquainted side by side: go to the same room, walk next to them and tap the black head.",
+"Знакомятся рядом: зайдите в одну комнату, подойдите вплотную и нажмите на чёрную голову.",
+"相识需要并肩：进入同一房间，走到对方身边，点击黑色的头。"
+],
+"VIERAILE HUONEESSA": [
+"VISIT THE ROOM",
+"ЗАЙТИ В КОМНАТУ",
+"参观房间"
+],
+"Jaa linkki ruutuusi": [
+"Share a link to your square",
+"Поделиться ссылкой на клетку",
+"分享你的格子链接"
+],
+"Tämä ei ole Picselin aktivointikoodi": [
+"This is not a Picsel activation code",
+"Это не код активации Picsel",
+"这不是 Picsel 激活码"
+],
+"{} pääsi sisään. Sinulla on {} aktivointia jäljellä.": [
+"{} got in. You have {} activations left.",
+"{} теперь в игре. Осталось активаций: {}.",
+"{} 已进入。你还剩 {} 次激活。"
+],
+"Skannaa uuden pelaajan puhelimessa näkyvä koodi.": [
+"Scan the code shown on the new player's phone.",
+"Отсканируйте код на телефоне нового игрока.",
+"扫描新玩家手机上显示的代码。"
+],
+"Päästätkö {}{} Picseliin? Hyväksy vain ihminen, joka on edessäsi ja jolla ei ole jo pikseliä.": [
+"Let {}{} into Picsel? Accept only a person who is in front of you and has no pixel yet.",
+"Впустить {}{} в Picsel? Принимайте только человека перед вами, у которого ещё нет пикселя.",
+"让 {}{} 进入 Picsel 吗？只接受在你面前且还没有像素的人。"
+],
+"✓ PÄÄSTÄ SISÄÄN": [
+"✓ LET IN",
+"✓ ВПУСТИТЬ",
+"✓ 放行"
+],
+"📷 PÄÄSTÄ UUSI PELAAJA SISÄÄN ({})": [
+"📷 LET A NEW PLAYER IN ({})",
+"📷 ВПУСТИТЬ НОВОГО ИГРОКА ({})",
+"📷 让新玩家进入（{}）"
+],
+"Punaisella {} pv jäljellä: {} pikselisi ja kaikki sen tiedot poistetaan lopullisesti, eikä samalla numerolla voi liittyä uudelleen. Laskuri nollautuu vasta, kun olet ollut vihreällä yhtä kauan putkeen.": [
+"On red, {} days left: {} your pixel and all its data are deleted for good, and the same number cannot join again. The counter resets only after you have been on green just as long without a break.",
+"На красном, осталось дней: {}. {} ваш пиксель и все его данные удаляются навсегда, с тем же номером снова вступить нельзя. Счётчик сбросится лишь после столь же долгого непрерывного зелёного.",
+"红灯中，剩余 {} 天：{}你的像素及全部数据将被永久删除，同一号码不能再加入。只有连续绿灯同样长时间，计时才会清零。"
+],
+"Punaista aikaa {} pv. Vihreää vielä {} pv putkeen, niin se nollautuu.": [
+"Red time {} days. Stay green {} more days in a row and it resets.",
+"Красное время: {} дн. Ещё {} дн. зелёного подряд, и оно сбросится.",
+"红灯累计 {} 天。再连续绿灯 {} 天即清零。"
+],
+"Punaista aikaa {} pv. Se nollautuu vasta yhtä pitkällä vihreällä jaksolla.": [
+"Red time {} days. It resets only after an equally long green period.",
+"Красное время: {} дн. Сбросится после столь же долгого зелёного.",
+"红灯累计 {} 天。需同样长的绿灯时间才清零。"
+],
+"Hakku on lainassasi.": [
+"You have borrowed the pickaxe.",
+"Кирка у вас.",
+"你已借到镐。"
+],
+"LUIN SÄÄNNÖT, LAINAA HAKKU": [
+"I HAVE READ THE RULES, LEND ME THE PICKAXE",
+"Я ПРОЧИТАЛ ПРАВИЛА, ДАЙТЕ КИРКУ",
+"我已阅读规则，借我镐"
+],
+"PÖRSSI": [
+"MARKET",
+"БИРЖА",
+"行情"
+],
+"Kysy": [
+"Ask",
+"Спросить",
+"提问"
+],
+"Pyydä conciergea": [
+"Ask the concierge",
+"Спросить консьержа",
+"询问管家"
+],
+"Admin: rajattomat pyynnöt käytössä.": [
+"Admin: unlimited requests enabled.",
+"Админ: запросы без ограничений.",
+"管理员：请求不限次数。"
+],
+"Admin päällä": [
+"Admin on",
+"Режим админа включён",
+"管理员已开启"
+],
+"Aktivoi admin": [
+"Activate admin",
+"Включить админа",
+"启用管理员"
+],
+"Arvaus lyöty: sekunti {}": [
+"Guess placed: second {}",
+"Ставка сделана: секунда {}",
+"已下注：第 {} 秒"
+],
+"Missä ruudussa concierge on sekunnilla {}? Se viipyy ruudussa vain muutaman sekunnin, ja arvauksen pitää osua tarkalleen.": [
+"Which square is the concierge in at second {}? It stays only a few seconds, and the guess must be exact.",
+"В какой клетке будет консьерж на секунде {}? Он задерживается лишь на несколько секунд, угадать нужно точно.",
+"第 {} 秒管家在哪一格？他只停留几秒，必须猜得完全准确。"
+],
+"Arvaa conciergen paikka {} tunnin päästä": [
+"Guess the concierge's place {} hours ahead",
+"Угадайте место консьержа через {} ч",
+"猜 {} 小时后管家的位置"
+],
+"Vastaa tähän": [
+"Reply to this",
+"Ответить",
+"回复"
+],
+"Ilmoitustaulu": [
+"Notice board",
+"Доска объявлений",
+"公告板"
+],
+"Osoita conciergelle": [
+"Address the concierge",
+"Обратиться к консьержу",
+"对管家说"
+],
+"Kirjoita ilmoitustaululle": [
+"Write on the notice board",
+"Написать на доске объявлений",
+"在公告板上写字"
+],
+"KOPPI TÄYNNÄ": [
+"BOOTH FULL",
+"КАБИНКА ПОЛНА",
+"小屋已满"
+],
+"Lainaa hakku conciergelta ja lue samalla säännöt.": [
+"Borrow a pickaxe from the concierge and read the rules.",
+"Возьмите кирку у консьержа и прочитайте правила.",
+"向管家借镐，并阅读规则。"
+],
+"Tänään": [
+"Today",
+"Сегодня",
+"今天"
+],
+"Kamera ei aukea. Salli kameran käyttö selaimen asetuksista ja yritä uudelleen.": [
+"The camera does not open. Allow camera use in your browser settings and try again.",
+"Камера не открывается. Разрешите доступ к камере в настройках браузера и попробуйте снова.",
+"相机无法打开。请在浏览器设置中允许使用相机后重试。"
+],
+"Kasvot luotu. Tutut näkevät ne, muille olet kasvoton.": [
+"Face created. Acquaintances see it, to others you are faceless.",
+"Лицо создано. Знакомые его видят, для остальных вы без лица.",
+"面孔已创建。熟人能看到，其他人看不到。"
+],
+"Luo kasvot": [
+"Create a face",
+"Создать лицо",
+"创建面孔"
+],
+"Kasvosi": [
+"Your face",
+"Ваше лицо",
+"你的面孔"
+],
+"Kasvot otetaan vain kameralla, ei galleriasta. Muut näkevät ne vasta, kun olette tutustuneet.": [
+"The face is taken only with the camera, not from the gallery. Others see it only after you have met.",
+"Лицо снимается только камерой, не из галереи. Другие увидят его только после знакомства.",
+"面孔只能用相机拍摄，不能从相册选。相识后别人才能看到。"
+],
+"UUDESTAAN": [
+"RETAKE",
+"ЗАНОВО",
+"重拍"
+],
+"KÄYTÄ": [
+"USE",
+"ИСПОЛЬЗОВАТЬ",
+"使用"
+],
+"Vuosi {}, {}. kuu, {}. päivä": [
+"Year {}, month {}, day {}",
+"Год {}, месяц {}, день {}",
+"第{}年 {}月 {}日"
+],
+"Safarilla": [
+"In Safari",
+"В Safari",
+"在 Safari 中"
+],
+"Paina": [
+"Tap",
+"Нажмите",
+"点按"
+],
+"Jaa": [
+"Share",
+"Поделиться",
+"分享"
+],
+"-painiketta (neliö ja nuoli ylös).": [
+"button (square with an up arrow).",
+"(квадрат со стрелкой вверх).",
+"按钮（带向上箭头的方框）。"
+],
+"Valitse": [
+"Choose",
+"Выберите",
+"选择"
+],
+"Lisää Koti-valikkoon": [
+"Add to Home Screen",
+"На экран «Домой»",
+"添加到主屏幕"
+],
+"ja paina": [
+"and tap",
+"и нажмите",
+"然后点按"
+],
+"Lisää": [
+"Add",
+"Добавить",
+"添加"
+],
+"Asenna sovellus": [
+"Install app",
+"Установить приложение",
+"安装应用"
+],
+"Lisää aloitusnäyttöön": [
+"Add to home screen",
+"Добавить на главный экран",
+"添加到主屏幕"
+],
+"iPhonen sovellus ei näe Safarin kirjautumista. Kun avaat sen ensimmäisen kerran, valitse ”Oletko jo pelannut?” ja palaa tuliaiskuvallasi tai puhelinnumerollasi.": [
+"The iPhone app does not see the Safari login. When you first open it, choose “Return to my pixel” and come back with your gift picture or phone number.",
+"Приложение на iPhone не видит вход из Safari. При первом запуске выберите «Вернуться к своему пикселю» и войдите по фото подарка или номеру.",
+"iPhone 应用读不到 Safari 的登录。首次打开时请选择“回到我的像素”，用礼物照片或电话号码返回。"
+],
+"Tänään louhittu": [
+"Mined today",
+"Добыто сегодня",
+"今日挖矿"
+],
+"■ LOUHINTA PÄÄLLÄ": [
+"■ MINING ON",
+"■ ДОБЫЧА ИДЁТ",
+"■ 挖矿中"
+],
+"Tahti nyt": [
+"Current rate",
+"Темп сейчас",
+"当前速度"
+],
+"Louhinta kertyy vain, kun peli on auki ruudulla. Palvelin laskee ajan, joten useampi puhelin ei tuo lisää.": [
+"Mining adds up only while the game is open on screen. The server counts the time, so more phones do not bring more.",
+"Добыча идёт только пока игра открыта на экране. Время считает сервер, поэтому несколько телефонов не дают больше.",
+"只有游戏在屏幕上打开时才计入。时间由服务器计算，多开手机不会增加收益。"
+],
+"Kirstussa": [
+"In the treasure chest",
+"В сундуке",
+"宝箱中"
+],
+"Jokaisesta maksusta": [
+"Of every payment",
+"С каждого платежа",
+"每笔支付中"
+],
+"% jää Kirstuun, eikä sieltä makseta mitään pois. Louhittu yhteensä": [
+"% stays in the chest, and nothing is paid out of it. Mined in total",
+"% остаётся в сундуке, из него ничего не выплачивается. Всего добыто",
+"% 留在宝箱里，不会支出。累计挖出"
+],
+"Louhintatahti puolittuu, kun yhteensä on louhittu {} pic.": [
+"The mining rate halves once {} pic have been mined in total.",
+"Темп добычи уменьшится вдвое, когда всего добудут {} pic.",
+"累计挖出 {} pic 后挖矿速度减半。"
+],
+"Pic on pelipistettä. Sillä ei ole rahallista arvoa, eikä sitä voi vaihtaa rahaksi.": [
+"A pic is a game point. It has no money value and cannot be exchanged for money.",
+"Pic — это игровое очко. Денежной ценности не имеет и на деньги не обменивается.",
+"Pic 是游戏积分，没有货币价值，也不能兑换成钱。"
+],
+"VIHREÄ": [
+"GREEN",
+"ЗЕЛЁНЫЙ",
+"绿灯"
+],
+"Avoin kaikelle": [
+"Open to everything",
+"Открыт всему",
+"欢迎一切"
+],
+"KELTAINEN": [
+"YELLOW",
+"ЖЁЛТЫЙ",
+"黄灯"
+],
+"Kiinnostunut": [
+"Interested",
+"Интересуюсь",
+"有兴趣"
+],
+"PUNAINEN": [
+"RED",
+"КРАСНЫЙ",
+"红灯"
+],
+"Älä mitään": [
+"Nothing at all",
+"Ничего",
+"请勿打扰"
+],
+"Picsel on sosiaalinen paikka, ei paikka sulkeutua. Punainen käynnistää aina kellon kohti pikselisi tyhjentämistä: 28 päivän päästä pikseli ja kaikki sen tiedot poistetaan, eikä samalla puhelinnumerolla voi enää koskaan liittyä.": [
+"Picsel is a social place, not a place to shut yourself away. Red always starts a clock towards emptying your pixel: after 28 days the pixel and all its data are deleted, and the same phone number can never join again.",
+"Picsel — место общения, а не уединения. Красный всегда запускает отсчёт до очистки пикселя: через 28 дней пиксель и все данные удаляются, и с тем же номером вступить больше нельзя.",
+"Picsel 是社交场所，不是封闭自己的地方。红灯总会开始清空像素的倒计时：28天后像素及全部数据被删除，同一号码永远不能再加入。"
+],
+"Liikennevalo": [
+"Traffic light",
+"Светофор",
+"交通灯"
+],
+"Sinä": [
+"You",
+"Вы",
+"你"
+],
+"Ryhmä {}": [
+"Group {}",
+"Группа {}",
+"群组 {}"
+],
+"Hyppää ruutuun": [
+"Jump to square",
+"Перейти к клетке",
+"跳到格子"
+],
+"Pörssi": [
+"Market",
+"Биржа",
+"行情"
+],
+"PINOT": [
+"PILES",
+"СТОПКИ",
+"堆叠"
+],
+"Ei yhteyttä. Aula ja kopit tarvitsevat verkon.": [
+"No connection. The hall and booths need the network.",
+"Нет соединения. Зал и кабинки требуют сети.",
+"没有网络。大厅和小屋需要联网。"
+],
+"Piirrä koko esineen ympäri, alusta loppuun": [
+"Draw around the whole object, start to finish",
+"Обведите предмет целиком, от начала до конца",
+"沿整个物品画一圈"
+],
+"Rajaus ei onnistunut, piirrä uudelleen": [
+"The cut-out failed, draw again",
+"Вырезать не удалось, обведите снова",
+"抠图失败，请重画"
+],
+"Rajaa esine": [
+"Cut out the object",
+"Вырезать предмет",
+"抠出物品"
+],
+"RAJAA ESINE": [
+"CUT OUT THE OBJECT",
+"ВЫРЕЗАТЬ ПРЕДМЕТ",
+"抠出物品"
+],
+"Näin esine irtoaa kuvasta. Piirrä uudelleen, jos jotain puuttuu.": [
+"This is how the object comes out. Draw again if something is missing.",
+"Вот как вырезан предмет. Обведите снова, если чего-то не хватает.",
+"物品会这样抠出。如有缺失请重画。"
+],
+"PIIRRÄ SORMELLA ESINEEN YMPÄRI": [
+"DRAW AROUND THE OBJECT WITH YOUR FINGER",
+"ОБВЕДИТЕ ПРЕДМЕТ ПАЛЬЦЕМ",
+"用手指圈出物品"
+],
+"Esine pikseleinä": [
+"The object in pixels",
+"Предмет в пикселях",
+"像素化物品"
+],
+"Rajattu esine mustavalkoisena": [
+"The cut-out object in black and white",
+"Вырезанный предмет в чёрно-белом",
+"黑白抠图"
+],
+"Esine muuttuu mustavalkoiseksi pikselikuvaksi.": [
+"The object turns into a black-and-white pixel picture.",
+"Предмет превратится в чёрно-белую пиксельную картинку.",
+"物品将变成黑白像素图。"
+],
+"UUDELLEEN": [
+"AGAIN",
+"ЗАНОВО",
+"重做"
+],
+"VALMIS": [
+"DONE",
+"ГОТОВО",
+"完成"
+],
+"Lupa pyydetty": [
+"Permission requested",
+"Разрешение запрошено",
+"已申请权限"
+],
+"Ei vielä äppejä": [
+"No apps yet",
+"Приложений пока нет",
+"还没有应用"
+],
+"· PYYDÄ LUPA": [
+"· ASK PERMISSION",
+"· ПОПРОСИТЬ ДОСТУП",
+"· 申请权限"
+],
+"{} pyytää lupaa": [
+"{} asks for permission",
+"{} просит разрешения",
+"{} 申请权限"
+],
+"ANNA": [
+"GRANT",
+"ДАТЬ",
+"允许"
+],
+"TIKKU": [
+"STICK",
+"ПАЛОЧКА",
+"火柴人"
+],
+"MEKKO": [
+"DRESS",
+"ПЛАТЬЕ",
+"裙装"
+],
+"Kävele pelikoneen luo": [
+"Walk to the game machine",
+"Подойдите к автомату",
+"走到游戏机旁"
+],
+"Ihmisen kokoista ei voi ripustaa seinälle": [
+"Something person-sized cannot hang on a wall",
+"Предмет ростом с человека не повесить на стену",
+"人一样大的东西不能挂墙上"
+],
+"Siihen ei mahdu": [
+"It does not fit there",
+"Туда не помещается",
+"放不下"
+],
+"Ruutu on varattu": [
+"The square is taken",
+"Клетка занята",
+"格子已被占用"
+],
+"Hänen vieressään ei ole tilaa": [
+"There is no room next to them",
+"Рядом нет места",
+"对方身边没有空位"
+],
+"Pikselisi sisältä": [
+"From inside your pixel",
+"Изнутри вашего пикселя",
+"从你的像素内部"
+],
+"KOPPI": [
+"BOOTH",
+"КАБИНКА",
+"小屋"
+],
+"SANA": [
+"WORD",
+"СЛОВО",
+"词语"
+],
+"PELIKONE": [
+"GAME MACHINE",
+"АВТОМАТ",
+"游戏机"
+],
+"sinä": [
+"you",
+"вы",
+"你"
+],
+"Lähennä": [
+"Zoom in",
+"Приблизить",
+"放大"
+],
+"Ulos kadulle": [
+"Out to the street",
+"На улицу",
+"出门上街"
+],
+"Loitonna": [
+"Zoom out",
+"Отдалить",
+"缩小"
+],
+"Palauta näkymä": [
+"Reset view",
+"Сбросить вид",
+"重置视图"
+],
+"ULOS": [
+"OUT",
+"ВЫЙТИ",
+"出去"
+],
+"PIKSELI": [
+"PIXEL",
+"ПИКСЕЛЬ",
+"像素"
+],
+"päivän poiminta odottaa": [
+"today's pick is waiting",
+"сегодняшняя находка ждёт",
+"今日拾取等着你"
+],
+"HAHMO:": [
+"CHARACTER:",
+"ПЕРСОНАЖ:",
+"角色："
+],
+"VIERAILULLA": [
+"VISITING",
+"В ГОСТЯХ",
+"做客中"
+],
+"kysyy lupaa puhua kanssasi": [
+"asks to talk with you",
+"просит разрешения поговорить",
+"想和你聊天"
+],
+"on vieressäsi": [
+"is next to you",
+"рядом с вами",
+"就在你身边"
+],
+"· mene viereen kysyäksesi lupaa puhua": [
+"· walk next to them to ask to talk",
+"· подойдите рядом, чтобы попросить поговорить",
+"· 走到身边即可请求交谈"
+],
+"HYVÄKSY": [
+"ACCEPT",
+"ПРИНЯТЬ",
+"接受"
+],
+"HYLKÄÄ": [
+"DECLINE",
+"ОТКЛОНИТЬ",
+"拒绝"
+],
+"MENE VIEREEN": [
+"WALK OVER",
+"ПОДОЙТИ",
+"走过去"
+],
+"Valittu tavara": [
+"Selected item",
+"Выбранный предмет",
+"已选物品"
+],
+"KATSO": [
+"LOOK",
+"СМОТРЕТЬ",
+"查看"
+],
+"SIIRRÄ": [
+"MOVE",
+"ПЕРЕМЕСТИТЬ",
+"移动"
+],
+"POISTA": [
+"REMOVE",
+"УДАЛИТЬ",
+"删除"
+],
+"Kuiskaa kopissa: vain kopissa olevat näkevät": [
+"Whisper in the booth: only those inside see it",
+"Шепните в кабинке: видят только находящиеся внутри",
+"在小屋里悄悄说：只有屋内的人看得见"
+],
+"Sano jotain: koko huone näkee": [
+"Say something: the whole room sees it",
+"Скажите что-нибудь: видит вся комната",
+"说点什么：整个房间都看得见"
+],
+"Sano": [
+"Say",
+"Сказать",
+"说"
+],
+"SANO": [
+"SAY",
+"СКАЗАТЬ",
+"发言"
+],
+"Uusi tavara": [
+"New item",
+"Новый предмет",
+"新物品"
+],
+"Valitse paikka: lattia": [
+"Choose a place: floor",
+"Выберите место: пол",
+"选择位置：地板"
+],
+", seinä tai toisen esineen päällä": [
+", wall or on top of another item",
+", стена или поверх другого предмета",
+"、墙上或其他物品上面"
+],
+"Valitse uusi paikka": [
+"Choose a new place",
+"Выберите новое место",
+"选择新位置"
+],
+"POIMI PÄIVÄN ESINE": [
+"PICK TODAY'S OBJECT",
+"ВЗЯТЬ ПРЕДМЕТ ДНЯ",
+"拾取今日物品"
+],
+"SEURAAVA POIMINTA HUOMENNA": [
+"NEXT PICK TOMORROW",
+"СЛЕДУЮЩАЯ НАХОДКА ЗАВТРА",
+"明天再拾取"
+],
+"Tavara isona": [
+"Item enlarged",
+"Предмет крупно",
+"放大查看"
+],
+"SULJE": [
+"CLOSE",
+"ЗАКРЫТЬ",
+"关闭"
+],
+"VALITSE PAIKKA": [
+"CHOOSE A PLACE",
+"ВЫБЕРИТЕ МЕСТО",
+"选择位置"
+],
+"Kuvasta ei löytynyt QR-koodia": [
+"No QR code found in the picture",
+"На изображении нет QR-кода",
+"图片中没有找到二维码"
+],
+"Kamera ei ole käytettävissä. Valitse kuva QR-koodista.": [
+"The camera is not available. Pick a picture of the QR code.",
+"Камера недоступна. Выберите картинку с QR-кодом.",
+"相机不可用。请选择二维码图片。"
+],
+"PERUUTA": [
+"CANCEL",
+"ОТМЕНИТЬ",
+"取消"
+],
+"🔑 Tämä QR-koodi on avaimesi. Tallenna se puhelimeesi: näyttämällä sen pääset takaisin pikseliisi millä laitteella tahansa. Älä näytä sitä muille.": [
+"🔑 This QR code is your key. Save it on your phone: showing it gets you back to your pixel on any device. Do not show it to others.",
+"🔑 Этот QR-код — ваш ключ. Сохраните его в телефоне: по нему вы вернётесь к пикселю на любом устройстве. Не показывайте другим.",
+"🔑 这个二维码是你的钥匙。请保存到手机：在任何设备上出示即可回到你的像素。不要给别人看。"
+],
+"✓ YLÄKERTAAN": [
+"✓ UPSTAIRS",
+"✓ НАВЕРХ",
+"✓ 上楼"
+],
+"haluaa muuttaa taloosi yläkertaan": [
+"wants to move in above you",
+"хочет переехать к вам наверх",
+"想搬到你楼上"
+],
+"LÄHETÄ PIC": [
+"SEND PIC",
+"ОТПРАВИТЬ PIC",
+"发送 PIC"
+],
+"Laatikossasi": [
+"In your box",
+"В вашей шкатулке",
+"你的盒子里"
+],
+"Määrä": [
+"Amount",
+"Количество",
+"数量"
+],
+", Kirstu pitää": [
+", the chest keeps",
+", сундук оставляет",
+"，宝箱留下"
+],
+"LÄHETÄ": [
+"SEND",
+"ОТПРАВИТЬ",
+"发送"
+],
+"OSTA KERROS": [
+"BUY A FLOOR",
+"КУПИТЬ ЭТАЖ",
+"购买楼层"
+],
+"Luovut katutason pikselisi paikasta ja muutat tämän talon uuteen kerrokseen. Pikseli pysyy sinun. Maksat": [
+"You give up your street-level spot and move to a new floor of this building. The pixel stays yours. You pay",
+"Вы отдаёте место на уровне улицы и переезжаете на новый этаж этого дома. Пиксель остаётся вашим. Вы платите",
+"你将放弃街面位置，搬到本楼新楼层。像素仍归你。你支付"
+],
+"OSTA": [
+"BUY",
+"КУПИТЬ",
+"购买"
+],
+"Kerros myynnissä: {} pic": [
+"Floor for sale: {} pic",
+"Этаж продаётся: {} pic",
+"楼层出售中：{} pic"
+],
+"Kerros ei ole myynnissä": [
+"No floor for sale",
+"Этаж не продаётся",
+"楼层不出售"
+],
+"Kerroksen hinta talossasi (tyhjä tai 0 = ei myynnissä)": [
+"Price of a floor in your building (empty or 0 = not for sale)",
+"Цена этажа в вашем доме (пусто или 0 = не продаётся)",
+"你楼里楼层的价格（空或0=不出售）"
+],
+"Kerroksen hinta": [
+"Floor price",
+"Цена этажа",
+"楼层价格"
+],
+"TALLENNA HINTA": [
+"SAVE PRICE",
+"СОХРАНИТЬ ЦЕНУ",
+"保存价格"
+],
+"Tietoa Picselistä": [
+"About Picsel",
+"О Picsel",
+"关于 Picsel"
+],
+"Tietoa": [
+"About",
+"О нас",
+"关于"
+],
+"Yhteystiedot": [
+"Contact",
+"Контакты",
+"联系方式"
+],
+"Käyttöehdot": [
+"Terms of use",
+"Условия использования",
+"使用条款"
+],
+"Tietosuoja": [
+"Privacy",
+"Конфиденциальность",
+"隐私"
+],
+"Uni päällä: himmeät unikerrokset ilmestyvät": [
+"Dream on: faint dream floors appear",
+"Сон включён: появляются бледные этажи снов",
+"梦境开启：出现朦胧的梦层"
+],
+"Uni pois": [
+"Dream off",
+"Сон выключен",
+"梦境关闭"
+],
+"UNI": [
+"DREAM",
+"СОН",
+"梦"
+],
+"KOTI": [
+"HOME",
+"ДОМ",
+"家"
+],
+"KOTIIN": [
+"GO HOME",
+"ДОМОЙ",
+"回家"
+],
+"KARTTA": [
+"MAP",
+"КАРТА",
+"地图"
+],
+"Napauta katua: kävele. Napauta taloa: mene ovelle ja sisään. Raahaa: käänny.": [
+"Tap the street: walk. Tap a house: go to the door and in. Drag: turn.",
+"Нажмите на улицу: идти. На дом: подойти и войти. Потяните: повернуть.",
+"点街道：行走。点房子：走到门口进入。拖动：转向。"
+],
+"Ylempi taso": [
+"Level up",
+"Уровень выше",
+"上一层"
+],
+"Alempi taso": [
+"Level down",
+"Уровень ниже",
+"下一层"
+],
+"Katutasolle": [
+"To street level",
+"На уровень улицы",
+"回到地面"
+],
+"Conciergen luo": [
+"To the concierge",
+"К консьержу",
+"去找管家"
+],
+"Tunneli": [
+"Tunnel",
+"Туннель",
+"隧道"
+],
+"Kaiva oman tunnelisi vierestä alapuoliseen hämärään kaupunkiin.": [
+"Dig from beside your own tunnel into the dim city below.",
+"Копайте от своего туннеля в сумрачный город внизу.",
+"从自己的隧道旁向下方昏暗的城市挖掘。"
+],
+"Aloita kaivamalla oman pikselisi alta.": [
+"Start by digging under your own pixel.",
+"Начните копать под своим пикселем.",
+"先从自己的像素下方开挖。"
+],
+"Kaivettu": [
+"Dug",
+"Выкопано",
+"已挖"
+],
+"pikseliä": [
+"pixels",
+"пикселей",
+"像素"
+],
+"Seuraava pikseli kuutiosi päälle": [
+"Next pixel on your cube in",
+"Следующий пиксель на ваш куб через",
+"你的立方体下一个像素还需"
+],
+"ruudun päästä (joka": [
+"squares (which",
+"клеток (что",
+"格（"
+],
+"Picseliin pääsee vain toisen pelaajan kautta. Näytä tämä koodi jollekin, joka jo pelaa. Kun hän skannaa sen Picselissä kasvokkain, pikselisi aukeaa.": [
+"Picsel is entered only through another player. Show this code to someone who already plays. When they scan it in Picsel face to face, your pixel opens.",
+"В Picsel попадают только через другого игрока. Покажите код тому, кто уже играет. Когда он отсканирует его при встрече, ваш пиксель откроется.",
+"只能通过其他玩家进入 Picsel。把代码给已在玩的人看，对方当面扫描后，你的像素即开启。"
+],
+"Aktivointikoodi": [
+"Activation code",
+"Код активации",
+"激活码"
+],
+"Koodi vaihtuu itsestään. Jos kukaan ei aktivoi pikseliäsi {} päivässä, se poistuu.": [
+"The code changes by itself. If no one activates your pixel within {} days, it is removed.",
+"Код меняется сам. Если никто не активирует пиксель за {} дн., он удаляется.",
+"代码会自动更换。若 {} 天内无人激活，像素将被移除。"
+],
+"AVAIMESI": [
+"YOUR KEY",
+"ВАШ КЛЮЧ",
+"你的密钥"
+],
+"KIRJAUDU ULOS": [
+"LOG OUT",
+"ВЫЙТИ",
+"退出登录"
+],
+"Lukittu": [
+"Locked",
+"Заперто",
+"已锁定"
+],
+"Kirjoita": [
+"Write",
+"Написать",
+"写"
+],
+"Kiitos": [
+"Thanks",
+"Спасибо",
+"感谢"
+],
+"Vastaukset": [
+"Replies",
+"Ответы",
+"回复"
+],
+"Poista": [
+"Delete",
+"Удалить",
+"删除"
+],
+"Piilota minulta": [
+"Hide from me",
+"Скрыть от меня",
+"对我隐藏"
+],
+"Takaisin": [
+"Back",
+"Назад",
+"返回"
+],
+"Kuiskaa lähellesi...": [
+"Whisper to those near you...",
+"Шепните тем, кто рядом...",
+"对附近的人说悄悄话…"
+],
+"Luet täältä. Kuiskata voit vain omalta pikseliltäsi.": [
+"You are reading from here. You can whisper only from your own pixel.",
+"Вы читаете отсюда. Шептать можно только из своего пикселя.",
+"你正在这里阅读。只能从自己的像素发悄悄话。"
+],
+"Hiljaista lähellä, joten kuuntelen {} ruudun säteeltä.": [
+"Quiet nearby, so I am listening within {} squares.",
+"Рядом тихо, поэтому слушаю в радиусе {} клеток.",
+"附近很安静，所以我在收听 {} 格范围内。"
+],
+"{} ruudun säteeltä": [
+"within {} squares",
+"в радиусе {} клеток",
+"{} 格范围内"
+],
+"Ei vielä kuiskauksia. Ole ensimmäinen.": [
+"No whispers yet. Be the first.",
+"Шёпотов пока нет. Будьте первым.",
+"还没有悄悄话。来当第一个。"
+],
+"Väärin": [
+"Wrong",
+"Неверно",
+"错了"
+],
+"Uusi sana asetettu": [
+"New word set",
+"Новое слово задано",
+"新词已设置"
+],
+"PELIKONE: SANA": [
+"GAME MACHINE: WORD",
+"АВТОМАТ: СЛОВО",
+"游戏机：猜词"
+],
+"Peli ei ole vielä käynnissä": [
+"The game has not started yet",
+"Игра ещё не началась",
+"游戏尚未开始"
+],
+"Potti": [
+"Pot",
+"Банк",
+"奖池"
+],
+"arvauksen päästä": [
+"guesses away",
+"попыток до",
+"次猜测后"
+],
+"VIHJE:": [
+"HINT:",
+"ПОДСКАЗКА:",
+"提示："
+],
+"arvasi sanan": [
+"guessed the word",
+"угадал слово",
+"猜中了词"
+],
+"ja voitti": [
+"and won",
+"и выиграл",
+"赢得了"
+],
+"arvaa sana": [
+"guess the word",
+"угадайте слово",
+"猜词"
+],
+"ARVAA": [
+"GUESS",
+"УГАДАТЬ",
+"猜"
+],
+"ADMIN": [
+"ADMIN",
+"АДМИН",
+"管理员"
+],
+"uusi sana": [
+"new word",
+"новое слово",
+"新词"
+],
+"lisää pottiin (pic)": [
+"add to pot (pic)",
+"добавить в банк (pic)",
+"加入奖池（pic）"
+],
+"ASETA": [
+"SET",
+"ЗАДАТЬ",
+"设置"
+],
+"SULJE PELI": [
+"CLOSE GAME",
+"ЗАКРЫТЬ ИГРУ",
+"关闭游戏"
+],
+"Yhteysvirhe, yritä uudelleen": [
+"Connection error, try again",
+"Ошибка соединения, попробуйте снова",
+"连接错误，请重试"
+],
+"Utelias": [
+"Curious",
+"Любопытный",
+"好奇"
+],
+"Käytännöllinen": [
+"Practical",
+"Практичный",
+"务实"
+],
+"Kuiva huumori": [
+"Dry humour",
+"Сухой юмор",
+"冷幽默"
+],
+"Uneksiva": [
+"Dreamy",
+"Мечтательный",
+"爱做梦"
+],
+"Kiireinen": [
+"Busy",
+"Занятой",
+"忙碌"
+],
+"Isällinen": [
+"Fatherly",
+"Отеческий",
+"慈父般"
+],
+"Leikkisä": [
+"Playful",
+"Игривый",
+"俏皮"
+],
+"Hiljainen": [
+"Quiet",
+"Тихий",
+"安静"
+],
+"Rajaa esine piirtämällä sen ympäri": [
+"Cut out the object by drawing around it",
+"Вырежьте предмет, обведя его",
+"画圈抠出物品"
+],
+"Kuva on liian kirjava, kokeile toista": [
+"The picture is too busy, try another",
+"Картинка слишком пёстрая, попробуйте другую",
+"图片太杂乱，换一张试试"
+],
+"Liikaa pyyntöjä, yritä myöhemmin": [
+"Too many requests, try later",
+"Слишком много запросов, попробуйте позже",
+"请求过多，请稍后再试"
+],
+"Ei istuntoa": [
+"No session",
+"Нет сеанса",
+"没有会话"
+],
+"Istunto vanhentunut": [
+"Session expired",
+"Сеанс истёк",
+"会话已过期"
+],
+"Pikselisi odottaa aktivointia. Pyydä pelaajaa skannaamaan QR-koodisi.": [
+"Your pixel awaits activation. Ask a player to scan your QR code.",
+"Пиксель ждёт активации. Попросите игрока отсканировать ваш QR-код.",
+"你的像素等待激活。请让玩家扫描你的二维码。"
+],
+"Pyynnöt loppu": [
+"No requests left",
+"Запросы закончились",
+"请求次数已用完"
+],
+"Concierge ei vastaa juuri nyt": [
+"The concierge is not answering right now",
+"Консьерж сейчас не отвечает",
+"管家暂时没有回应"
+],
+"Valosi on punainen": [
+"Your light is red",
+"Ваш свет красный",
+"你是红灯"
+],
+"Pelaajan valo on punainen": [
+"The player's light is red",
+"У игрока красный свет",
+"对方是红灯"
+],
+"Pelaaja on jo kopissa": [
+"The player is already in a booth",
+"Игрок уже в кабинке",
+"对方已在小屋中"
+],
+"Koppi on suljettu": [
+"The booth is closed",
+"Кабинка закрыта",
+"小屋已关闭"
+],
+"Kuvan pitää olla PNG": [
+"The picture must be PNG",
+"Картинка должна быть PNG",
+"图片必须是 PNG"
+],
+"Nimi puuttuu": [
+"Name is missing",
+"Не указано имя",
+"缺少名字"
+],
+"Tuliaiskuva puuttuu": [
+"Gift picture is missing",
+"Нет фото подарка",
+"缺少礼物照片"
+],
+"Koodi on väärä tai vanhentunut": [
+"The code is wrong or expired",
+"Код неверный или устарел",
+"验证码错误或已过期"
+],
+"Tällä numerolla on jo liitytty Picseliin. Jokaisella on vain yksi pikseli, eikä uutta voi tehdä. Palaa pikseliisi kuvalla tai numerolla.": [
+"This number has already joined Picsel. Everyone has only one pixel; return to yours with a picture or number.",
+"Этот номер уже в Picsel. У каждого только один пиксель: вернитесь к нему по фото или номеру.",
+"该号码已加入 Picsel。每人只有一个像素，请用照片或号码返回。"
+],
+"Kirjautuminen ei ole vielä auki": [
+"Signing up is not open yet",
+"Регистрация ещё не открыта",
+"注册尚未开放"
+],
+"Tällä numerolla on jo liitytty Picseliin.": [
+"This number has already joined Picsel.",
+"Этот номер уже в Picsel.",
+"该号码已加入 Picsel。"
+],
+"Liian monta väärää kuvaa. Yritä tunnin päästä uudelleen.": [
+"Too many wrong pictures. Try again in an hour.",
+"Слишком много неверных фото. Повторите через час.",
+"错误图片过多，请一小时后再试。"
+],
+"Kuva ja nimi eivät täsmää. Näytä sama kuva, jonka annoit tuliaiseksi.": [
+"Picture and name do not match. Show the same picture you gave as a gift.",
+"Фото и имя не совпадают. Покажите то же фото, что подарили.",
+"照片与名字不匹配。请出示你送礼时的照片。"
+],
+"Koodi on vanhentunut. Pyydä uutta koodia näkyviin.": [
+"The code has expired. Ask them to show a new one.",
+"Код устарел. Попросите показать новый.",
+"代码已过期，请对方出示新的。"
+],
+"Olet päästänyt sisään jo {} uutta tämän pelikuukauden aikana. Yritä myöhemmin.": [
+"You have already let in {} new players this game month. Try later.",
+"В этом игровом месяце вы уже впустили новых: {}. Попробуйте позже.",
+"本游戏月你已放行 {} 人，请稍后再试。"
+],
+"Pikseli on jo aktivoitu": [
+"The pixel is already activated",
+"Пиксель уже активирован",
+"像素已激活"
+],
+"Tämä ei ole Picselin avain": [
+"This is not a Picsel key",
+"Это не ключ Picsel",
+"这不是 Picsel 密钥"
+],
+"Avainta ei tunnisteta. Pikseli on ehkä poistettu.": [
+"The key is not recognised. The pixel may have been removed.",
+"Ключ не распознан. Возможно, пиксель удалён.",
+"无法识别密钥，像素可能已被移除。"
+],
+"Puhelinvarmistus ei ole käytössä": [
+"Phone verification is not in use",
+"Проверка по телефону не используется",
+"未启用电话验证"
+],
+"Liian monta koodia tälle numerolle. Yritä tunnin päästä.": [
+"Too many codes for this number. Try in an hour.",
+"Слишком много кодов для номера. Повторите через час.",
+"该号码验证码过多，请一小时后再试。"
+],
+"Tällä numerolla ei ole pikseliä": [
+"No pixel with this number",
+"С этим номером нет пикселя",
+"该号码没有像素"
+],
+"Pikselisi on poistettu. Samalla numerolla ei voi liittyä uudelleen.": [
+"Your pixel has been removed. The same number cannot join again.",
+"Ваш пиксель удалён. С тем же номером вступить снова нельзя.",
+"你的像素已被移除，同一号码不能再加入。"
+],
+"Pelaaja ei ole aulassa": [
+"The player is not in the hall",
+"Игрока нет в зале",
+"玩家不在大厅"
+],
+"Pyyntöä ei löytynyt": [
+"Request not found",
+"Запрос не найден",
+"找不到请求"
+],
+"Olet jo kopissa": [
+"You are already in a booth",
+"Вы уже в кабинке",
+"你已在小屋中"
+],
+"Luo ensin kontakti": [
+"Make a contact first",
+"Сначала добавьте контакт",
+"请先建立联系"
+],
+"Kutsua ei löytynyt": [
+"Invitation not found",
+"Приглашение не найдено",
+"找不到邀请"
+],
+"Kutsu ei ole enää voimassa": [
+"The invitation is no longer valid",
+"Приглашение больше не действует",
+"邀请已失效"
+],
+"Sokkotreffeille ei voi kutsua muita": [
+"You cannot invite others to a blind date",
+"На свидание вслепую нельзя пригласить других",
+"盲约不能邀请其他人"
+],
+"Voit ehdottaa vain omaa kontaktiasi": [
+"You can only suggest your own contact",
+"Можно предложить только свой контакт",
+"只能推荐自己的联系人"
+],
+"Ehdotus on jo käynnissä": [
+"A proposal is already under way",
+"Предложение уже рассматривается",
+"已有进行中的提议"
+],
+"Ehdotusta ei löytynyt": [
+"Proposal not found",
+"Предложение не найдено",
+"找不到提议"
+],
+"Liittyminen maksaa {} pic, eivätkä picisi riitä": [
+"Joining costs {} pic and you do not have enough",
+"Вступление стоит {} pic, вам не хватает",
+"加入需 {} pic，你的不够"
+],
+"Vain admin voi poistaa": [
+"Only the admin can remove",
+"Удалять может только админ",
+"只有管理员能移除"
+],
+"Jäsentä ei löytynyt": [
+"Member not found",
+"Участник не найден",
+"找不到成员"
+],
+"Sokkotreffeille ei voi asettaa hintaa": [
+"No price can be set on a blind date",
+"На свидании вслепую нельзя назначить цену",
+"盲约不能设价格"
+],
+"Vain pinon alimmainen voi asettaa hinnan": [
+"Only the bottom of the pile can set the price",
+"Цену задаёт только нижний в стопке",
+"只有堆叠底层可定价"
+],
+"Sokkotreffeillä ei ole teemaa": [
+"A blind date has no theme",
+"У свидания вслепую нет темы",
+"盲约没有主题"
+],
+"Vain pinon alimmainen voi vaihtaa teeman": [
+"Only the bottom of the pile can change the theme",
+"Тему меняет только нижний в стопке",
+"只有堆叠底层可改主题"
+],
+"Tyhjä teema": [
+"Empty theme",
+"Пустая тема",
+"主题为空"
+],
+"Rekisteröidy, niin valosi aukeaa": [
+"Sign up and your light opens",
+"Зарегистрируйтесь, и свет откроется",
+"注册后灯即解锁"
+],
+"Tyhjä teksti": [
+"Empty text",
+"Пустой текст",
+"内容为空"
+],
+"Enintään {} sanaa": [
+"At most {} words",
+"Не больше {} слов",
+"最多 {} 个词"
+],
+"Odota, että joku avaa pikselisi": [
+"Wait until someone opens your pixel",
+"Подождите, пока кто-то откроет ваш пиксель",
+"等别人打开你的像素"
+],
+"Pelaajaa ei löytynyt": [
+"Player not found",
+"Игрок не найден",
+"找不到玩家"
+],
+"Tyhjä viesti": [
+"Empty message",
+"Пустое сообщение",
+"消息为空"
+],
+"Ei odottavaa kirjoitusta": [
+"No pending writing",
+"Нет ожидающей записи",
+"没有待处理的文字"
+],
+"Kysymystä ei löydy": [
+"Question not found",
+"Вопрос не найден",
+"找不到问题"
+],
+"Väärä koodi": [
+"Wrong code",
+"Неверный код",
+"代码错误"
+],
+"Ei sokkotreffit": [
+"No blind date",
+"Нет свидания вслепую",
+"没有盲约"
+],
+"Äppiä ei löydy": [
+"App not found",
+"Приложение не найдено",
+"找不到应用"
+],
+"Tähän pikseliin tarvitaan erillinen pääsylupa": [
+"This pixel needs a separate permit",
+"Для этого пикселя нужен отдельный допуск",
+"此像素需要单独许可"
+],
+"Vain admin": [
+"Admin only",
+"Только админ",
+"仅管理员"
+],
+"Lippu ei kelpaa": [
+"The ticket is not valid",
+"Билет недействителен",
+"票据无效"
+],
+"Lippu ei kelpaa tai on vanhentunut": [
+"The ticket is invalid or expired",
+"Билет недействителен или устарел",
+"票据无效或已过期"
+],
+"Pääsylupa on peruttu": [
+"The permit has been revoked",
+"Допуск отозван",
+"许可已撤销"
+],
+"El Hotiin ei saatu yhteyttä": [
+"Could not reach El Hot",
+"Нет связи с El Hot",
+"无法连接 El Hot"
+],
+"Avain ei kelpaa": [
+"The key is not valid",
+"Ключ недействителен",
+"密钥无效"
+],
+"Avainta ei tunnisteta": [
+"Key not recognised",
+"Ключ не распознан",
+"无法识别密钥"
+],
+"Tyhjä merkintä": [
+"Empty entry",
+"Пустая запись",
+"记录为空"
+],
+"Aika on jo mennyt": [
+"The time has already passed",
+"Это время уже прошло",
+"时间已过"
+],
+"Liian kaukana tulevaisuudessa": [
+"Too far in the future",
+"Слишком далеко в будущем",
+"时间太遥远"
+],
+"Liikaa tulevia merkintöjä": [
+"Too many upcoming entries",
+"Слишком много будущих записей",
+"未来记录过多"
+],
+"Merkintää ei löytynyt": [
+"Entry not found",
+"Запись не найдена",
+"找不到记录"
+],
+"Kuiskausta ei löytynyt": [
+"Whisper not found",
+"Шёпот не найден",
+"找不到悄悄话"
+],
+"Ketju on täynnä": [
+"The thread is full",
+"Ветка заполнена",
+"话题已满"
+],
+"Et voi kiittää omaa kuiskaustasi": [
+"You cannot thank your own whisper",
+"Нельзя благодарить свой шёпот",
+"不能感谢自己的悄悄话"
+],
+"Kaiva oman tunnelisi vierestä": [
+"Dig from beside your own tunnel",
+"Копайте от своего туннеля",
+"请从自己的隧道旁开挖"
+],
+"Ensimmäinen ruutu kaivetaan oman pikselisi alle": [
+"The first square is dug under your own pixel",
+"Первая клетка копается под своим пикселем",
+"第一格挖在自己像素下方"
+],
+"Yksi ruutu kerrallaan": [
+"One square at a time",
+"По одной клетке",
+"一次一格"
+],
+"Ruutu on jo kaivettu": [
+"The square is already dug",
+"Клетка уже выкопана",
+"该格已挖过"
+],
+"Ihmisen kokoista ei voi nostaa toisen päälle": [
+"Something person-sized cannot go on top of another",
+"Предмет ростом с человека нельзя поставить на другой",
+"人一样大的东西不能叠放"
+],
+"Alustaa ei löydy": [
+"Base not found",
+"Основание не найдено",
+"找不到底座"
+],
+"Pienen päälle ei mahdu mitään": [
+"Nothing fits on top of something small",
+"На маленькое ничего не помещается",
+"小物品上放不下东西"
+],
+"Tavaraa ei voi nostaa itsensä päälle": [
+"An item cannot go on top of itself",
+"Предмет нельзя поставить на самого себя",
+"物品不能叠在自己上面"
+],
+"Sen päällä on jo jotain": [
+"Something is already on top of it",
+"Сверху уже что-то есть",
+"上面已有东西"
+],
+"Ruudussa on jo tavara": [
+"The square already has an item",
+"В клетке уже есть предмет",
+"格子里已有物品"
+],
+"Seinällä on siinä jo jotain": [
+"The wall already has something there",
+"На стене там уже что-то есть",
+"墙上该处已有东西"
+],
+"Koko on mini, midi tai maxi": [
+"Size is mini, midi or maxi",
+"Размер: mini, midi или maxi",
+"尺寸为 mini、midi 或 maxi"
+],
+"Päivän poiminta on jo tehty. Seuraavan esineen voit poimia huomenna klo 12.": [
+"Today's pick is done. You can pick the next object tomorrow at 12.",
+"Находка дня уже взята. Следующую — завтра в 12.",
+"今日已拾取。明天12点可再拾取。"
+],
+"Tavaraa ei löydy": [
+"Item not found",
+"Предмет не найден",
+"找不到物品"
+],
+"Ota ensin sen päältä tavara pois": [
+"First remove the item on top",
+"Сначала снимите предмет сверху",
+"请先拿走上面的物品"
+],
+"Asut jo kerrostalossa": [
+"You already live in an apartment building",
+"Вы уже живёте в многоэтажке",
+"你已住在楼房里"
+],
+"Talossasi asuu jo muita: et voi luopua katupikselistäsi": [
+"Others already live in your building: you cannot give up your street pixel",
+"В вашем доме уже живут: нельзя отдать уличный пиксель",
+"你楼里已有住户，不能放弃街面像素"
+],
+"Taloa ei löydy": [
+"Building not found",
+"Дом не найден",
+"找不到楼房"
+],
+"Asut itse toisen talossa": [
+"You live in someone else's building",
+"Вы сами живёте в чужом доме",
+"你住在别人的楼里"
+],
+"Muuttaja ei voi enää muuttaa": [
+"The mover can no longer move",
+"Переезжающий уже не может переехать",
+"搬家者已无法搬迁"
+],
+"Kuvaa ei löydy": [
+"Picture not found",
+"Картинка не найдена",
+"找不到图片"
+],
+"Kuvat näkyvät vain, kun omistaja on kotona": [
+"Pictures show only when the owner is home",
+"Картинки видны, только когда хозяин дома",
+"主人在家时才能看图"
+],
+"Kasvot näkyvät vain tutuille": [
+"Faces show only to acquaintances",
+"Лица видны только знакомым",
+"面孔仅熟人可见"
+],
+"Kasvot näkyvät vain, kun hän on paikalla": [
+"The face shows only while they are there",
+"Лицо видно, только пока человек здесь",
+"对方在场时才能看到面孔"
+],
+"Pikseliä ei löydy": [
+"Pixel not found",
+"Пиксель не найден",
+"找不到像素"
+],
+"Pikseli on punaisella, sinne ei nyt voi mennä": [
+"The pixel is on red, you cannot go there now",
+"Пиксель на красном, туда сейчас нельзя",
+"该像素红灯中，暂时无法进入"
+],
+"Huoneeseen voi mennä vain, kun omistaja on kotona": [
+"You can enter the room only when the owner is home",
+"В комнату можно войти, только когда хозяин дома",
+"主人在家时才能进房间"
+],
+"Kirjoita jotain": [
+"Write something",
+"Напишите что-нибудь",
+"写点什么"
+],
+"Et ole tässä huoneessa": [
+"You are not in this room",
+"Вы не в этой комнате",
+"你不在这个房间"
+],
+"Puhua voi vain tutun vieressä": [
+"You can talk only next to an acquaintance",
+"Говорить можно только рядом со знакомым",
+"只能在熟人身边交谈"
+],
+"Hengähdä hetki": [
+"Take a breath",
+"Передохните",
+"歇一口气"
+],
+"Concierge seisoo siinä": [
+"The concierge is standing there",
+"Там стоит консьерж",
+"管家站在那里"
+],
+"Hahmo on tikku tai mekko": [
+"The character is a stick or a dress",
+"Персонаж — палочка или платье",
+"角色为火柴人或裙装"
+],
+"Hinta ei kelpaa": [
+"The price is not valid",
+"Неверная цена",
+"价格无效"
+],
+"Vain katutason pikselin omistaja voi myydä kerroksen": [
+"Only the street-level owner can sell a floor",
+"Этаж может продать только владелец уличного пикселя",
+"只有街面像素主人能卖楼层"
+],
+"Talo puuttuu": [
+"Building is missing",
+"Не указан дом",
+"缺少楼房"
+],
+"Hinta on muuttunut. Katso uusi hinta ja yritä uudelleen.": [
+"The price has changed. Check the new price and try again.",
+"Цена изменилась. Проверьте и попробуйте снова.",
+"价格已变动，请查看后重试。"
+],
+"Muutto ei onnistunut": [
+"The move failed",
+"Переезд не удался",
+"搬迁失败"
+],
+"Tarkista puhelinnumero": [
+"Check the phone number",
+"Проверьте номер телефона",
+"请检查电话号码"
+],
+"Picseliin voi liittyä vain suomalaisella numerolla": [
+"Only Finnish numbers can join Picsel",
+"В Picsel можно вступить только с финским номером",
+"仅芬兰号码可加入 Picsel"
+],
+"Liian monta koodia tälle numerolle. Yritä myöhemmin.": [
+"Too many codes for this number. Try later.",
+"Слишком много кодов для номера. Попробуйте позже.",
+"该号码验证码过多，请稍后再试。"
+],
+"Numeroon ei voi lähettää tekstiviestiä": [
+"Cannot send a text message to the number",
+"На номер нельзя отправить SMS",
+"无法向该号码发送短信"
+],
+"Koodin lähetys epäonnistui, yritä hetken päästä uudelleen": [
+"Sending the code failed, try again shortly",
+"Не удалось отправить код, повторите чуть позже",
+"验证码发送失败，请稍后重试"
+],
+"Liian monta väärää koodia. Pyydä uusi koodi.": [
+"Too many wrong codes. Request a new one.",
+"Слишком много неверных кодов. Запросите новый.",
+"错误次数过多，请重新获取验证码。"
+],
+"Koodin tarkistus epäonnistui, yritä hetken päästä uudelleen": [
+"Checking the code failed, try again shortly",
+"Не удалось проверить код, повторите чуть позже",
+"验证失败，请稍后重试"
+],
+"AULASSA": [
+"IN THE HALL",
+"В ЗАЛЕ",
+"大厅中"
+],
+"KOHTAAMISET/h": [
+"MEETINGS/h",
+"ВСТРЕЧИ/ч",
+"相遇/时"
+],
+"KOPIT/h": [
+"BOOTHS/h",
+"КАБИНКИ/ч",
+"小屋/时"
+],
+"KOPEISSA": [
+"IN BOOTHS",
+"В КАБИНКАХ",
+"小屋中"
+],
+"VIESTIT/h": [
+"MESSAGES/h",
+"СООБЩЕНИЯ/ч",
+"消息/时"
+],
+"SEINÄT/h": [
+"WALLS/h",
+"СТЕНЫ/ч",
+"留言墙/时"
+],
+"LOUHINTA": [
+"MINING",
+"ДОБЫЧА",
+"挖矿"
+],
+"KERROS {}": [
+"FLOOR {}",
+"ЭТАЖ {}",
+"第{}层"
+]
+}

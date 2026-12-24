@@ -1,0 +1,14 @@
+DirectoryIndex index.html
+AddType text/markdown .md
+AddCharset utf-8 .md .txt .html
+
+RewriteEngine On
+RewriteCond %{HTTP_ACCEPT} text/markdown
+RewriteRule ^(index\.html)?$ /index.md [L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.(html|md)$">
+    Header set Link '<https://suomunalle.uno/index.md>; rel="alternate"; type="text/markdown", <https://suomunalle.uno/llms.txt>; rel="describedby"; type="text/plain"'
+    Header append Vary Accept
+  </FilesMatch>
+</IfModule>

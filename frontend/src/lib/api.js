@@ -69,6 +69,7 @@ export const api = {
   writeWall: (text) => http.post("/wall", { text }).then((r) => r.data),
   setLight: (light) => http.post("/me/light", { light }).then((r) => r.data),
   setPixelName: (pixel_name) => http.post("/me/pixel-name", { pixel_name }).then((r) => r.data),
+  meter: () => http.get("/meter").then((r) => r.data),
   conciergeMessages: () => http.get("/concierge/messages").then((r) => r.data),
   askConcierge: (text) => http.post("/concierge/ask", { text }).then((r) => r.data),
   claimAdmin: (code) => http.post("/admin/claim", { code }).then((r) => r.data),

@@ -22,6 +22,7 @@ import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.j
 import { mountShop } from "./shop.js";
 import { mountGuess, GUESS_INDEXES } from "./guess.js";
 import { cleanBuild, HISTORY } from "./build-rules.js";
+import { mountMeter, countAi } from "./meter.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // One client, reconnected on demand: a MongoClient whose first connect fails stays closed
@@ -362,6 +363,7 @@ const geminiReply = async (model, system, msgs, text) => {
 };
 
 const llmReply = async (model, system, msgs, text) => {
+  await countAi(C, now()).catch((e) => console.warn(`meter: ${e.message}`));
   if (USE_GEMINI) return geminiReply(model, system, msgs, text);
   // Claude wants alternating user/assistant turns that start with user: merge neighbours of one role.
   const messages = [];
@@ -2276,6 +2278,7 @@ mountDig(api, { C, current, fail, rateLimit, now, iso, helsinkiParts, pad2, inOw
   return inKoppi(p);
 } });
 mountShop(api, { C, current, fail, int, now, iso, rateLimit, uppersBuild, checkLights, clearCache, NO_ID, payments: payments() });
+mountMeter(api, { C, current, now, dbStats: async () => (await connectDb()).command({ dbStats: 1 }) });
 mountGuess(api, { C, current, fail, str, int, now, iso, rateLimit, NO_ID });
 
 app.use("/api", api);

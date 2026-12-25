@@ -25,6 +25,11 @@ export const houseCode = async (C, player) => {
   return "";
 };
 
+// Houses that were there before the lottery get their codes at startup.
+export const drawMissingCodes = async (C) => {
+  for (const p of await C("players").find({ house_code: { $exists: false } }).toArray()) await houseCode(C, p);
+};
+
 export const leaveGroup = async (C, pid) => {
   await C("screen_invites").deleteMany({ $or: [{ from_id: pid }, { to_id: pid }] });
   const g = await C("screen_groups").findOne({ members: pid });

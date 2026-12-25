@@ -21,7 +21,7 @@ import { mountDig } from "./dig.js";
 import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.js";
 import { mountShop } from "./shop.js";
 import { mountGuess, GUESS_INDEXES } from "./guess.js";
-import { mountGroup, leaveGroup, houseCode, GROUP_INDEXES } from "./group.js";
+import { mountGroup, leaveGroup, houseCode, drawMissingCodes, GROUP_INDEXES } from "./group.js";
 import { cleanBuild, HISTORY } from "./build-rules.js";
 import { mountMeter, countAi } from "./meter.js";
 
@@ -146,6 +146,7 @@ const ensureIndexes = async () => {
     }
   }
   await C("players").updateMany({ help_left: { $exists: false } }, { $set: { help_left: 3 } });
+  await drawMissingCodes(C);
   // El Hot (Void) is the first pixel app. More are added by hand until the earning rules exist.
   await C("pixel_apps").updateOne({ id: "elhot" }, { $setOnInsert: { id: "elhot", name: "El Hot", url: "https://void.suomunalle.uno", created_at: iso(now()) } }, { upsert: true });
 };

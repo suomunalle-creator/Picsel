@@ -51,6 +51,8 @@ export const useBuild = (saved, tiles, reload, share) => {
   const [log, setLog] = useState([]); // what the wall screen shows
   const [target, setTarget] = useState(null); // a mate whose cube the draft is a proposal for
   const [seen, setSeen] = useState(null); // a proposal being previewed
+  const [from, setFrom] = useState(""); // house code the draft was copied from
+  const [history, setHistory] = useState([]);
   const parts = draft || (target ? target.base : saved) || [];
   const say = (line) => {
     setLog((l) => [...l, line].slice(-6));
@@ -58,7 +60,7 @@ export const useBuild = (saved, tiles, reload, share) => {
   };
   const reset = () => { setVerb(null); setNext(null); setPick(null); };
   // Back to your own cube: forget the draft, the preview and whose cube it was for.
-  const drop = () => { setDraft(null); setBack([]); setTarget(null); setSeen(null); reset(); };
+  const drop = () => { setDraft(null); setBack([]); setTarget(null); setSeen(null); setFrom(""); reset(); };
   const free = (t, skip) => !parts.some((p, i) => i !== skip && same(p, t));
   const firstFree = () => {
     const all = Array.from({ length: tiles * tiles }, (_, k) => ({ x: k % tiles, z: Math.floor(k / tiles) }));
@@ -120,6 +122,23 @@ export const useBuild = (saved, tiles, reload, share) => {
       reset();
       setSeen(null);
       setVerb(v);
+      if (v === "HISTORIA") api.roomBuildLog().then((r) => setHistory(r.log)).catch((e) => toast.error(errText(e)));
+    },
+    history,
+    copy: async (code) => {
+      try {
+        const r = await api.roomBuildCopy(code.trim());
+        drop();
+        setBack([saved || []]);
+        setDraft(r.build);
+        setFrom(r.code);
+        setVerb("KOPIOI");
+        say(`> KOPIOI ${r.code} (${r.name})`);
+        return true;
+      } catch (e) {
+        toast.error(errText(e));
+        return false;
+      }
     },
     propose_to: async (mate) => {
       try {
@@ -153,10 +172,35 @@ export const useBuild = (saved, tiles, reload, share) => {
     rotate: () => change(pick, { rot: ((next?.parts || parts)[pick].rot + 1) % 4 }, "MUUTA > käännä"),
     paint: (color) => change(pick, { color }, `MUUTA > maalaa ${COLOR_NAMES[color]}`),
     remove: () => propose("MUUTA > poista", parts.filter((_, i) => i !== pick)),
-    save: () => run(() => api.roomBuild(parts), "TOTEUTA > tallennettu"),
+    save: () => run(async () => { await api.roomBuild(parts, from || undefined); setFrom(""); }, "TOTEUTA > tallennettu"),
     restore: () => run(() => api.roomBuildUndo(), "TOTEUTA > edellinen palautettu"),
   };
 };
+
+const CopyPanel = ({ b }) => {
+  const [code, setCode] = useState("");
+  return (
+    <>
+      <form className="build-row" onSubmit={(e) => { e.preventDefault(); if (code.trim()) b.copy(code).then((ok) => ok && setCode("")); }}>
+        <span className="build-line">KOPIOI</span>
+        <input className="group-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={8} placeholder="ABC-123"
+          autoCapitalize="characters" autoComplete="off" aria-label="Kopioitavan talon tunnus" />
+        <button type="submit" className="px-btn">HAE</button>
+      </form>
+      {b.unsaved && <p className="build-line">Kopio on vasta luonnos. Tallenna: TOTEUTA.</p>}
+    </>
+  );
+};
+
+const HistoryPanel = ({ log }) => (
+  <div className="build-log" data-testid="build-log">
+    {log.length ? log.map((h, i) => (
+      <p className="build-line" key={`${h.at}-${i}`}>
+        {new Date(h.at).toLocaleString("fi-FI", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })} · {h.by} · {h.what} · {h.parts} kpl
+      </p>
+    )) : <p className="build-line">Ei vielä historiaa.</p>}
+  </div>
+);
 
 export const BuildConsole = ({ b, g }) => {
   const btn = (label, onClick, on = false, extra = {}) => (
@@ -167,8 +211,10 @@ export const BuildConsole = ({ b, g }) => {
     <div className="room-tools build-console" data-testid="build-console">
       <p className="build-line" aria-live="polite">{line}{b.unsaved ? " · ei vielä toteutettu" : ""}</p>
       <div className="build-row">
-        {["RAKENNA", "MUUTA", "TOTEUTA", "KUTSU", "EHDOTA"].filter((v) => !(b.target && v === "TOTEUTA")).map((v) => btn(v, () => b.choose(v), b.verb === v))}
+        {["RAKENNA", "MUUTA", "TOTEUTA", "KOPIOI", "HISTORIA", "KUTSU", "EHDOTA"].filter((v) => !(b.target && ["TOTEUTA", "KOPIOI", "HISTORIA"].includes(v))).map((v) => btn(v, () => b.choose(v), b.verb === v))}
       </div>
+      {b.verb === "KOPIOI" && <CopyPanel b={b} />}
+      {b.verb === "HISTORIA" && <HistoryPanel log={b.history} />}
       {(b.verb === "EHDOTA" || b.target) && <ProposePanel g={g} b={b} />}
       {b.verb === "KUTSU" && <GroupPanel g={g} onSent={(code) => b.note(`> KUTSU ${code.trim().toUpperCase()}`)} />}
       {b.verb === "RAKENNA" && !b.next && (
@@ -190,7 +236,7 @@ export const BuildConsole = ({ b, g }) => {
       {b.verb === "TOTEUTA" && (
         <div className="build-row">{btn("tallenna", b.save)}{btn("palauta edellinen", b.restore)}</div>
       )}
-      {b.verb !== "KUTSU" && b.verb !== "EHDOTA" && (
+      {!["KUTSU", "EHDOTA", "HISTORIA"].includes(b.verb) && (
         <div className="build-row">
           {btn("KYLLÄ", b.yes, !!b.next, { disabled: !b.next })}
           {btn("EI", b.no, false, { disabled: !b.verb })}

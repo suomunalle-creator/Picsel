@@ -152,12 +152,14 @@ export const BuildConsole = ({ b, g }) => {
       {b.verb === "TOTEUTA" && (
         <div className="build-row">{btn("tallenna", b.save)}{btn("palauta edellinen", b.restore)}</div>
       )}
-      <div className="build-row">
-        {btn("KYLLÄ", b.yes, !!b.next, { disabled: !b.next })}
-        {btn("EI", b.no, false, { disabled: !b.verb })}
-        {btn("PERU", b.undo)}
-        {btn("APUA", () => b.setHelp((h) => !h), b.help)}
-      </div>
+      {b.verb !== "KUTSU" && (
+        <div className="build-row">
+          {btn("KYLLÄ", b.yes, !!b.next, { disabled: !b.next })}
+          {btn("EI", b.no, false, { disabled: !b.verb })}
+          {btn("PERU", b.undo)}
+          {btn("APUA", () => b.setHelp((h) => !h), b.help)}
+        </div>
+      )}
       {b.help && <p className="build-line">RAKENNA lisää, MUUTA siirtää ja maalaa, KYLLÄ hyväksyy, TOTEUTA tallentaa muiden nähtäville. PERU kumoaa edellisen.</p>}
     </div>
   );

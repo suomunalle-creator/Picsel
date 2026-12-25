@@ -83,6 +83,21 @@ const FACES = [
   [[0, 1, 0], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]]], [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
   [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]],
 ];
+const MIDDLE = 0.25; // from the centre of a face, as a part of its width
+// Where the next pixel goes when a face is tapped. It follows from the spot by itself: the middle
+// puts it against that side, near an edge the two share only the edge, near a corner only the corner.
+const attachStep = (face, points, sx, sy) => {
+  const [normal, corners] = FACES[face];
+  const [p0, p1, , p3] = points.trim().split(" ").map((p) => p.split(",").map(Number));
+  const [ux, uy, vx, vy] = [p1[0] - p0[0], p1[1] - p0[1], p3[0] - p0[0], p3[1] - p0[1]];
+  const det = ux * vy - uy * vx;
+  if (!det) return normal;
+  const a = ((sx - p0[0]) * vy - (sy - p0[1]) * vx) / det - 0.5;
+  const b = (ux * (sy - p0[1]) - uy * (sx - p0[0])) / det - 0.5;
+  const du = Math.abs(a) > MIDDLE ? Math.sign(a) : 0;
+  const dv = Math.abs(b) > MIDDLE ? Math.sign(b) : 0;
+  return normal.map((n, i) => n + du * (corners[1][i] - corners[0][i]) + dv * (corners[3][i] - corners[0][i]));
+};
 // A view without perspective, turned by yaw around the upright and by pitch over the level.
 // x runs right, y down and z towards the viewer; depth grows towards the viewer.
 const viewOf = (cam, turn, mid) => {
@@ -219,15 +234,16 @@ export const HeadSpace = ({ head, Figure }) => {
   };
   // A tap floats you there, or in building adds or removes a pixel.
   const tap = (sx, sy) => {
-    const hit = document.elementFromPoint?.(sx, sy)?.dataset?.pixel;
+    const target = document.elementFromPoint?.(sx, sy);
+    const hit = target?.dataset?.pixel;
     if (building && tool === "remove") {
       if (hit) head.build(hit.split("|")[0].split(",").map(Number), 0, true);
       return;
     }
     if (building && hit) {
-      // Onto the face that was tapped.
+      // Onto the face that was tapped, or off its edge or corner.
       const [k, face] = hit.split("|");
-      const n = FACES[Number(face)][0];
+      const n = attachStep(Number(face), target.getAttribute("points"), sx, sy);
       head.build(k.split(",").map((value, i) => Number(value) + n[i]), color, false);
       return;
     }
@@ -239,7 +255,7 @@ export const HeadSpace = ({ head, Figure }) => {
   const startBuild = () => {
     const me = shown.current[v.me] || { x: 0, y: 0 };
     setTool("add");
-    setCam((c) => ({ x: me.x + 0.6, y: me.y, k: Math.max(c.k, 220) }));
+    setCam((c) => ({ x: me.x + 0.6, y: me.y, k: Math.max(c.k, 400) }));
   };
   const zoomBy = (factor) => setCam((c) => zoomAt(c, factor, mid[0], mid[1]));
   const home = () => {

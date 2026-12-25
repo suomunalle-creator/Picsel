@@ -8,15 +8,27 @@ const SHORT = 30;
 
 export const useHead = () => {
   const [data, setData] = useState(null);
-  // The pixels come only when they have changed; otherwise the ones we have are kept.
-  const seen = useRef({ tag: "", pixels: [] });
-  const load = useCallback(() => api.head(seen.current.tag).then((d) => {
-    if (d.visit) {
-      if (d.visit.pixels) seen.current = { tag: `${d.visit.id}.${d.visit.version}`, pixels: d.visit.pixels };
-      d.visit.pixels = seen.current.pixels;
-    }
-    setData(d);
-  }).catch(() => {}), []);
+  // Only changes to the pixels are fetched; the rest are kept here.
+  const seen = useRef({ visit: "", since: 0, map: new Map(), list: [] });
+  const load = useCallback(function fetchHead() {
+    return api.head({ visit: seen.current.visit, since: seen.current.since }).then((d) => {
+      if (d.visit) {
+        if (seen.current.visit !== d.visit.id) seen.current = { visit: d.visit.id, since: 0, map: new Map(), list: [] };
+        const box = seen.current;
+        let changed = false;
+        (d.visit.changes || []).forEach(({ k, c, n }) => {
+          box.since = Math.max(box.since, n);
+          if (c < 0) changed = box.map.delete(k) || changed;
+          else if (box.map.get(k) !== c) { box.map.set(k, c); changed = true; }
+        });
+        if (changed) box.list = [...box.map].map(([k, c]) => ({ k, c }));
+        d.visit.pixels = box.list;
+      }
+      setData(d);
+      if (d.visit?.more) return fetchHead();
+      return null;
+    }).catch(() => {});
+  }, []);
   useEffect(() => {
     load();
     const id = setInterval(load, POLL);
@@ -61,9 +73,10 @@ const FARTHEST = 0.1;
 const CLOSEST = 600; // close enough to look at small details of what gets built
 const FIGURE_MAX = 36; // pixels: the people stay small however close the view goes
 const LIGHT = 10; // metres a head lights around itself
-const PIXEL = 0.25; // metres: the edge of one building pixel
+const PIXEL = 0.09; // metres: a building pixel is about the size of a figure's fist
 const PAINT = ["#39ff14", "#2de2e6", "#ff3b8d", "#ffd21f", "#ffffff", "#ff7b00"];
 const TURN = Math.PI / 8;
+const DRAWN = 4000; // a phone cannot draw more at once; the nearest to the middle of the view are shown
 // The six faces of a pixel cube: which neighbour it looks at, and its corners.
 const FACES = [
   [[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
@@ -226,7 +239,7 @@ export const HeadSpace = ({ head, Figure }) => {
   const startBuild = () => {
     const me = shown.current[v.me] || { x: 0, y: 0 };
     setTool("add");
-    setCam((c) => ({ x: me.x + 1.5, y: me.y, k: Math.max(c.k, 110) }));
+    setCam((c) => ({ x: me.x + 0.6, y: me.y, k: Math.max(c.k, 220) }));
   };
   const zoomBy = (factor) => setCam((c) => zoomAt(c, factor, mid[0], mid[1]));
   const home = () => {
@@ -247,11 +260,16 @@ export const HeadSpace = ({ head, Figure }) => {
   // Pixels show in the light of the heads and fade into the dark beyond it. Far ones first.
   const lights = v.people.map((p) => place(p));
   const faces = [];
+  const edge = PIXEL * cam.k;
+  let shownPixels = [];
   (v.pixels || []).forEach(({ k, c }) => {
     const g = k.split(",").map(Number);
     const [sx, sy] = at((g[0] + 0.5) * PIXEL, (g[1] + 0.5) * PIXEL, (g[2] + 0.5) * PIXEL);
-    const edge = PIXEL * cam.k;
     if (sx < -edge || sy < -edge || sx > W + edge || sy > H + edge) return;
+    shownPixels.push({ k, c, g, off: (sx - mid[0]) ** 2 + (sy - mid[1]) ** 2 });
+  });
+  if (shownPixels.length > DRAWN) shownPixels = shownPixels.sort((a, b) => a.off - b.off).slice(0, DRAWN);
+  shownPixels.forEach(({ k, c, g }) => {
     const far = Math.min(...lights.map((l) => Math.hypot((g[0] + 0.5) * PIXEL - l.x, (g[1] + 0.5) * PIXEL - l.y, (g[2] + 0.5) * PIXEL)));
     const lit = Math.max(0.12, Math.min(1, 1.5 - far / LIGHT));
     FACES.forEach(([n, corners], i) => {

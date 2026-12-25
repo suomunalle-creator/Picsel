@@ -8,19 +8,26 @@ export const TEXT_MAX = 120;
 export const WORLD = 1e9; // metres: no walls to meet, this only keeps the numbers sensible
 
 // Building in a head: small outlined pixel cubes on a grid. They belong to the owner of the head.
-export const PIXELS_MAX = 4000;
-export const REACH = 100000; // grid steps from the middle
+// There is no limit to how many there are; they are added one at a time.
+export const BATCH = 5000; // how many changes one poll carries
+export const OVERLAP = 50; // re-read, so a slower write of another builder is not missed
+export const REACH = 1000000; // grid steps from the middle
 export const COLORS = 6;
 export const pixelKey = (p) => (Array.isArray(p) && p.length === 3 && p.every((n) => Number.isInteger(n) && Math.abs(n) <= REACH) ? p.join(",") : null);
 
 export const HEAD_INDEXES = {
   head_visits: [[{ id: 1 }, { name: "id", unique: true }], [{ guest_id: 1 }, { name: "guest", unique: true }],
     [{ owner_id: 1 }, { name: "owner" }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
+  head_pixels: [[{ owner_id: 1, k: 1 }, { name: "place", unique: true }], [{ owner_id: 1, n: 1 }, { name: "changes" }]],
 };
 
 export const clampPos = (v) => (Number.isFinite(v) ? Math.max(-WORLD, Math.min(WORLD, Math.round(v * 10) / 10)) : null);
 
-export const endHeads = (C, pid) => C("head_visits").deleteMany({ $or: [{ owner_id: pid }, { guest_id: pid }] });
+// For a player who is removed: the visits and everything built in their head.
+export const endHeads = async (C, pid) => {
+  await C("head_visits").deleteMany({ $or: [{ owner_id: pid }, { guest_id: pid }] });
+  await C("head_pixels").deleteMany({ owner_id: pid });
+};
 
 export const mountHead = (api, { C, current, fail, newId, now, rateLimit }) => {
   const player = async (req) => {
@@ -54,14 +61,15 @@ export const mountHead = (api, { C, current, fail, newId, now, rateLimit }) => {
     if (open) {
       await C("head_visits").updateOne({ id: open.id }, { $set: { expire_at: later(KEEP_MS) } });
       const people = await Promise.all([...new Set([open.owner_id, open.guest_id])].map(person));
-      const owner = await C("players").findOne({ id: open.owner_id });
-      const version = owner?.head_build_v || 0;
+      // Only what has changed since the number the client already has. c -1 means removed.
+      const since = String(req.query?.visit) === open.id ? Math.max(0, Number(req.query?.since) || 0) : 0;
+      const rows = await C("head_pixels").find({ owner_id: open.owner_id, n: { $gt: Math.max(0, since - OVERLAP) } })
+        .sort({ n: 1 }).limit(BATCH).toArray();
       return res.json({
         visit: { id: open.id, mine: open.owner_id === me.id, me: me.id, solo: solo(open),
           // "asked": the guest is waiting for the owner; "yes": the guest may build during this visit.
           building: open.building || "",
-          // The pixels are only sent when they have changed.
-          version, pixels: String(req.query?.v) === `${open.id}.${version}` ? null : (owner?.head_build || []),
+          changes: rows.map((r) => ({ k: r.k, c: r.c, n: r.n })), more: rows.length === BATCH,
           people: people.map((p) => ({ ...p, ...(open.pos?.[p.id] || { x: 0, y: 0 }) })),
           lines: (open.lines || []).map((l) => ({ from_id: l.from_id, text: l.text, at: l.at })) },
         asks, waiting: null,
@@ -165,18 +173,29 @@ export const mountHead = (api, { C, current, fail, newId, now, rateLimit }) => {
   api.post("/head/build", async (req, res) => {
     const { me, v } = await inside(req);
     if (v.owner_id !== me.id && v.building !== "yes") fail(403, "Kysy ensin omistajalta lupa rakentaa");
-    await rateLimit(req, "head_build", 3000);
+    await rateLimit(req, "head_build", 36000); // ten a second: only stops machines
     const add = req.body?.remove !== true;
     const k = pixelKey(req.body?.at);
     const c = req.body?.color;
     if (!k || (add && !(Number.isInteger(c) && c >= 0 && c < COLORS))) fail(422, "Virheellinen pikseli");
-    if (add) {
-      // Both limits are part of the update, so two builders cannot overrun them.
-      const r = await C("players").updateOne({ id: v.owner_id, "head_build.k": { $ne: k }, [`head_build.${PIXELS_MAX - 1}`]: { $exists: false } },
-        { $push: { head_build: { k, c } }, $inc: { head_build_v: 1 } });
-      if (!r.modifiedCount) fail(409, "Tähän ei mahdu pikseliä");
-    } else {
-      await C("players").updateOne({ id: v.owner_id }, { $pull: { head_build: { k } }, $inc: { head_build_v: 1 } });
+    const at = { owner_id: v.owner_id, k };
+    const next = async () => (await C("players").findOneAndUpdate({ id: v.owner_id }, { $inc: { head_build_v: 1 } }, { returnDocument: "after" })).head_build_v;
+    const old = await C("head_pixels").findOne(at);
+    if (!add) {
+      if (old && old.c >= 0) await C("head_pixels").updateOne(at, { $set: { c: -1, n: await next() } });
+      return res.json({ ok: true });
+    }
+    if (old && old.c >= 0) fail(409, "Tässä on jo pikseli");
+    const n = await next();
+    if (old) await C("head_pixels").updateOne(at, { $set: { c, n } });
+    else {
+      // The unique index settles it if two builders take the same place at once.
+      try {
+        await C("head_pixels").insertOne({ ...at, c, n });
+      } catch (e) {
+        if (e?.code !== 11000) throw e;
+        fail(409, "Tässä on jo pikseli");
+      }
     }
     res.json({ ok: true });
   });

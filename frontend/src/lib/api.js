@@ -106,7 +106,7 @@ export const api = {
   roomBuildLog: () => http.get("/room/build/log").then((r) => r.data),
   roomBuildCopy: (code) => http.get(`/room/build/copy/${encodeURIComponent(code)}`).then((r) => r.data),
   roomBuildUndo: () => http.post("/room/build/undo").then((r) => r.data),
-  head: (v) => http.get("/head", { params: v ? { v } : {} }).then((r) => r.data),
+  head: (params) => http.get("/head", { params }).then((r) => r.data),
   headOwn: () => http.post("/head/own").then((r) => r.data),
   headBuild: (id, at, color, remove) => http.post("/head/build", { id, at, color, remove }).then((r) => r.data),
   headBuildAsk: (id) => http.post("/head/build/ask", { id }).then((r) => r.data),

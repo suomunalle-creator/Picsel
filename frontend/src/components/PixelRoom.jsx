@@ -811,7 +811,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         {!hall && (
           <WallScreen cam={cam} lines={visiting
             ? ["PICSELHUB", `> kuutio: ${room?.owner?.name || ""}`, `> tunnus: ${room?.code || ""}`, `> rakennelmia: ${room?.build?.length || 0}`]
-            : [`PICSELHUB  ${g.code}`, ...g.invites.slice(0, 1).map((i) => `> kutsu: ${i.name} (RYHMÄ)`),
+            : [`PICSELHUB  ${g.code}`, ...g.invites.slice(0, 1).map((i) => `> kutsu: ${i.name} (avaa KUTSU)`),
               ...(screenLines.length || building ? screenLines.slice(-4) : ["> napauta tätä aloittaaksesi"]),
               ...(building ? [`> ${b.next?.text || b.verb || "valitse sana"}${b.next ? " ?" : " _"}`] : [])]} />
         )}
@@ -903,7 +903,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         {!visiting && <button className="px-btn" onClick={onCard} data-testid="pixel-room-card">PIKSELI</button>}
         {!visiting && !hall && (
           <button className="px-btn" onClick={() => { setMenu(null); setTalk(null); setSel(null); b.setOpen((o) => !o); }} data-testid="build-open">
-            {b.open ? "SULJE KONSOLI" : "> RAKENNA"}
+            {b.open ? "SULJE KONSOLI" : "> KONSOLI"}
           </button>
         )}
         {hall && <button className="px-btn" onClick={onConcierge} data-testid="hall-concierge">◈ CONCIERGE</button>}

@@ -5,14 +5,14 @@ export const ASK_MS = 60 * 1000;
 export const KEEP_MS = 60 * 1000;
 export const LINES = 10;
 export const TEXT_MAX = 120;
-export const WORLD = 100000; // "endless": positions are only kept within this distance
+export const WORLD = 1500; // metres from the middle of the cave to its walls
 
 export const HEAD_INDEXES = {
   head_visits: [[{ id: 1 }, { name: "id", unique: true }], [{ guest_id: 1 }, { name: "guest", unique: true }],
     [{ owner_id: 1 }, { name: "owner" }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
 };
 
-export const clampPos = (v) => (Number.isFinite(v) ? Math.max(-WORLD, Math.min(WORLD, Math.round(v))) : null);
+export const clampPos = (v) => (Number.isFinite(v) ? Math.max(-WORLD, Math.min(WORLD, Math.round(v * 10) / 10)) : null);
 
 export const endHeads = (C, pid) => C("head_visits").deleteMany({ $or: [{ owner_id: pid }, { guest_id: pid }] });
 
@@ -85,7 +85,7 @@ export const mountHead = (api, { C, current, fail, newId, now, rateLimit }) => {
     const other = await C("head_visits").findOne({ $or: [{ owner_id: me.id }, { guest_id: me.id }], status: "open", ...live() });
     if (other) fail(409, "Sinulla on jo vierailu käynnissä");
     await C("head_visits").updateOne({ id: v.id, status: "asked" },
-      { $set: { status: "open", expire_at: later(KEEP_MS), pos: { [me.id]: { x: 60, y: 0 }, [v.guest_id]: { x: -60, y: 0 } } } });
+      { $set: { status: "open", expire_at: later(KEEP_MS), pos: { [me.id]: { x: 2, y: 0 }, [v.guest_id]: { x: -2, y: 0 } } } });
     res.json({ ok: true });
   });
 
@@ -102,6 +102,13 @@ export const mountHead = (api, { C, current, fail, newId, now, rateLimit }) => {
     const text = String(req.body?.text || "").replace(/\s+/g, " ").trim().slice(0, TEXT_MAX);
     if (!text) fail(422, "Tyhjä viesti");
     await C("head_visits").updateOne({ id: v.id }, { $push: { lines: { $each: [{ from_id: me.id, text, at: now().toISOString() }], $slice: -LINES } } });
+    res.json({ ok: true });
+  });
+
+  // Starting to write something new takes your own earlier bubble away, for both.
+  api.post("/head/typing", async (req, res) => {
+    const { me, v } = await inside(req);
+    await C("head_visits").updateOne({ id: v.id }, { $pull: { lines: { from_id: me.id } } });
     res.json({ ok: true });
   });
 

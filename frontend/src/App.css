@@ -665,14 +665,14 @@
 .head-space svg { display: block; }
 .head-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; color: #9aa; font: 12px monospace; }
 .head-say { position: absolute; left: 10px; right: 10px; bottom: 14px; display: flex; gap: 8px; justify-content: center; }
-.head-figure { transition: transform 1.2s ease-in-out; }
+.head-zoom { position: absolute; right: 10px; bottom: 72px; display: flex; flex-direction: column; gap: 6px; }
 .head-float { animation: head-float 5s ease-in-out infinite; }
 .head-bubble { animation: head-pop 0.25s ease-out; }
 .head-ask { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); z-index: 89; min-width: 240px; padding: 14px; text-align: center; background: #0a0219; border: 2px solid #39ff14; color: #fff; }
 @keyframes head-dive { from { clip-path: circle(2% at 50% 45%); } to { clip-path: circle(150% at 50% 45%); } }
-@keyframes head-float { 50% { transform: translateY(-9px); } }
+@keyframes head-float { 50% { transform: translateY(calc(-1 * var(--bob, 6px))); } }
 @keyframes head-pop { from { transform: scale(0.05); } to { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .head-space, .head-float, .head-bubble { animation: none; } .head-figure { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .head-space, .head-float, .head-bubble { animation: none; } }
 /* Inside a head the colours turn over: a coloured head, a black stick body you can only just make out. */
 .head-figure .stick line, .head-figure .stick path { stroke: #000; filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)); }
 .head-figure .stick ellipse { fill: var(--c); stroke: var(--c); }

@@ -110,6 +110,7 @@ export const api = {
   headAsk: (toId) => http.post("/head/ask", { to_id: toId }).then((r) => r.data),
   headAnswer: (id, accept) => http.post("/head/answer", { id, accept }).then((r) => r.data),
   headSay: (id, text) => http.post("/head/say", { id, text }).then((r) => r.data),
+  headTyping: (id) => http.post("/head/typing", { id }).then((r) => r.data),
   headMove: (id, x, y) => http.post("/head/move", { id, x, y }).then((r) => r.data),
   headLeave: (id) => http.post("/head/leave", { id }).then((r) => r.data),
   group: () => http.get("/group").then((r) => r.data),

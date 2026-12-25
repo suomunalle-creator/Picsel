@@ -1,8 +1,7 @@
 // Unit tests for the word pot's pure rules: node --test server-node/guess.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { UNIT } from "./pic.js";
-import { normalizeWord, hintOf, splitGuess } from "./guess-rules.js";
+import { normalizeWord, hintOf, isRegistered } from "./guess-rules.js";
 
 test("a word is 2-30 letters, upper-cased the Finnish way", () => {
   assert.equal(normalizeWord("  käpy "), "KÄPY");
@@ -19,10 +18,9 @@ test("the hint grows by one letter per 1000 guesses and never shows the whole wo
   assert.equal(hintOf("AB", 50000), "A");
 });
 
-test("a guess splits into Kirstu share and pot without losing anything", () => {
-  assert.deepEqual(splitGuess(UNIT, 7), { fee: 7, pot: 93 });
-  for (const u of [1, 99, 100, 12345]) {
-    const { fee, pot } = splitGuess(u, 7);
-    assert.equal(fee + pot, u);
-  }
+test("only a signed-up, activated house counts as registered", () => {
+  assert.equal(isRegistered({ id: "a" }), true);
+  assert.equal(isRegistered({ guest_until: "2027-01-01" }), false);
+  assert.equal(isRegistered({ pending: true }), false);
+  assert.equal(isRegistered(null), false);
 });

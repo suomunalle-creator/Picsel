@@ -127,5 +127,6 @@ export const api = {
   wordpotGuess: (word) => http.post("/wordpot/guess", { word }).then((r) => r.data),
   wordpotAdmin: () => http.get("/wordpot/admin").then((r) => r.data),
   wordpotSetWord: (word, seed) => http.post("/wordpot/admin/word", { word, seed }).then((r) => r.data),
+  wordpotSend: (to_id) => http.post("/wordpot/send", { to_id }).then((r) => r.data),
   wordpotClose: () => http.post("/wordpot/admin/close").then((r) => r.data),
 };

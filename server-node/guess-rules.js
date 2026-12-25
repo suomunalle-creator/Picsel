@@ -1,7 +1,7 @@
 // Pure rules of the word pot (sana-arvauspeli): no database, so they can be tested alone.
-export const GUESS_COST = 1; // pics per guess
+export const GUESS_COST = 1; // markkas per guess
+export const START_MARKKA = 1; // every signed-up house starts with this, once
 export const HINT_EVERY = 1000; // one more letter is shown after this many guesses
-export const MAX_SEED = 100000; // most the admin can add to the pot at once (pics)
 
 // A word is 2-30 letters (Finnish letters included), compared in upper case.
 export const normalizeWord = (s) => {
@@ -17,8 +17,5 @@ export const hintOf = (word, guesses, every = HINT_EVERY) => {
   return letters.slice(0, n).join("");
 };
 
-// One guess: the Kirstu keeps feePct %, the rest goes to the pot. Nothing is lost.
-export const splitGuess = (units, feePct) => {
-  const fee = Math.round((units * feePct) / 100);
-  return { fee, pot: units - fee };
-};
+// A house is signed up once it is no longer a free-play guest and is not waiting for activation.
+export const isRegistered = (p) => !!p && !p.guest_until && !p.pending;

@@ -21,6 +21,7 @@ import { mountDig } from "./dig.js";
 import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.js";
 import { mountShop } from "./shop.js";
 import { mountGuess, GUESS_INDEXES } from "./guess.js";
+import { mountGroup, leaveGroup, houseCode, GROUP_INDEXES } from "./group.js";
 import { cleanBuild, HISTORY } from "./build-rules.js";
 import { mountMeter, countAi } from "./meter.js";
 
@@ -134,7 +135,8 @@ const INDEXES = {
 };
 
 const ensureIndexes = async () => {
-  for (const [name, models] of Object.entries({ ...INDEXES, ...PIC_INDEXES, ...GUESS_INDEXES })) {
+  const all = [INDEXES, PIC_INDEXES, GUESS_INDEXES, GROUP_INDEXES].flatMap(Object.entries);
+  for (const [name, models] of all) {
     for (const [keys, opts] of models) {
       try {
         await C(name).createIndex(keys, opts);
@@ -608,6 +610,7 @@ const round1 = (x) => Math.round(x * 10) / 10;
 const purgePlayer = async (p) => {
   const pid = p.id;
   if (p.booth_id) await removeMember(p.booth_id, pid);
+  await leaveGroup(C, pid);
   const either = { $or: [{ from_id: pid }, { to_id: pid }] };
   await Promise.all([
     C("contacts").deleteMany(either), C("booth_invites").deleteMany(either),
@@ -2191,6 +2194,7 @@ api.get("/room", async (req, res) => {
   }
   res.json({
     tiles: tilesOf(owner), height: ROOM_H, can_add: me.room_added_day !== gameDayKey(),
+    code: owner.id === HALL ? "" : await houseCode(C, owner),
     owner: pub(owner), mine: owner.id === me.id, my_figure: me.figure || "tikku",
     items: items.map((i) => ({ ...roomItemOut(i), ...picFlags[i.id] })), people: await roomPeople(owner.id, me),
     koppi: KOPPI, says: await roomSays(owner.id, me),
@@ -2278,6 +2282,7 @@ mountDig(api, { C, current, fail, rateLimit, now, iso, helsinkiParts, pad2, inOw
   return inKoppi(p);
 } });
 mountShop(api, { C, current, fail, int, now, iso, rateLimit, uppersBuild, checkLights, clearCache, NO_ID, payments: payments() });
+mountGroup(api, { C, current, fail, newId, now, rateLimit });
 mountMeter(api, { C, current, now, dbStats: async () => (await connectDb()).command({ dbStats: 1 }) });
 mountGuess(api, { C, current, fail, str, int, now, iso, rateLimit, NO_ID });
 

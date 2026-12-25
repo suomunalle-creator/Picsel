@@ -68,6 +68,34 @@ const DUST = [4, 40, 400].map((tile, layer) => ({
   grains: Array.from({ length: 12 }, (_, i) => ({ x: rnd(i + layer * 50) * tile, y: rnd(i + layer * 50 + 25) * tile })),
 }));
 
+// Each head is a torch: it lights about ten metres around itself, and the rest is dark.
+const LIGHT = 10;
+const ROCK_TILE = 6;
+// The rocks of one tile of the cave, the same every time and for both players.
+const rocksOf = (tx, ty) => Array.from({ length: 2 }, (_, n) => {
+  const seed = tx * 7919 + ty * 104729 + n * 31;
+  const x = (tx + rnd(seed)) * ROCK_TILE;
+  const y = (ty + rnd(seed + 1)) * ROCK_TILE;
+  const r = 0.3 + 1.6 * rnd(seed + 2) ** 2;
+  return { key: `${tx}.${ty}.${n}`, pts: Array.from({ length: 7 }, (_, i) => {
+    const a = (i / 7) * Math.PI * 2;
+    const d = r * (0.6 + 0.6 * rnd(seed + 3 + i));
+    return [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7];
+  }) };
+});
+// Only the rocks a light can reach are drawn, so the cave can go on for ever.
+const litRocks = (lights) => {
+  const out = new Map();
+  lights.forEach(({ x, y }) => {
+    for (let tx = Math.floor((x - LIGHT) / ROCK_TILE); tx <= Math.floor((x + LIGHT) / ROCK_TILE); tx++) {
+      for (let ty = Math.floor((y - LIGHT) / ROCK_TILE); ty <= Math.floor((y + LIGHT) / ROCK_TILE); ty++) {
+        rocksOf(tx, ty).forEach((r) => out.set(r.key, r));
+      }
+    }
+  });
+  return [...out.values()];
+};
+
 // A speech bubble growing out of a head. `lift` raises it so that two close bubbles never overlap.
 const Bubble = ({ x, y, text, color, lift }) => {
   const short = text.length > SHORT ? `${text.slice(0, SHORT - 1)}…` : text;
@@ -202,6 +230,29 @@ export const HeadSpace = ({ head, Figure }) => {
               return <circle key={`${layer.tile}-${n}-${i}`} cx={x} cy={y} r="1" fill="#fff" opacity="0.35" />;
             });
           });
+        })}
+        {LIGHT * cam.k > 20 && litRocks(v.people.map(place)).map((r) => (
+          <polygon key={r.key} fill="#4a3f5c" stroke="#6b5b85" points={r.pts.map(([x, y]) => at(x, y).join(",")).join(" ")} />
+        ))}
+        {/* The dark, with a hole of light around every head. The far walls stay barely visible. */}
+        <defs>
+          <radialGradient id="torch-hole">
+            <stop offset="0" stopColor="#000" />
+            <stop offset="0.45" stopColor="#000" stopOpacity="0.8" />
+            <stop offset="1" stopColor="#000" stopOpacity="0" />
+          </radialGradient>
+          <mask id="torch-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+            <rect width={W} height={H} fill="#fff" />
+            {v.people.map((p) => {
+              const [x, y] = at(place(p).x, place(p).y);
+              return <circle key={p.id} cx={x} cy={y - tall * 0.34} r={Math.max(14, LIGHT * cam.k)} fill="url(#torch-hole)" />;
+            })}
+          </mask>
+        </defs>
+        <rect width={W} height={H} fill="#000" opacity="0.88" mask="url(#torch-mask)" />
+        {v.people.map((p) => {
+          const [x, y] = at(place(p).x, place(p).y);
+          return <circle key={p.id} className="head-glow" cx={x} cy={y - tall * 0.34} r={Math.max(10, LIGHT * cam.k * 0.7)} fill={p.color} />;
         })}
         {v.people.map((p, i) => {
           const [x, y] = at(place(p).x, place(p).y);

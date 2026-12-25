@@ -1,3 +1,4 @@
+import { GroupPanel } from "./Group";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
@@ -39,7 +40,7 @@ export const facesOf = (b, eye) => {
 
 const same = (a, b) => a.x === b.x && a.z === b.z;
 
-export const useBuild = (saved, tiles, reload) => {
+export const useBuild = (saved, tiles, reload, share) => {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(null); // unsaved layout
   const [back, setBack] = useState([]); // earlier drafts, for PERU
@@ -49,7 +50,10 @@ export const useBuild = (saved, tiles, reload) => {
   const [help, setHelp] = useState(false);
   const [log, setLog] = useState([]); // what the wall screen shows
   const parts = draft || saved || [];
-  const say = (line) => setLog((l) => [...l, line].slice(-6));
+  const say = (line) => {
+    setLog((l) => [...l, line].slice(-6));
+    share?.(line);
+  };
   const reset = () => { setVerb(null); setNext(null); setPick(null); };
   const free = (t, skip) => !parts.some((p, i) => i !== skip && same(p, t));
   const firstFree = () => {
@@ -117,7 +121,7 @@ export const useBuild = (saved, tiles, reload) => {
   };
 };
 
-export const BuildConsole = ({ b }) => {
+export const BuildConsole = ({ b, g }) => {
   const btn = (label, onClick, on = false, extra = {}) => (
     <button type="button" className={`px-btn${on ? "" : " ghost"}`} onClick={onClick} key={label} {...extra}>{label}</button>
   );
@@ -126,8 +130,9 @@ export const BuildConsole = ({ b }) => {
     <div className="room-tools build-console" data-testid="build-console">
       <p className="build-line" aria-live="polite">{line}{b.unsaved ? " · ei vielä toteutettu" : ""}</p>
       <div className="build-row">
-        {["RAKENNA", "MUUTA", "TOTEUTA"].map((v) => btn(v, () => b.choose(v), b.verb === v))}
+        {["RAKENNA", "MUUTA", "TOTEUTA", "RYHMÄ"].map((v) => btn(v, () => b.choose(v), b.verb === v))}
       </div>
+      {b.verb === "RYHMÄ" && <GroupPanel g={g} />}
       {b.verb === "RAKENNA" && !b.next && (
         <div className="build-row">{Object.entries(KINDS).map(([k, name]) => btn(name, () => b.build(k)))}</div>
       )}

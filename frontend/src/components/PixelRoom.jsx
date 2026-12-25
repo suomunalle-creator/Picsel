@@ -8,6 +8,7 @@ import { LIGHTS, LightPicker } from "./Light";
 import { FaceCamera } from "./FaceCamera";
 import { DigButton } from "./DigButton";
 import { BUILD_COLORS, BuildConsole, boxesOf, facesOf, useBuild, WallScreen, onScreen } from "./Build";
+import { useGroup } from "./Group";
 import { fetchAsDataUrl, localPics } from "../lib/localPics";
 
 // Your own pixel from the inside: a tiny square on the board opens into a huge, empty cube.
@@ -549,8 +550,13 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   }, [people, me.id, me.name, me.light, myTile, myFigure]);
   const shown = useGlide(figures);
 
-  const b = useBuild(room?.build, T, load);
-  const building = b.open && !visiting && !hall;
+  const atHome = !visiting && !hall;
+  const g = useGroup(atHome);
+  const b = useBuild(room?.build, T, load, g.share);
+  const building = b.open && atHome;
+  // With a group the wall shows the shared lines; alone, your own commands.
+  // Long messages continue on the next row instead of being cut off.
+  const screenLines = (g.grouped ? g.lines.map((l) => `${l.name}: ${l.text}`) : b.log).flatMap((l) => l.match(/.{1,31}/g) || []);
   const cam = cameraOf({ W, H }, building ? 1 : dive, building ? VIEW0 : view, T, building);
 
   // A photo goes to the cutout first; the cut thing comes back in three sizes to choose from.
@@ -804,8 +810,9 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         </g>
         {!hall && (
           <WallScreen cam={cam} lines={visiting
-            ? ["PICSELHUB", `> kuutio: ${room?.owner?.name || ""}`, `> rakennelmia: ${room?.build?.length || 0}`]
-            : ["PICSELHUB", ...(b.log.length || building ? b.log : ["> napauta tätä aloittaaksesi"]),
+            ? ["PICSELHUB", `> kuutio: ${room?.owner?.name || ""}`, `> tunnus: ${room?.code || ""}`, `> rakennelmia: ${room?.build?.length || 0}`]
+            : [`PICSELHUB  ${g.code}`, ...g.invites.slice(0, 1).map((i) => `> kutsu: ${i.name} (RYHMÄ)`),
+              ...(screenLines.length || building ? screenLines.slice(-4) : ["> napauta tätä aloittaaksesi"]),
               ...(building ? [`> ${b.next?.text || b.verb || "valitse sana"}${b.next ? " ?" : " _"}`] : [])]} />
         )}
         {wallItems.map((it) => (
@@ -939,7 +946,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           ))}
         </div>
       ) : null}
-      {building ? <BuildConsole b={b} /> : (asker || talkP) && !pending && !sel && !shot ? (() => {
+      {building ? <BuildConsole b={b} g={g} /> : (asker || talkP) && !pending && !sel && !shot ? (() => {
         const p = asker || talkP;
         const l2 = LIGHTS[p.light] || LIGHTS.green;
         return (

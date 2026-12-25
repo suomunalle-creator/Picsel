@@ -22,6 +22,7 @@ import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.j
 import { mountShop } from "./shop.js";
 import { mountGuess, GUESS_INDEXES } from "./guess.js";
 import { cleanCode } from "./group-rules.js";
+import { mountHead, endHeads, HEAD_INDEXES } from "./head.js";
 import { mountGroup, leaveGroup, houseCode, drawMissingCodes, GROUP_INDEXES } from "./group.js";
 import { cleanBuild } from "./build-rules.js";
 import { saveBuild } from "./build-history.js";
@@ -137,7 +138,7 @@ const INDEXES = {
 };
 
 const ensureIndexes = async () => {
-  const all = [INDEXES, PIC_INDEXES, GUESS_INDEXES, GROUP_INDEXES].flatMap(Object.entries);
+  const all = [INDEXES, PIC_INDEXES, GUESS_INDEXES, GROUP_INDEXES, HEAD_INDEXES].flatMap(Object.entries);
   for (const [name, models] of all) {
     for (const [keys, opts] of models) {
       try {
@@ -614,6 +615,7 @@ const purgePlayer = async (p) => {
   const pid = p.id;
   if (p.booth_id) await removeMember(p.booth_id, pid);
   await leaveGroup(C, pid);
+  await endHeads(C, pid);
   const either = { $or: [{ from_id: pid }, { to_id: pid }] };
   await Promise.all([
     C("contacts").deleteMany(either), C("booth_invites").deleteMany(either),
@@ -2307,6 +2309,7 @@ mountDig(api, { C, current, fail, rateLimit, now, iso, helsinkiParts, pad2, inOw
 } });
 mountShop(api, { C, current, fail, int, now, iso, rateLimit, uppersBuild, checkLights, clearCache, NO_ID, payments: payments() });
 mountGroup(api, { C, current, fail, newId, now, rateLimit, tiles: ROOM_TILES });
+mountHead(api, { C, current, fail, newId, now, rateLimit });
 mountMeter(api, { C, current, now, dbStats: async () => (await connectDb()).command({ dbStats: 1 }) });
 mountGuess(api, { C, current, fail, str, int, now, iso, rateLimit, NO_ID });
 

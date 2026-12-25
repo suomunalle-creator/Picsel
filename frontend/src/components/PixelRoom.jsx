@@ -62,11 +62,14 @@ const lookLimits = (zoom) => {
   return { yaw: 0.38 + 0.42 * extra, pitchMin: -0.45 - 0.45 * extra, pitchMax: 0.75 + 0.2 * extra };
 };
 const VIEW0 = { yaw: 0, pitch: 0, zoom: 1 };
-export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES) => {
+// Coding mode: a fixed camera far in front of the left wall, so the terminal is straight, whole and
+// readable, with the floor below it still tappable.
+const CODE_CAM = (T) => ({ eye: [50, 30, T / 2], look: [1, 2.2, T / 2] });
+export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES, code = false) => {
   // A bigger floor (the concierge's hall) keeps the same view from its own far corner.
   const k = T / TILES;
-  const CAM = lerp3(DIVE_CAM.map((v, i) => (i === 1 ? v : v * k)), [T - (TILES - CAM_END[0]), EYE, T - (TILES - CAM_END[2])], dive);
-  const base = norm(sub(lerp3(DIVE_LOOK.map((v) => v * k), LOOK, dive), CAM));
+  const CAM = code ? CODE_CAM(T).eye : lerp3(DIVE_CAM.map((v, i) => (i === 1 ? v : v * k)), [T - (TILES - CAM_END[0]), EYE, T - (TILES - CAM_END[2])], dive);
+  const base = norm(sub(code ? CODE_CAM(T).look : lerp3(DIVE_LOOK.map((v) => v * k), LOOK, dive), CAM));
   // Turn the base look direction by yaw (around the vertical) and tilt it by pitch.
   const cy0 = Math.cos(view.yaw);
   const sy0 = Math.sin(view.yaw);
@@ -76,8 +79,9 @@ export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES) => {
   const fwd = norm([(turned[0] / flat) * Math.cos(ang), Math.sin(ang), (turned[2] / flat) * Math.cos(ang)]);
   const right = norm(cross(fwd, [0, 1, 0]));
   const up = cross(right, fwd);
-  const f = Math.min(W, H * 0.8) * 0.62 * view.zoom;
-  const cy = H * 0.42;
+  // In coding mode the back wall (T wide, about 56 away) fills the width of the phone.
+  const f = code ? (Math.min(W * 0.84, H * 0.6) * 56) / T : Math.min(W, H * 0.8) * 0.62 * view.zoom;
+  const cy = H * (code ? 0.34 : 0.42);
   // Camera space: x right, y up, z forward.
   const toCam = (p) => {
     const d = sub(p, CAM);
@@ -401,14 +405,13 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom * ZOOM_STEP ** d));
     return z === v.zoom ? v : zoomAt(v, z, sx, sy);
   });
-  const cam = cameraOf({ W, H }, dive, view, T);
   // Drag to look around; a drag never counts as a tap. Two fingers pinch-zoom.
   const drag = useRef(null);
   const svgRef = useRef(null);
   const pinchRef = useRef(null);
   const dragged = useRef(0);
   const pointerDown = (e) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (building || (e.pointerType === "mouse" && e.button !== 0)) return;
     drag.current = { x: e.clientX, y: e.clientY, view, moved: false };
   };
   const pointerMove = (e) => {
@@ -433,7 +436,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   };
   const mid = (t) => svgPoint((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
   const touchStart = (e) => {
-    if (e.touches.length === 2) {
+    if (!building && e.touches.length === 2) {
       pinchRef.current = { d: fingers(e.touches), view, at: mid(e.touches) };
       drag.current = null;
     }
@@ -461,6 +464,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     }
   };
   const wheel = (e) => {
+    if (building) return;
     const [sx, sy] = svgPoint(e.clientX, e.clientY);
     if (e.deltaY > 0 && onOut && view.zoom <= ZOOM_MIN) onOut();
     else zoomBy(e.deltaY < 0 ? 1 : -1, sx, sy);
@@ -547,6 +551,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
 
   const b = useBuild(room?.build, T, load);
   const building = b.open && !visiting && !hall;
+  const cam = cameraOf({ W, H }, building ? 1 : dive, building ? VIEW0 : view, T, building);
 
   // A photo goes to the cutout first; the cut thing comes back in three sizes to choose from.
   const onPhoto = (e) => {
@@ -800,7 +805,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         {!hall && (
           <WallScreen cam={cam} lines={visiting
             ? ["PICSELHUB", `> kuutio: ${room?.owner?.name || ""}`, `> rakennelmia: ${room?.build?.length || 0}`]
-            : ["PICSELHUB", ...(b.log.length ? b.log : ["> napauta tätä aloittaaksesi"]),
+            : ["PICSELHUB", ...(b.log.length || building ? b.log : ["> napauta tätä aloittaaksesi"]),
               ...(building ? [`> ${b.next?.text || b.verb || "valitse sana"}${b.next ? " ?" : " _"}`] : [])]} />
         )}
         {wallItems.map((it) => (
@@ -872,7 +877,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           </text>
         ))}
       </svg>
-      <div className="room-zoom">
+      <div className="room-zoom" style={building ? { display: "none" } : undefined}>
         <button className="px-btn" onClick={() => zoomBy(1)} disabled={view.zoom >= ZOOM_MAX}
           aria-label="Lähennä" data-testid="room-zoom-in">+</button>
         <button className="px-btn" onClick={() => (onOut && view.zoom <= ZOOM_MIN ? onOut() : zoomBy(-1))}
@@ -899,8 +904,8 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       </div>
       </div>
       <div className="room-dock">
-      {!visiting && !hall && inKoppi(myTile) && <DigButton />}
-      <div className="room-info" data-testid="room-info">
+      {!building && !visiting && !hall && inKoppi(myTile) && <DigButton />}
+      <div className="room-info" data-testid="room-info" style={building ? { display: "none" } : undefined}>
         <b>{owner?.name || "…"}</b>
         {owner?.pixel_name && <span>✧ {owner.pixel_name}</span>}
         {visiting ? (
@@ -925,7 +930,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         </button>
         {visiting && <span className="room-info-tag">VIERAILULLA</span>}
       </div>
-      {says.length ? (
+      {says.length && !building ? (
         <div className="room-chat" ref={logRef} data-testid="room-chat" aria-live="polite">
           {says.map((m) => (
             <p key={m.id} className={m.koppi ? "koppi" : ""} data-testid="room-chat-line">

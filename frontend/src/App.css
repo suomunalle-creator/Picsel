@@ -651,3 +651,9 @@
 /* Smaller edge strips: clock and ticker */
 .infobar .ticker, .infobar .game-clock { font-size: 13px; }
 .infobar .ticker-track { padding: 2px 0; }
+
+.build-console { flex-direction: column; width: auto; max-height: 45vh; overflow-y: auto; }
+.build-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.build-line { margin: 0; font-family: monospace; font-size: 12px; color: #39ff14; text-align: center; }
+.build-swatch { width: 30px; height: 30px; border: 2px solid #fff; cursor: pointer; }
+.build-part polygon { stroke-width: 1; stroke-linejoin: round; }

@@ -5,6 +5,7 @@ import { useNudge } from "../lib/realtime";
 import { Shell, Title } from "./Cards";
 import { squareName } from "./PixelWorld";
 import { MarketTable } from "./Market";
+import { Meter } from "./Meter";
 import { MoonCalendar } from "./Calendar";
 import { conciergeMood } from "../lib/conciergeMood";
 
@@ -90,10 +91,12 @@ export const ConciergeCard = ({ concierge, square, refresh, onClose }) => {
           onClick={() => setTab("pickaxe")} data-testid="concierge-tab-pickaxe">{"\u26cf"}</button>
         <button role="tab" aria-selected={tab === "cal"} className={`px-btn${tab === "cal" ? "" : " ghost"}`}
           onClick={() => setTab("cal")} data-testid="concierge-tab-calendar">{"\u263e"}</button>
+        <button role="tab" aria-selected={tab === "meter"} className={`px-btn${tab === "meter" ? "" : " ghost"}`}
+          onClick={() => setTab("meter")} data-testid="concierge-tab-meter">MITTARI</button>
         <button role="tab" aria-selected={tab === "admin"} className={`px-btn${tab === "admin" ? "" : " ghost"}`}
           onClick={() => setTab("admin")} data-testid="concierge-tab-admin">⚿</button>
       </div>
-      {tab === "pickaxe" ? <PickaxeTab /> : tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : tab === "admin" ? <AdminForm admin={concierge.admin} refresh={refresh} /> : <>
+      {tab === "meter" ? <Meter /> : tab === "pickaxe" ? <PickaxeTab /> : tab === "market" ? <MarketTable /> : tab === "cal" ? <MoonCalendar /> : tab === "admin" ? <AdminForm admin={concierge.admin} refresh={refresh} /> : <>
       {Number.isInteger(concierge.mood) && (
         <p className="sub c-mood" style={{ "--l": conciergeMood(concierge.mood).color }} data-testid="concierge-mood">
           <span className="c-mood-dot" aria-hidden="true" />{conciergeMood(concierge.mood).name}

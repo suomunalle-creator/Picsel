@@ -69,6 +69,7 @@ export const api = {
   writeWall: (text) => http.post("/wall", { text }).then((r) => r.data),
   setLight: (light) => http.post("/me/light", { light }).then((r) => r.data),
   setPixelName: (pixel_name) => http.post("/me/pixel-name", { pixel_name }).then((r) => r.data),
+  meter: () => http.get("/meter").then((r) => r.data),
   conciergeMessages: () => http.get("/concierge/messages").then((r) => r.data),
   askConcierge: (text) => http.post("/concierge/ask", { text }).then((r) => r.data),
   claimAdmin: (code) => http.post("/admin/claim", { code }).then((r) => r.data),
@@ -101,6 +102,8 @@ export const api = {
   roomWalk: (x, z, owner) => http.post("/room/walk", { x, z, owner }).then((r) => r.data),
   roomLeave: () => http.post("/room/leave"),
   setFace: (img) => http.post("/me/face", { img }).then((r) => r.data),
+  roomBuild: (parts) => http.post("/room/build", { parts }).then((r) => r.data),
+  roomBuildUndo: () => http.post("/room/build/undo").then((r) => r.data),
   roomSay: (text, owner) => http.post("/room/say", { text, owner }).then((r) => r.data),
   roomFigure: (figure) => http.post("/room/figure", { figure }).then((r) => r.data),
   // spot: { place: "floor" | "wall_x" | "wall_z", x, z, y } or { on: itemId }

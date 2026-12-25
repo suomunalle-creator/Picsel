@@ -7,6 +7,7 @@ import { PhotoCutout } from "./PhotoCutout";
 import { LIGHTS, LightPicker } from "./Light";
 import { FaceCamera } from "./FaceCamera";
 import { DigButton } from "./DigButton";
+import { BUILD_COLORS, BuildConsole, boxesOf, facesOf, useBuild, WallScreen, onScreen } from "./Build";
 import { fetchAsDataUrl, localPics } from "../lib/localPics";
 
 // Your own pixel from the inside: a tiny square on the board opens into a huge, empty cube.
@@ -61,11 +62,14 @@ const lookLimits = (zoom) => {
   return { yaw: 0.38 + 0.42 * extra, pitchMin: -0.45 - 0.45 * extra, pitchMax: 0.75 + 0.2 * extra };
 };
 const VIEW0 = { yaw: 0, pitch: 0, zoom: 1 };
-export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES) => {
+// Coding mode: a fixed camera far in front of the left wall, so the terminal is straight, whole and
+// readable, with the floor below it still tappable.
+const CODE_CAM = (T) => ({ eye: [50, 30, T / 2], look: [1, 2.2, T / 2] });
+export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES, code = false) => {
   // A bigger floor (the concierge's hall) keeps the same view from its own far corner.
   const k = T / TILES;
-  const CAM = lerp3(DIVE_CAM.map((v, i) => (i === 1 ? v : v * k)), [T - (TILES - CAM_END[0]), EYE, T - (TILES - CAM_END[2])], dive);
-  const base = norm(sub(lerp3(DIVE_LOOK.map((v) => v * k), LOOK, dive), CAM));
+  const CAM = code ? CODE_CAM(T).eye : lerp3(DIVE_CAM.map((v, i) => (i === 1 ? v : v * k)), [T - (TILES - CAM_END[0]), EYE, T - (TILES - CAM_END[2])], dive);
+  const base = norm(sub(code ? CODE_CAM(T).look : lerp3(DIVE_LOOK.map((v) => v * k), LOOK, dive), CAM));
   // Turn the base look direction by yaw (around the vertical) and tilt it by pitch.
   const cy0 = Math.cos(view.yaw);
   const sy0 = Math.sin(view.yaw);
@@ -75,8 +79,9 @@ export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES) => {
   const fwd = norm([(turned[0] / flat) * Math.cos(ang), Math.sin(ang), (turned[2] / flat) * Math.cos(ang)]);
   const right = norm(cross(fwd, [0, 1, 0]));
   const up = cross(right, fwd);
-  const f = Math.min(W, H * 0.8) * 0.62 * view.zoom;
-  const cy = H * 0.42;
+  // In coding mode the back wall (T wide, about 56 away) fills the width of the phone.
+  const f = code ? (Math.min(W * 0.84, H * 0.6) * 56) / T : Math.min(W, H * 0.8) * 0.62 * view.zoom;
+  const cy = H * (code ? 0.34 : 0.42);
   // Camera space: x right, y up, z forward.
   const toCam = (p) => {
     const d = sub(p, CAM);
@@ -400,14 +405,13 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom * ZOOM_STEP ** d));
     return z === v.zoom ? v : zoomAt(v, z, sx, sy);
   });
-  const cam = cameraOf({ W, H }, dive, view, T);
   // Drag to look around; a drag never counts as a tap. Two fingers pinch-zoom.
   const drag = useRef(null);
   const svgRef = useRef(null);
   const pinchRef = useRef(null);
   const dragged = useRef(0);
   const pointerDown = (e) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (building || (e.pointerType === "mouse" && e.button !== 0)) return;
     drag.current = { x: e.clientX, y: e.clientY, view, moved: false };
   };
   const pointerMove = (e) => {
@@ -432,7 +436,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   };
   const mid = (t) => svgPoint((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
   const touchStart = (e) => {
-    if (e.touches.length === 2) {
+    if (!building && e.touches.length === 2) {
       pinchRef.current = { d: fingers(e.touches), view, at: mid(e.touches) };
       drag.current = null;
     }
@@ -460,6 +464,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     }
   };
   const wheel = (e) => {
+    if (building) return;
     const [sx, sy] = svgPoint(e.clientX, e.clientY);
     if (e.deltaY > 0 && onOut && view.zoom <= ZOOM_MIN) onOut();
     else zoomBy(e.deltaY < 0 ? 1 : -1, sx, sy);
@@ -544,6 +549,10 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   }, [people, me.id, me.name, me.light, myTile, myFigure]);
   const shown = useGlide(figures);
 
+  const b = useBuild(room?.build, T, load);
+  const building = b.open && !visiting && !hall;
+  const cam = cameraOf({ W, H }, building ? 1 : dive, building ? VIEW0 : view, T, building);
+
   // A photo goes to the cutout first; the cut thing comes back in three sizes to choose from.
   const onPhoto = (e) => {
     const file = e.target.files?.[0];
@@ -578,6 +587,11 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       const b = billboard(cam, ARCADE.x + 0.5, ARCADE.z + 0.5, ARCADE_H);
       return b && { kind: "arcade", ...b };
     })(),
+    // What has been built in this cube (the draft while the owner is building).
+    ...(building ? b.shown : room?.build || []).flatMap((part, i) => boxesOf(part).map((box, j) => {
+      const c = cam.toCam([(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, (box.z0 + box.z1) / 2]);
+      return c[2] >= 0.3 && { kind: "build", key: `b${i}-${j}`, box, color: BUILD_COLORS[part.color], sel: building && b.pick === i, depth: c[2] };
+    })),
   ]
     .filter(Boolean)
     .sort((a, b) => b.depth - a.depth);
@@ -597,6 +611,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       return sp && sx >= sp.bx - sp.h / 2 && sx <= sp.bx + sp.h / 2 && sy >= sp.by - sp.h && sy <= sp.by;
     };
     const surf = cam.surfaceAt(sx, sy);
+    if (building) return b.tap(cam.floorTile(sx, sy));
     const onWall = surf && surf.place !== "floor"
       ? wallItems.find((i) => i.place === surf.place && i.x === surf.x && i.z === surf.z && i.y === surf.y) : null;
     const base = surf?.place === "floor" ? items.find((i) => !isWall(i) && !i.on && i.x === surf.x && i.z === surf.z) : null;
@@ -604,6 +619,8 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     // What the finger is on: a wall thing, the thing on top (if the finger is on it), the floor thing.
     const touched = onWall || (top && hitBox(top) ? top : base) || null;
     if (!pending && !sel) {
+      // Your own terminal: tapping the wall screen opens the console.
+      if (!visiting && !hall && !touched && onScreen(surf)) return b.setOpen(true);
       const arc = hall && sprites.find((q) => q.kind === "arcade");
       if (arc && Math.abs(sx - arc.bx) <= Math.max(arc.h * 0.3, 24) && sy >= arc.by - arc.h && sy <= arc.by) {
         if (nearArcade) setPlayOpen(true);
@@ -785,6 +802,12 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
             return <text x={x} y={y} textAnchor="middle" className="room-koppi-label">KOPPI</text>;
           })()}
         </g>
+        {!hall && (
+          <WallScreen cam={cam} lines={visiting
+            ? ["PICSELHUB", `> kuutio: ${room?.owner?.name || ""}`, `> rakennelmia: ${room?.build?.length || 0}`]
+            : ["PICSELHUB", ...(b.log.length || building ? b.log : ["> napauta tätä aloittaaksesi"]),
+              ...(building ? [`> ${b.next?.text || b.verb || "valitse sana"}${b.next ? " ?" : " _"}`] : [])]} />
+        )}
         {wallItems.map((it) => (
           <g key={it.id} className={`room-item wall${mark(it.id)}`} data-testid="room-wall-item">
             <image href={it.img} x="0" y="0" width="1" height="1" transform={wallMatrix(cam, it)}
@@ -800,7 +823,15 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         )}
         {selItem && !isWall(selItem) && <polygon className="room-sel-tile" points={tileOutline(cam, selItem.x, selItem.z)} />}
         {sprites.map((s) =>
-          s.kind === "arcade" ? (
+          s.kind === "build" ? (
+            <g key={s.key} className="build-part">
+              {facesOf(s.box, cam.CAM).map((f, i) => (
+                <polygon key={i} points={pts(clipPoly(cam, f.pts))} fill="#12062a" stroke={s.sel ? "#fff" : s.color} />
+              )).concat(facesOf(s.box, cam.CAM).map((f, i) => (
+                <polygon key={`c${i}`} points={pts(clipPoly(cam, f.pts))} fill={s.color} fillOpacity={f.shade * 0.6} stroke={s.sel ? "#fff" : s.color} />
+              )))}
+            </g>
+          ) : s.kind === "arcade" ? (
             <g key="arcade" className="room-arcade" data-testid="room-arcade"
               transform={`translate(${s.bx.toFixed(1)},${s.by.toFixed(1)}) scale(${(s.h / 100).toFixed(4)})`}>
               <polygon points="-30,0 -30,-80 -22,-100 22,-100 30,-80 30,0" fill="#1a0933" stroke="#39ff14" strokeWidth="2.5" strokeLinejoin="miter" />
@@ -846,7 +877,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           </text>
         ))}
       </svg>
-      <div className="room-zoom">
+      <div className="room-zoom" style={building ? { display: "none" } : undefined}>
         <button className="px-btn" onClick={() => zoomBy(1)} disabled={view.zoom >= ZOOM_MAX}
           aria-label="Lähennä" data-testid="room-zoom-in">+</button>
         <button className="px-btn" onClick={() => (onOut && view.zoom <= ZOOM_MIN ? onOut() : zoomBy(-1))}
@@ -863,13 +894,18 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           <button className="px-btn face-btn" onClick={() => setFaceCam(true)} data-testid="face-create">📸 LUO KASVOT</button>
         )}
         {!visiting && <button className="px-btn" onClick={onCard} data-testid="pixel-room-card">PIKSELI</button>}
+        {!visiting && !hall && (
+          <button className="px-btn" onClick={() => { setMenu(null); setTalk(null); setSel(null); b.setOpen((o) => !o); }} data-testid="build-open">
+            {b.open ? "SULJE KONSOLI" : "> RAKENNA"}
+          </button>
+        )}
         {hall && <button className="px-btn" onClick={onConcierge} data-testid="hall-concierge">◈ CONCIERGE</button>}
         {nearArcade && <button className="px-btn big" onClick={() => setPlayOpen(true)} data-testid="arcade-play">▶ PELAA</button>}
       </div>
       </div>
       <div className="room-dock">
-      {!visiting && !hall && inKoppi(myTile) && <DigButton />}
-      <div className="room-info" data-testid="room-info">
+      {!building && !visiting && !hall && inKoppi(myTile) && <DigButton />}
+      <div className="room-info" data-testid="room-info" style={building ? { display: "none" } : undefined}>
         <b>{owner?.name || "…"}</b>
         {owner?.pixel_name && <span>✧ {owner.pixel_name}</span>}
         {visiting ? (
@@ -894,7 +930,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         </button>
         {visiting && <span className="room-info-tag">VIERAILULLA</span>}
       </div>
-      {says.length ? (
+      {says.length && !building ? (
         <div className="room-chat" ref={logRef} data-testid="room-chat" aria-live="polite">
           {says.map((m) => (
             <p key={m.id} className={m.koppi ? "koppi" : ""} data-testid="room-chat-line">
@@ -903,7 +939,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           ))}
         </div>
       ) : null}
-      {(asker || talkP) && !pending && !sel && !shot ? (() => {
+      {building ? <BuildConsole b={b} /> : (asker || talkP) && !pending && !sel && !shot ? (() => {
         const p = asker || talkP;
         const l2 = LIGHTS[p.light] || LIGHTS.green;
         return (

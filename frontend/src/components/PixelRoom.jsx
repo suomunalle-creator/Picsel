@@ -9,6 +9,7 @@ import { FaceCamera } from "./FaceCamera";
 import { DigButton } from "./DigButton";
 import { BUILD_COLORS, BuildConsole, boxesOf, facesOf, useBuild, WallScreen, onScreen } from "./Build";
 import { useGroup } from "./Group";
+import { HeadAsks, HeadSpace, useHead } from "./Head";
 import { fetchAsDataUrl, localPics } from "../lib/localPics";
 
 // Your own pixel from the inside: a tiny square on the board opens into a huge, empty cube.
@@ -552,6 +553,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
 
   const atHome = !visiting && !hall;
   const g = useGroup(atHome);
+  const head = useHead();
   const b = useBuild(room?.build, T, load, g.share);
   const building = b.open && atHome;
   // With a group the wall shows the shared lines; alone, your own commands.
@@ -770,6 +772,8 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   return (
     <section className="pixel-room" style={{ "--l": l.color, transformOrigin: diveOrigin() }} data-testid="pixel-room"
       aria-label={visiting ? `Vierailulla: ${owner?.name || ""}` : "Pikselisi sisältä"}>
+      <HeadAsks head={head} />
+      <HeadSpace head={head} Figure={StickFigure} />
       <svg ref={svgRef} className="room-svg" viewBox={`0 0 ${W} ${H}`} onClick={tapRoom} data-testid="room-svg"
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp}
         onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd} onWheel={wheel}
@@ -971,6 +975,8 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
             ) : (
               <button className="px-btn" onClick={() => goNext(p)} data-testid="talk-go">MENE VIEREEN</button>
             ))}
+            {!p.ask_id && (head.waiting ? <span className="room-hint">Odotetaan lupaa: {head.waiting.name}</span>
+              : <button className="px-btn" onClick={() => head.ask(p.id)} data-testid="head-ask-button">🕳 SUKELLA PÄÄHÄN</button>)}
             {!p.ask_id && <button className="px-btn ghost" onClick={() => setTalk(null)} aria-label="Sulje">✕</button>}
           </div>
         );

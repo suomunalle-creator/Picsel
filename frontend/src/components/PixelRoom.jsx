@@ -7,6 +7,7 @@ import { PhotoCutout } from "./PhotoCutout";
 import { LIGHTS, LightPicker } from "./Light";
 import { FaceCamera } from "./FaceCamera";
 import { DigButton } from "./DigButton";
+import { BUILD_COLORS, BuildConsole, boxesOf, facesOf, useBuild } from "./Build";
 import { fetchAsDataUrl, localPics } from "../lib/localPics";
 
 // Your own pixel from the inside: a tiny square on the board opens into a huge, empty cube.
@@ -544,6 +545,9 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   }, [people, me.id, me.name, me.light, myTile, myFigure]);
   const shown = useGlide(figures);
 
+  const b = useBuild(room?.build, T, load);
+  const building = b.open && !visiting && !hall;
+
   // A photo goes to the cutout first; the cut thing comes back in three sizes to choose from.
   const onPhoto = (e) => {
     const file = e.target.files?.[0];
@@ -578,6 +582,11 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       const b = billboard(cam, ARCADE.x + 0.5, ARCADE.z + 0.5, ARCADE_H);
       return b && { kind: "arcade", ...b };
     })(),
+    // What has been built in this cube (the draft while the owner is building).
+    ...(building ? b.shown : room?.build || []).flatMap((part, i) => boxesOf(part).map((box, j) => {
+      const c = cam.toCam([(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, (box.z0 + box.z1) / 2]);
+      return c[2] >= 0.3 && { kind: "build", key: `b${i}-${j}`, box, color: BUILD_COLORS[part.color], sel: building && b.pick === i, depth: c[2] };
+    })),
   ]
     .filter(Boolean)
     .sort((a, b) => b.depth - a.depth);
@@ -597,6 +606,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       return sp && sx >= sp.bx - sp.h / 2 && sx <= sp.bx + sp.h / 2 && sy >= sp.by - sp.h && sy <= sp.by;
     };
     const surf = cam.surfaceAt(sx, sy);
+    if (building) return b.tap(cam.floorTile(sx, sy));
     const onWall = surf && surf.place !== "floor"
       ? wallItems.find((i) => i.place === surf.place && i.x === surf.x && i.z === surf.z && i.y === surf.y) : null;
     const base = surf?.place === "floor" ? items.find((i) => !isWall(i) && !i.on && i.x === surf.x && i.z === surf.z) : null;
@@ -800,7 +810,15 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         )}
         {selItem && !isWall(selItem) && <polygon className="room-sel-tile" points={tileOutline(cam, selItem.x, selItem.z)} />}
         {sprites.map((s) =>
-          s.kind === "arcade" ? (
+          s.kind === "build" ? (
+            <g key={s.key} className="build-part">
+              {facesOf(s.box, cam.CAM).map((f, i) => (
+                <polygon key={i} points={pts(clipPoly(cam, f.pts))} fill="#12062a" stroke={s.sel ? "#fff" : s.color} />
+              )).concat(facesOf(s.box, cam.CAM).map((f, i) => (
+                <polygon key={`c${i}`} points={pts(clipPoly(cam, f.pts))} fill={s.color} fillOpacity={f.shade * 0.6} stroke={s.sel ? "#fff" : s.color} />
+              )))}
+            </g>
+          ) : s.kind === "arcade" ? (
             <g key="arcade" className="room-arcade" data-testid="room-arcade"
               transform={`translate(${s.bx.toFixed(1)},${s.by.toFixed(1)}) scale(${(s.h / 100).toFixed(4)})`}>
               <polygon points="-30,0 -30,-80 -22,-100 22,-100 30,-80 30,0" fill="#1a0933" stroke="#39ff14" strokeWidth="2.5" strokeLinejoin="miter" />
@@ -863,6 +881,11 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           <button className="px-btn face-btn" onClick={() => setFaceCam(true)} data-testid="face-create">📸 LUO KASVOT</button>
         )}
         {!visiting && <button className="px-btn" onClick={onCard} data-testid="pixel-room-card">PIKSELI</button>}
+        {!visiting && !hall && (
+          <button className="px-btn" onClick={() => { setMenu(null); setTalk(null); setSel(null); b.setOpen((o) => !o); }} data-testid="build-open">
+            {b.open ? "SULJE KONSOLI" : "> RAKENNA"}
+          </button>
+        )}
         {hall && <button className="px-btn" onClick={onConcierge} data-testid="hall-concierge">◈ CONCIERGE</button>}
         {nearArcade && <button className="px-btn big" onClick={() => setPlayOpen(true)} data-testid="arcade-play">▶ PELAA</button>}
       </div>
@@ -903,7 +926,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           ))}
         </div>
       ) : null}
-      {(asker || talkP) && !pending && !sel && !shot ? (() => {
+      {building ? <BuildConsole b={b} /> : (asker || talkP) && !pending && !sel && !shot ? (() => {
         const p = asker || talkP;
         const l2 = LIGHTS[p.light] || LIGHTS.green;
         return (

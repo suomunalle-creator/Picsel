@@ -101,6 +101,8 @@ export const api = {
   roomWalk: (x, z, owner) => http.post("/room/walk", { x, z, owner }).then((r) => r.data),
   roomLeave: () => http.post("/room/leave"),
   setFace: (img) => http.post("/me/face", { img }).then((r) => r.data),
+  roomBuild: (parts) => http.post("/room/build", { parts }).then((r) => r.data),
+  roomBuildUndo: () => http.post("/room/build/undo").then((r) => r.data),
   roomSay: (text, owner) => http.post("/room/say", { text, owner }).then((r) => r.data),
   roomFigure: (figure) => http.post("/room/figure", { figure }).then((r) => r.data),
   // spot: { place: "floor" | "wall_x" | "wall_z", x, z, y } or { on: itemId }

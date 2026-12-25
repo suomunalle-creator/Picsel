@@ -21,6 +21,7 @@ import { mountDig } from "./dig.js";
 import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.js";
 import { mountShop } from "./shop.js";
 import { mountGuess, GUESS_INDEXES } from "./guess.js";
+import { cleanBuild, HISTORY } from "./build-rules.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // One client, reconnected on demand: a MongoClient whose first connect fails stays closed
@@ -2191,7 +2192,27 @@ api.get("/room", async (req, res) => {
     owner: pub(owner), mine: owner.id === me.id, my_figure: me.figure || "tikku",
     items: items.map((i) => ({ ...roomItemOut(i), ...picFlags[i.id] })), people: await roomPeople(owner.id, me),
     koppi: KOPPI, says: await roomSays(owner.id, me),
+    build: owner.id === HALL ? [] : owner.build || [],
   });
+});
+
+// The cube's owner saves what they built; earlier saves are kept so one can step back.
+api.post("/room/build", async (req, res) => {
+  const me = await current(req);
+  const parts = cleanBuild(req.body?.parts, tilesOf(me));
+  if (!parts) fail(422, "Rakennelmaa ei voitu tallentaa");
+  await rateLimit(req, "build", 300);
+  const history = [...(me.build_history || []), me.build || []].slice(-HISTORY);
+  await C("players").updateOne({ id: me.id }, { $set: { build: parts, build_history: history } });
+  res.json({ ok: true });
+});
+api.post("/room/build/undo", async (req, res) => {
+  const me = await current(req);
+  const history = [...(me.build_history || [])];
+  if (!history.length) fail(409, "Aiempaa versiota ei ole");
+  const build = history.pop();
+  await C("players").updateOne({ id: me.id }, { $set: { build, build_history: history } });
+  res.json({ ok: true });
 });
 
 // Step into a room or walk to a tile in it (owner defaults to your own pixel).

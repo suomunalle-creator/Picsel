@@ -42,7 +42,7 @@ export const useGroup = (active) => {
   };
 };
 
-export const GroupPanel = ({ g }) => {
+export const GroupPanel = ({ g, onSent }) => {
   const [code, setCode] = useState("");
   const [text, setText] = useState("");
   const send = (e, value, call, clear) => {
@@ -59,9 +59,10 @@ export const GroupPanel = ({ g }) => {
           <button type="button" className="px-btn ghost" onClick={() => g.respond(i.from_id, false)}>EI</button>
         </div>
       ))}
-      <form className="build-row" onSubmit={(e) => send(e, code, g.invite, setCode)}>
-        <input className="group-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={8} placeholder="ABC-123" aria-label="Kutsuttavan talon tunnus" />
-        <button type="submit" className="px-btn">KUTSU</button>
+      <form className="build-row" onSubmit={(e) => send(e, code, async (v) => { const r = await g.invite(v); if (r) onSent?.(v); return r; }, setCode)}>
+        <span className="build-line">KUTSU</span>
+        <input className="group-input" value={code} onChange={(e) => setCode(e.target.value)} maxLength={8} placeholder="ABC-123" autoCapitalize="characters" autoComplete="off" aria-label="Kutsuttavan talon tunnus" />
+        <button type="submit" className="px-btn">LÄHETÄ</button>
       </form>
       {g.grouped && (
         <>

@@ -109,7 +109,7 @@ export const useBuild = (saved, tiles, reload, share) => {
     }
   };
   return {
-    open, setOpen, log, parts, shown: next ? next.parts : parts, unsaved: !!draft, verb, next, pick, help, setHelp,
+    open, setOpen, log, note: say, parts, shown: next ? next.parts : parts, unsaved: !!draft, verb, next, pick, help, setHelp,
     selected: (next ? next.parts : parts)[pick] || null,
     choose: (v) => { reset(); setVerb(v); },
     build, tap, yes, no: reset, undo,
@@ -125,14 +125,14 @@ export const BuildConsole = ({ b, g }) => {
   const btn = (label, onClick, on = false, extra = {}) => (
     <button type="button" className={`px-btn${on ? "" : " ghost"}`} onClick={onClick} key={label} {...extra}>{label}</button>
   );
-  const line = b.next?.text || (b.verb ? `${b.verb} > …` : "> valitse sana");
+  const line = b.next?.text || (b.verb === "KUTSU" ? "KUTSU > talon tunnus" : b.verb ? `${b.verb} > …` : "> valitse sana");
   return (
     <div className="room-tools build-console" data-testid="build-console">
       <p className="build-line" aria-live="polite">{line}{b.unsaved ? " · ei vielä toteutettu" : ""}</p>
       <div className="build-row">
-        {["RAKENNA", "MUUTA", "TOTEUTA", "RYHMÄ"].map((v) => btn(v, () => b.choose(v), b.verb === v))}
+        {["RAKENNA", "MUUTA", "TOTEUTA", "KUTSU"].map((v) => btn(v, () => b.choose(v), b.verb === v))}
       </div>
-      {b.verb === "RYHMÄ" && <GroupPanel g={g} />}
+      {b.verb === "KUTSU" && <GroupPanel g={g} onSent={(code) => b.note(`> KUTSU ${code.trim().toUpperCase()}`)} />}
       {b.verb === "RAKENNA" && !b.next && (
         <div className="build-row">{Object.entries(KINDS).map(([k, name]) => btn(name, () => b.build(k)))}</div>
       )}
@@ -152,12 +152,14 @@ export const BuildConsole = ({ b, g }) => {
       {b.verb === "TOTEUTA" && (
         <div className="build-row">{btn("tallenna", b.save)}{btn("palauta edellinen", b.restore)}</div>
       )}
-      <div className="build-row">
-        {btn("KYLLÄ", b.yes, !!b.next, { disabled: !b.next })}
-        {btn("EI", b.no, false, { disabled: !b.verb })}
-        {btn("PERU", b.undo)}
-        {btn("APUA", () => b.setHelp((h) => !h), b.help)}
-      </div>
+      {b.verb !== "KUTSU" && (
+        <div className="build-row">
+          {btn("KYLLÄ", b.yes, !!b.next, { disabled: !b.next })}
+          {btn("EI", b.no, false, { disabled: !b.verb })}
+          {btn("PERU", b.undo)}
+          {btn("APUA", () => b.setHelp((h) => !h), b.help)}
+        </div>
+      )}
       {b.help && <p className="build-line">RAKENNA lisää, MUUTA siirtää ja maalaa, KYLLÄ hyväksyy, TOTEUTA tallentaa muiden nähtäville. PERU kumoaa edellisen.</p>}
     </div>
   );

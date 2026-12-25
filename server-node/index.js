@@ -2283,7 +2283,7 @@ mountDig(api, { C, current, fail, rateLimit, now, iso, helsinkiParts, pad2, inOw
   return inKoppi(p);
 } });
 mountShop(api, { C, current, fail, int, now, iso, rateLimit, uppersBuild, checkLights, clearCache, NO_ID, payments: payments() });
-mountGroup(api, { C, current, fail, newId, now, rateLimit });
+mountGroup(api, { C, current, fail, newId, now, rateLimit, tiles: ROOM_TILES });
 mountMeter(api, { C, current, now, dbStats: async () => (await connectDb()).command({ dbStats: 1 }) });
 mountGuess(api, { C, current, fail, str, int, now, iso, rateLimit, NO_ID });
 

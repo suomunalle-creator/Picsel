@@ -1,4 +1,4 @@
-import { GroupPanel } from "./Group";
+import { GroupPanel, ProposePanel } from "./Group";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
@@ -49,12 +49,16 @@ export const useBuild = (saved, tiles, reload, share) => {
   const [pick, setPick] = useState(null); // index of the thing being changed
   const [help, setHelp] = useState(false);
   const [log, setLog] = useState([]); // what the wall screen shows
-  const parts = draft || saved || [];
+  const [target, setTarget] = useState(null); // a mate whose cube the draft is a proposal for
+  const [seen, setSeen] = useState(null); // a proposal being previewed
+  const parts = draft || (target ? target.base : saved) || [];
   const say = (line) => {
     setLog((l) => [...l, line].slice(-6));
     share?.(line);
   };
   const reset = () => { setVerb(null); setNext(null); setPick(null); };
+  // Back to your own cube: forget the draft, the preview and whose cube it was for.
+  const drop = () => { setDraft(null); setBack([]); setTarget(null); setSeen(null); reset(); };
   const free = (t, skip) => !parts.some((p, i) => i !== skip && same(p, t));
   const firstFree = () => {
     const all = Array.from({ length: tiles * tiles }, (_, k) => ({ x: k % tiles, z: Math.floor(k / tiles) }));
@@ -109,9 +113,42 @@ export const useBuild = (saved, tiles, reload, share) => {
     }
   };
   return {
-    open, setOpen, log, note: say, parts, shown: next ? next.parts : parts, unsaved: !!draft, verb, next, pick, help, setHelp,
+    open, setOpen, log, note: say, parts, shown: seen ? seen.parts : next ? next.parts : parts, unsaved: !!draft && !target, verb, next, pick, help, setHelp,
     selected: (next ? next.parts : parts)[pick] || null,
-    choose: (v) => { reset(); setVerb(v); },
+    target, seen, drop,
+    choose: (v) => {
+      reset();
+      setSeen(null);
+      setVerb(v);
+    },
+    propose_to: async (mate) => {
+      try {
+        const r = await api.groupBuild(mate.id);
+        drop();
+        setTarget({ id: mate.id, name: mate.name, base: r.build });
+        setVerb("RAKENNA");
+        say(`> EHDOTA > ${mate.name}`);
+      } catch (e) {
+        toast.error(errText(e));
+      }
+    },
+    send: async () => {
+      try {
+        await api.groupPropose(target.id, parts, target.base);
+        say(`> EHDOTUS lähti: ${target.name}`);
+        toast("Ehdotus lähetetty");
+        drop();
+      } catch (e) {
+        toast.error(errText(e));
+      }
+    },
+    look: (p) => { drop(); setSeen(p); setVerb("EHDOTA"); },
+    decide: async (answer, p, accept) => {
+      if (!(await answer(p.from_id, accept))) return;
+      await reload();
+      drop();
+      say(`> EHDOTUS ${accept ? "KYLLÄ" : "EI"}: ${p.name}`);
+    },
     build, tap, yes, no: reset, undo,
     rotate: () => change(pick, { rot: ((next?.parts || parts)[pick].rot + 1) % 4 }, "MUUTA > käännä"),
     paint: (color) => change(pick, { color }, `MUUTA > maalaa ${COLOR_NAMES[color]}`),
@@ -130,8 +167,9 @@ export const BuildConsole = ({ b, g }) => {
     <div className="room-tools build-console" data-testid="build-console">
       <p className="build-line" aria-live="polite">{line}{b.unsaved ? " · ei vielä toteutettu" : ""}</p>
       <div className="build-row">
-        {["RAKENNA", "MUUTA", "TOTEUTA", "KUTSU"].map((v) => btn(v, () => b.choose(v), b.verb === v))}
+        {["RAKENNA", "MUUTA", "TOTEUTA", "KUTSU", "EHDOTA"].filter((v) => !(b.target && v === "TOTEUTA")).map((v) => btn(v, () => b.choose(v), b.verb === v))}
       </div>
+      {(b.verb === "EHDOTA" || b.target) && <ProposePanel g={g} b={b} />}
       {b.verb === "KUTSU" && <GroupPanel g={g} onSent={(code) => b.note(`> KUTSU ${code.trim().toUpperCase()}`)} />}
       {b.verb === "RAKENNA" && !b.next && (
         <div className="build-row">{Object.entries(KINDS).map(([k, name]) => btn(name, () => b.build(k)))}</div>
@@ -152,7 +190,7 @@ export const BuildConsole = ({ b, g }) => {
       {b.verb === "TOTEUTA" && (
         <div className="build-row">{btn("tallenna", b.save)}{btn("palauta edellinen", b.restore)}</div>
       )}
-      {b.verb !== "KUTSU" && (
+      {b.verb !== "KUTSU" && b.verb !== "EHDOTA" && (
         <div className="build-row">
           {btn("KYLLÄ", b.yes, !!b.next, { disabled: !b.next })}
           {btn("EI", b.no, false, { disabled: !b.verb })}

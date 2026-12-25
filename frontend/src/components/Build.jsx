@@ -47,7 +47,9 @@ export const useBuild = (saved, tiles, reload) => {
   const [next, setNext] = useState(null); // waiting for KYLLÄ: { text, parts }
   const [pick, setPick] = useState(null); // index of the thing being changed
   const [help, setHelp] = useState(false);
+  const [log, setLog] = useState([]); // what the wall screen shows
   const parts = draft || saved || [];
+  const say = (line) => setLog((l) => [...l, line].slice(-6));
   const reset = () => { setVerb(null); setNext(null); setPick(null); };
   const free = (t, skip) => !parts.some((p, i) => i !== skip && same(p, t));
   const firstFree = () => {
@@ -79,12 +81,14 @@ export const useBuild = (saved, tiles, reload) => {
     if (!next) return;
     setBack((b) => [...b, parts]);
     setDraft(next.parts);
+    say(`> ${next.text}  OK`);
     reset();
   };
   const undo = () => {
     if (next || verb) return reset();
     if (!back.length) return toast("Ei peruttavaa");
     setDraft(back[back.length - 1]);
+    say("> PERU");
     setBack((b) => b.slice(0, -1));
   };
   const run = async (call, done) => {
@@ -94,21 +98,22 @@ export const useBuild = (saved, tiles, reload) => {
       setDraft(null);
       setBack([]);
       reset();
+      say(`> ${done}`);
       toast(done);
     } catch (e) {
       toast.error(errText(e));
     }
   };
   return {
-    open, setOpen, parts, shown: next ? next.parts : parts, unsaved: !!draft, verb, next, pick, help, setHelp,
+    open, setOpen, log, parts, shown: next ? next.parts : parts, unsaved: !!draft, verb, next, pick, help, setHelp,
     selected: (next ? next.parts : parts)[pick] || null,
     choose: (v) => { reset(); setVerb(v); },
     build, tap, yes, no: reset, undo,
     rotate: () => change(pick, { rot: ((next?.parts || parts)[pick].rot + 1) % 4 }, "MUUTA > käännä"),
     paint: (color) => change(pick, { color }, `MUUTA > maalaa ${COLOR_NAMES[color]}`),
     remove: () => propose("MUUTA > poista", parts.filter((_, i) => i !== pick)),
-    save: () => run(() => api.roomBuild(parts), "Toteutettu: muut näkevät kuutiosi nyt näin"),
-    restore: () => run(() => api.roomBuildUndo(), "Edellinen versio palautettu"),
+    save: () => run(() => api.roomBuild(parts), "TOTEUTA > tallennettu"),
+    restore: () => run(() => api.roomBuildUndo(), "TOTEUTA > edellinen palautettu"),
   };
 };
 
@@ -150,5 +155,39 @@ export const BuildConsole = ({ b }) => {
       </div>
       {b.help && <p className="build-line">RAKENNA lisää, MUUTA siirtää ja maalaa, KYLLÄ hyväksyy, TOTEUTA tallentaa muiden nähtäville. PERU kumoaa edellisen.</p>}
     </div>
+  );
+};
+
+// The terminal on the left wall (x = 0): commands show up here, big enough to read across the room.
+export const SCREEN = { z0: 0.6, z1: 7.4, y0: 2.2, y1: 6.2 };
+export const onScreen = (surf) => surf?.place === "wall_x" && surf.z >= 0 && surf.z <= 7 && surf.y >= 2 && surf.y <= 5;
+
+export const WallScreen = ({ cam, lines }) => {
+  const { z0, z1, y0, y1 } = SCREEN;
+  const at = (y, z) => {
+    const c = cam.toCam([0.02, y, z]);
+    return c[2] > 0.3 ? cam.toScreen(c) : null;
+  };
+  const frame = [at(y0, z0), at(y0, z1), at(y1, z1), at(y1, z0)];
+  if (frame.some((p) => !p)) return null;
+  const step = (y1 - y0) / 8.5;
+  return (
+    <g className="wall-screen" data-testid="wall-screen">
+      <polygon points={frame.map((p) => p.join(",")).join(" ")} fill="#021004" stroke="#39ff14" strokeWidth="2" />
+      {lines.slice(-7).map((line, i) => {
+        // Each line gets its own slant, so the text follows the wall's perspective.
+        const y = y1 - step * (i + 1.3);
+        const o = at(y, z1 - 0.3);
+        const a = at(y, z0 + 0.3);
+        const d = at(y - step, z1 - 0.3);
+        if (!o || !a || !d) return null;
+        const m = [(a[0] - o[0]) / 340, (a[1] - o[1]) / 340, (d[0] - o[0]) / 22, (d[1] - o[1]) / 22, o[0], o[1]];
+        return (
+          <text key={`${i}-${line}`} transform={`matrix(${m.join(",")})`} fontSize="18" fontFamily="monospace" fill="#39ff14">
+            {line.slice(0, 31)}
+          </text>
+        );
+      })}
+    </g>
   );
 };

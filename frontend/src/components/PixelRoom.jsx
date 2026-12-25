@@ -7,7 +7,7 @@ import { PhotoCutout } from "./PhotoCutout";
 import { LIGHTS, LightPicker } from "./Light";
 import { FaceCamera } from "./FaceCamera";
 import { DigButton } from "./DigButton";
-import { BUILD_COLORS, BuildConsole, boxesOf, facesOf, useBuild } from "./Build";
+import { BUILD_COLORS, BuildConsole, boxesOf, facesOf, useBuild, WallScreen, onScreen } from "./Build";
 import { fetchAsDataUrl, localPics } from "../lib/localPics";
 
 // Your own pixel from the inside: a tiny square on the board opens into a huge, empty cube.
@@ -614,6 +614,8 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     // What the finger is on: a wall thing, the thing on top (if the finger is on it), the floor thing.
     const touched = onWall || (top && hitBox(top) ? top : base) || null;
     if (!pending && !sel) {
+      // Your own terminal: tapping the wall screen opens the console.
+      if (!visiting && !hall && !touched && onScreen(surf)) return b.setOpen(true);
       const arc = hall && sprites.find((q) => q.kind === "arcade");
       if (arc && Math.abs(sx - arc.bx) <= Math.max(arc.h * 0.3, 24) && sy >= arc.by - arc.h && sy <= arc.by) {
         if (nearArcade) setPlayOpen(true);
@@ -795,6 +797,12 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
             return <text x={x} y={y} textAnchor="middle" className="room-koppi-label">KOPPI</text>;
           })()}
         </g>
+        {!hall && (
+          <WallScreen cam={cam} lines={visiting
+            ? ["PICSELHUB", `> kuutio: ${room?.owner?.name || ""}`, `> rakennelmia: ${room?.build?.length || 0}`]
+            : ["PICSELHUB", ...(b.log.length ? b.log : ["> napauta tätä aloittaaksesi"]),
+              ...(building ? [`> ${b.next?.text || b.verb || "valitse sana"}${b.next ? " ?" : " _"}`] : [])]} />
+        )}
         {wallItems.map((it) => (
           <g key={it.id} className={`room-item wall${mark(it.id)}`} data-testid="room-wall-item">
             <image href={it.img} x="0" y="0" width="1" height="1" transform={wallMatrix(cam, it)}

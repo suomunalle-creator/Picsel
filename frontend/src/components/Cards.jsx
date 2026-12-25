@@ -8,6 +8,7 @@ import { LIGHTS, LightPicker } from "./Light";
 import { ACT_PREFIX, KeyQr, QrScanner, readQr } from "./Qr";
 import { InstallApp } from "./InstallApp";
 import { SendPic } from "./SendPic";
+import { SendMarkka } from "./SendMarkka";
 import { BuyFloor, FloorPrice } from "./Shop";
 
 const LABELS = {
@@ -94,6 +95,7 @@ export const PlayerCard = ({ player, square, refresh, onClose, onVisit, canMoveU
         <button className="px-btn ghost" onClick={onVisit} data-testid="pixel-card-visit">VIERAILE HUONEESSA</button>
       )}
       <SendPic player={player} refresh={refresh} />
+      <SendMarkka player={player} />
       {player.storeys > 1 && <p className="sub dim" data-testid="player-storeys">🏢 {player.storeys} kerrosta</p>}
       {canMoveUp && player.light !== "red" && player.stack_price > 0 && <BuyFloor player={player} refresh={refresh} />}
       {canMoveUp && player.light !== "red" && <MoveUp player={player} />}

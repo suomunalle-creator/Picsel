@@ -1,7 +1,8 @@
 // Shared screens: invite a house by its register code; after it accepts, both see the same lines.
 // Sharing a screen gives no right to build in another cube: a member may only propose a layout,
 // and it changes nothing until the owner accepts it.
-import { cleanBuild, HISTORY } from "./build-rules.js";
+import { cleanBuild } from "./build-rules.js";
+import { saveBuild } from "./build-history.js";
 import { cleanCode, newCode, GROUP_MAX, INVITE_DAYS, LINES, TEXT_MAX } from "./group-rules.js";
 
 export const GROUP_INDEXES = {
@@ -153,8 +154,8 @@ export const mountGroup = (api, { C, current, fail, newId, now, rateLimit, tiles
     const p = await C("build_proposals").findOne({ ...which, expire_at: { $gt: now() } });
     if (!p) fail(404, "Ehdotus ei ole enää voimassa");
     if (req.body?.accept === true) {
-      const history = [...(me.build_history || []), me.build || []].slice(-HISTORY);
-      await C("players").updateOne({ id: me.id }, { $set: { build: p.parts, build_history: history } });
+      const [from] = Object.values(await namesOf([which.from_id]));
+      await saveBuild(C, me, p.parts, { by: from || "?", what: "ehdotus hyväksytty", at: now() });
     }
     await C("build_proposals").deleteOne(which);
     res.json({ ok: true });

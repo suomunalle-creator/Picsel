@@ -21,8 +21,10 @@ import { mountDig } from "./dig.js";
 import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.js";
 import { mountShop } from "./shop.js";
 import { mountGuess, GUESS_INDEXES } from "./guess.js";
+import { cleanCode } from "./group-rules.js";
 import { mountGroup, leaveGroup, houseCode, drawMissingCodes, GROUP_INDEXES } from "./group.js";
-import { cleanBuild, HISTORY } from "./build-rules.js";
+import { cleanBuild } from "./build-rules.js";
+import { saveBuild } from "./build-history.js";
 import { mountMeter, countAi } from "./meter.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -2209,16 +2211,37 @@ api.post("/room/build", async (req, res) => {
   const parts = cleanBuild(req.body?.parts, tilesOf(me));
   if (!parts) fail(422, "Rakennelmaa ei voitu tallentaa");
   await rateLimit(req, "build", 300);
-  const history = [...(me.build_history || []), me.build || []].slice(-HISTORY);
-  await C("players").updateOne({ id: me.id }, { $set: { build: parts, build_history: history } });
+  // "from" tells whose layout this started as; only a real house code is written down.
+  const code = cleanCode(req.body?.from);
+  const source = code && await C("players").findOne({ house_code: code }, NO_ID);
+  await saveBuild(C, me, parts, { by: me.pixel_name || me.name, what: source ? `kopio talosta ${code}` : "tallennus", at: now() });
   res.json({ ok: true });
+});
+// The log of your own cube, newest first.
+api.get("/room/build/log", async (req, res) => {
+  const me = await current(req);
+  res.set("Cache-Control", "no-store").json({ log: [...(me.build_log || [])].reverse() });
+});
+// KOPIOI: another house's layout into your own console. Allowed for your screen group,
+// and otherwise only when you could walk in and look (same rules as visiting).
+api.get("/room/build/copy/:code", async (req, res) => {
+  const me = await current(req);
+  await rateLimit(req, "build_copy", 60);
+  const code = cleanCode(req.params.code);
+  if (!code) fail(422, "Tunnus on muotoa ABC-123");
+  const source = await C("players").findOne({ house_code: code }, NO_ID);
+  if (!source) fail(404, "Tunnuksella ei löydy taloa");
+  if (source.id === me.id) fail(422, "Se on oma tunnuksesi");
+  const group = await C("screen_groups").findOne({ members: me.id });
+  if (!group?.members.includes(source.id)) await roomOwner({ query: { owner: source.id } }, me);
+  res.set("Cache-Control", "no-store").json({ code, name: source.pixel_name || source.name, build: source.build || [] });
 });
 api.post("/room/build/undo", async (req, res) => {
   const me = await current(req);
   const history = [...(me.build_history || [])];
   if (!history.length) fail(409, "Aiempaa versiota ei ole");
   const build = history.pop();
-  await C("players").updateOne({ id: me.id }, { $set: { build, build_history: history } });
+  await saveBuild(C, me, build, { by: me.pixel_name || me.name, what: "palautus", at: now() }, history);
   res.json({ ok: true });
 });
 

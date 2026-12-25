@@ -91,3 +91,7 @@ The phone tests (`tests/test_phone.py`) need a second server with `SMS_PROVIDER=
 and the same `SMS_TEST_CODE` in the pytest environment; nothing is sent in test mode.
 Run the main suite against a server with `ACTIVATION=off`; `tests/test_activation.py` needs one with
 activation on (and MONGO_URL + DB_NAME in the pytest environment).
+
+## Lisenssi ja osallistuminen
+
+GNU AGPL v3 tai uudempi, katso [LICENSE](LICENSE). Ohjeet osallistujille: [CONTRIBUTING.md](CONTRIBUTING.md).

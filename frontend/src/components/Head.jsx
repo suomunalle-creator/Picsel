@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
@@ -8,7 +8,15 @@ const SHORT = 30;
 
 export const useHead = () => {
   const [data, setData] = useState(null);
-  const load = useCallback(() => api.head().then(setData).catch(() => {}), []);
+  // The pixels come only when they have changed; otherwise the ones we have are kept.
+  const seen = useRef({ tag: "", pixels: [] });
+  const load = useCallback(() => api.head(seen.current.tag).then((d) => {
+    if (d.visit) {
+      if (d.visit.pixels) seen.current = { tag: `${d.visit.id}.${d.visit.version}`, pixels: d.visit.pixels };
+      d.visit.pixels = seen.current.pixels;
+    }
+    setData(d);
+  }).catch(() => {}), []);
   useEffect(() => {
     load();
     const id = setInterval(load, POLL);
@@ -35,6 +43,10 @@ export const useHead = () => {
     },
     answer: (id, accept) => run(() => api.headAnswer(id, accept)),
     say: (text) => run(() => api.headSay(data.visit.id, text)),
+    own: () => run(() => api.headOwn()),
+    build: (at, color, remove) => run(() => api.headBuild(data.visit.id, at, color, remove)),
+    askBuild: () => run(() => api.headBuildAsk(data.visit.id)),
+    answerBuild: (allow) => run(() => api.headBuildAnswer(data.visit.id, allow)),
     typing: () => api.headTyping(data.visit.id).then(load).catch(() => {}),
     move: (x, y) => run(() => api.headMove(data.visit.id, x, y)),
     leave: () => run(() => api.headLeave(data.visit.id)),
@@ -49,6 +61,39 @@ const FARTHEST = 0.1;
 const CLOSEST = 600; // close enough to look at small details of what gets built
 const FIGURE_MAX = 36; // pixels: the people stay small however close the view goes
 const LIGHT = 10; // metres a head lights around itself
+const PIXEL = 0.25; // metres: the edge of one building pixel
+const PAINT = ["#39ff14", "#2de2e6", "#ff3b8d", "#ffd21f", "#ffffff", "#ff7b00"];
+const TURN = Math.PI / 8;
+// The six faces of a pixel cube: which neighbour it looks at, and its corners.
+const FACES = [
+  [[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
+  [[0, 1, 0], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]]], [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+  [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]],
+];
+// A view without perspective, turned by yaw around the upright and by pitch over the level.
+// x runs right, y down and z towards the viewer; depth grows towards the viewer.
+const viewOf = (cam, turn, mid) => {
+  const [ca, sa, cb, sb] = [Math.cos(turn.yaw), Math.sin(turn.yaw), Math.cos(turn.pitch), Math.sin(turn.pitch)];
+  const spin = (x, y, z) => {
+    const x1 = x * ca + z * sa;
+    const z1 = -x * sa + z * ca;
+    return [x1, y * cb + z1 * sb, -y * sb + z1 * cb];
+  };
+  const at = (x, y, z = 0) => {
+    const [X, Y] = spin(x - cam.x, y - cam.y, z);
+    return [mid[0] + X * cam.k, mid[1] + Y * cam.k];
+  };
+  // The point on the flat layer z = layer that is under a screen point, or null when seen edge-on.
+  const onLayer = (sx, sy, layer) => {
+    const X = (sx - mid[0]) / cam.k - layer * sa;
+    const Y = (sy - mid[1]) / cam.k - layer * ca * sb;
+    if (Math.abs(ca) < 0.2 || Math.abs(cb) < 0.2) return null;
+    const dx = X / ca;
+    const dy = (Y + dx * sa * sb) / cb;
+    return [dx + cam.x, dy + cam.y];
+  };
+  return { at, onLayer, spin };
+};
 
 // A speech bubble growing out of a head. `lift` raises it so that two close bubbles never overlap.
 const Bubble = ({ x, y, text, color, lift }) => {
@@ -72,6 +117,10 @@ export const HeadSpace = ({ head, Figure }) => {
   const [text, setText] = useState("");
   const [size, setSize] = useState({ W: window.innerWidth, H: window.innerHeight });
   const [, setFrame] = useState(0);
+  const [turn, setTurn] = useState({ yaw: 0, pitch: 0 });
+  const [tool, setTool] = useState(""); // "" = float around, "add" or "remove" pixels
+  const [color, setColor] = useState(0);
+  const [layer, setLayer] = useState(0); // how deep a pixel goes when tapped into empty space
   const shown = useRef({}); // where each figure is drawn right now, gliding towards where it is
   const people = useRef([]);
   people.current = v?.people || [];
@@ -81,6 +130,9 @@ export const HeadSpace = ({ head, Figure }) => {
   useEffect(() => {
     if (!open) {
       shown.current = {};
+      setTurn({ yaw: 0, pitch: 0 });
+      setTool("");
+      setLayer(0);
       setCam({ x: 0, y: 0, k: START });
       return undefined;
     }
@@ -92,20 +144,28 @@ export const HeadSpace = ({ head, Figure }) => {
       raf = requestAnimationFrame(step);
       if (t - last < 33) return;
       last = t;
+      let moved = false;
       people.current.forEach((p) => {
+        if (!shown.current[p.id] || Math.hypot(p.x - shown.current[p.id].x, p.y - shown.current[p.id].y) > 0.01) moved = true;
+        else return;
         const c = shown.current[p.id] || { x: p.x, y: p.y };
         shown.current[p.id] = { x: c.x + (p.x - c.x) * 0.08, y: c.y + (p.y - c.y) * 0.08 };
       });
-      setFrame((n) => n + 1);
+      if (moved) setFrame((n) => n + 1);
     };
     raf = requestAnimationFrame(step);
     return () => { window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
   }, [open]);
+  const pixels = v?.pixels;
+  const filled = useMemo(() => new Set((pixels || []).map((p) => p.k)), [pixels]);
   if (!v) return null;
   const { W, H } = size;
   const limit = (k) => Math.max(FARTHEST, Math.min(CLOSEST, k));
   const mid = [W / 2, H * 0.45];
-  const at = (x, y, c = cam) => [mid[0] + (x - c.x) * c.k, mid[1] + (y - c.y) * c.k];
+  const view = viewOf(cam, turn, mid);
+  const at = view.at;
+  const canBuild = v.mine || v.building === "yes";
+  const building = canBuild && !!tool;
   // Zoom keeping the point under the fingers where it is.
   const zoomAt = (c, factor, sx, sy) => {
     const k = limit(c.k * factor);
@@ -140,13 +200,38 @@ export const HeadSpace = ({ head, Figure }) => {
   const up = (e) => {
     const g = gesture.current;
     fingers.current.delete(e.pointerId);
-    if (g && !g.moved && e.type === "pointerup") head.move(cam.x + (e.clientX - mid[0]) / cam.k, cam.y + (e.clientY - mid[1]) / cam.k);
+    if (g && !g.moved && e.type === "pointerup") tap(e.clientX, e.clientY);
     if (fingers.current.size) begin(true);
     else gesture.current = null;
+  };
+  // A tap floats you there, or in building adds or removes a pixel.
+  const tap = (sx, sy) => {
+    const hit = document.elementFromPoint?.(sx, sy)?.dataset?.pixel;
+    if (building && tool === "remove") {
+      if (hit) head.build(hit.split("|")[0].split(",").map(Number), 0, true);
+      return;
+    }
+    if (building && hit) {
+      // Onto the face that was tapped.
+      const [k, face] = hit.split("|");
+      const n = FACES[Number(face)][0];
+      head.build(k.split(",").map((value, i) => Number(value) + n[i]), color, false);
+      return;
+    }
+    const p = view.onLayer(sx, sy, building ? (layer + 0.5) * PIXEL : 0);
+    if (!p) return toast("Käännä näkymää suoremmaksi");
+    if (building) head.build([Math.floor(p[0] / PIXEL), Math.floor(p[1] / PIXEL), layer], color, false);
+    else head.move(p[0], p[1]);
+  };
+  const startBuild = () => {
+    const me = shown.current[v.me] || { x: 0, y: 0 };
+    setTool("add");
+    setCam((c) => ({ x: me.x + 1.5, y: me.y, k: Math.max(c.k, 110) }));
   };
   const zoomBy = (factor) => setCam((c) => zoomAt(c, factor, mid[0], mid[1]));
   const home = () => {
     const p = shown.current[v.me];
+    setTurn({ yaw: 0, pitch: 0 });
     if (p) setCam({ x: p.x, y: p.y, k: START });
   };
   const place = (p) => shown.current[p.id] || p;
@@ -159,6 +244,26 @@ export const HeadSpace = ({ head, Figure }) => {
     .sort((a, b) => a.line.at.localeCompare(b.line.at))
     .map((b) => ({ ...b, xy: at(place(b.p).x, place(b.p).y) }));
   const unit = [0.1, 1, 10, 100, 1000].find((u) => u * cam.k >= 40) || 1000;
+  // Pixels show in the light of the heads and fade into the dark beyond it. Far ones first.
+  const lights = v.people.map((p) => place(p));
+  const faces = [];
+  (v.pixels || []).forEach(({ k, c }) => {
+    const g = k.split(",").map(Number);
+    const [sx, sy] = at((g[0] + 0.5) * PIXEL, (g[1] + 0.5) * PIXEL, (g[2] + 0.5) * PIXEL);
+    const edge = PIXEL * cam.k;
+    if (sx < -edge || sy < -edge || sx > W + edge || sy > H + edge) return;
+    const far = Math.min(...lights.map((l) => Math.hypot((g[0] + 0.5) * PIXEL - l.x, (g[1] + 0.5) * PIXEL - l.y, (g[2] + 0.5) * PIXEL)));
+    const lit = Math.max(0.12, Math.min(1, 1.5 - far / LIGHT));
+    FACES.forEach(([n, corners], i) => {
+      const depth = view.spin(...n)[2];
+      if (depth <= 0.01 || filled.has(`${g[0] + n[0]},${g[1] + n[1]},${g[2] + n[2]}`)) return;
+      const mean = view.spin((g[0] + 0.5 + n[0] / 2) * PIXEL - cam.x, (g[1] + 0.5 + n[1] / 2) * PIXEL - cam.y, (g[2] + 0.5 + n[2] / 2) * PIXEL)[2];
+      faces.push({ key: `${k}|${i}`, mean, c, lit,
+        points: corners.map((o) => at((g[0] + o[0]) * PIXEL, (g[1] + o[1]) * PIXEL, (g[2] + o[2]) * PIXEL).join(",")).join(" ") });
+    });
+  });
+  faces.sort((a, b) => a.mean - b.mean);
+  const turnBy = (yaw, pitch) => setTurn((t) => ({ yaw: t.yaw + yaw, pitch: Math.max(-1.2, Math.min(1.2, t.pitch + pitch)) }));
   const send = (e) => {
     e.preventDefault();
     if (text.trim()) head.say(text).then((ok) => ok && setText(""));
@@ -168,6 +273,10 @@ export const HeadSpace = ({ head, Figure }) => {
       <svg width={W} height={H} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
         onWheel={(e) => { const z = Math.exp(-e.deltaY * 0.002); setCam((c) => zoomAt(c, z, e.clientX, e.clientY)); }}>
         <rect width={W} height={H} fill="#000" />
+        {faces.map((face) => (
+          <polygon key={face.key} data-pixel={face.key} points={face.points} fill="#050308" stroke={PAINT[face.c]} strokeOpacity={face.lit}
+            strokeWidth={Math.max(0.6, Math.min(3, cam.k * 0.012))} strokeLinejoin="round" />
+        ))}
         {v.people.map((p) => {
           const [x, y] = at(place(p).x, place(p).y);
           return <circle key={p.id} className="head-glow" cx={x} cy={y - tall * 0.34} r={Math.max(10, LIGHT * cam.k * 0.7)} fill={p.color} />;
@@ -191,19 +300,51 @@ export const HeadSpace = ({ head, Figure }) => {
           const lift = close ? 24 + Math.max(0, xy[1] - other[1]) : 0;
           return <Bubble key={`${p.id}-${line.at}`} x={xy[0]} y={xy[1] - Math.max(4, tall / 2) - 3} text={line.text} color={p.color} lift={lift} />;
         })}
-        <g className="head-scale" transform={`translate(12 ${H - 72})`}>
+        <g className="head-scale" transform="translate(12 128)">
           <path d={`M0,-4 V0 H${unit * cam.k} V-4`} fill="none" stroke="#9aa" />
           <text y="-8" fontSize="10" fontFamily="monospace" fill="#9aa">{unit >= 1000 ? "1 km" : unit < 1 ? "10 cm" : `${unit} m`}</text>
         </g>
       </svg>
       <div className="head-top">
         <span>{v.mine ? "Sinun pääsi" : `${v.people[0].name}: pää`}</span>
-        <button type="button" className="px-btn" onClick={head.leave}>{v.mine ? "LOPETA VIERAILU" : "ULOS PÄÄSTÄ"}</button>
+        <button type="button" className="px-btn" onClick={head.leave}>{v.solo ? "ULOS PÄÄSTÄ" : v.mine ? "LOPETA VIERAILU" : "ULOS PÄÄSTÄ"}</button>
       </div>
       <div className="head-zoom">
         <button type="button" className="px-btn" onClick={() => zoomBy(2)} aria-label="Lähennä">+</button>
         <button type="button" className="px-btn" onClick={() => zoomBy(0.5)} aria-label="Loitonna">−</button>
         <button type="button" className="px-btn" onClick={home} aria-label="Palaa omaan hahmoon">⌂</button>
+      </div>
+      <div className="head-build">
+        {!v.mine && v.building === "" && <button type="button" className="px-btn" onClick={head.askBuild}>KYSY LUPA RAKENTAA</button>}
+        {!v.mine && v.building === "asked" && <span>Odotetaan omistajan päätöstä</span>}
+        {v.mine && v.building === "asked" && (
+          <>
+            <span>{v.people.find((p) => p.id !== v.me)?.name} haluaa rakentaa</span>
+            <button type="button" className="px-btn" onClick={() => head.answerBuild(true)}>KYLLÄ</button>
+            <button type="button" className="px-btn ghost" onClick={() => head.answerBuild(false)}>EI</button>
+          </>
+        )}
+        {v.mine && v.building === "yes" && <button type="button" className="px-btn ghost" onClick={() => head.answerBuild(false)}>LOPETA VIERAAN RAKENNUSLUPA</button>}
+        {canBuild && !tool && <button type="button" className="px-btn" onClick={startBuild}>RAKENNA</button>}
+        {building && (
+          <>
+            <button type="button" className={`px-btn${tool === "add" ? "" : " ghost"}`} onClick={() => setTool("add")}>LISÄÄ</button>
+            <button type="button" className={`px-btn${tool === "remove" ? "" : " ghost"}`} onClick={() => setTool("remove")}>POISTA</button>
+            <button type="button" className="px-btn ghost" onClick={() => setTool("")}>VALMIS</button>
+            {PAINT.map((c, i) => (
+              <button type="button" key={c} className="build-swatch" aria-label={`Väri ${i + 1}`} style={{ background: c, opacity: color === i ? 1 : 0.35 }} onClick={() => setColor(i)} />
+            ))}
+            <button type="button" className="px-btn ghost" onClick={() => setLayer((n) => n - 1)} aria-label="Syvemmälle">SYVEMMÄLLE</button>
+            <button type="button" className="px-btn ghost" onClick={() => setLayer((n) => n + 1)} aria-label="Lähemmäs">LÄHEMMÄS</button>
+            <span>kerros {layer}</span>
+          </>
+        )}
+      </div>
+      <div className="head-turn">
+        <button type="button" className="px-btn" onClick={() => turnBy(-TURN, 0)} aria-label="Käännä vasemmalle">◀</button>
+        <button type="button" className="px-btn" onClick={() => turnBy(TURN, 0)} aria-label="Käännä oikealle">▶</button>
+        <button type="button" className="px-btn" onClick={() => turnBy(0, TURN)} aria-label="Katso ylempää">▲</button>
+        <button type="button" className="px-btn" onClick={() => turnBy(0, -TURN)} aria-label="Katso alempaa">▼</button>
       </div>
       <form className="head-say" onSubmit={send}>
         <input className="group-input" value={text} onChange={(e) => {

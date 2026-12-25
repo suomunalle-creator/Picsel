@@ -7,6 +7,12 @@ export const LINES = 10;
 export const TEXT_MAX = 120;
 export const WORLD = 1e9; // metres: no walls to meet, this only keeps the numbers sensible
 
+// Building in a head: small outlined pixel cubes on a grid. They belong to the owner of the head.
+export const PIXELS_MAX = 4000;
+export const REACH = 100000; // grid steps from the middle
+export const COLORS = 6;
+export const pixelKey = (p) => (Array.isArray(p) && p.length === 3 && p.every((n) => Number.isInteger(n) && Math.abs(n) <= REACH) ? p.join(",") : null);
+
 export const HEAD_INDEXES = {
   head_visits: [[{ id: 1 }, { name: "id", unique: true }], [{ guest_id: 1 }, { name: "guest", unique: true }],
     [{ owner_id: 1 }, { name: "owner" }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
@@ -40,19 +46,27 @@ export const mountHead = (api, { C, current, fail, newId, now, rateLimit }) => {
     const me = await current(req);
     res.set("Cache-Control", "no-store");
     const all = await C("head_visits").find({ $or: [{ owner_id: me.id }, { guest_id: me.id }], ...live() }).limit(20).toArray();
-    const open = all.find((v) => v.status === "open");
+    const solo = (v) => v.owner_id === v.guest_id;
+    // A visit with someone else comes before being alone in your own head.
+    const open = all.find((v) => v.status === "open" && !solo(v)) || all.find((v) => v.status === "open");
+    const asks = await Promise.all(all.filter((v) => v.owner_id === me.id && v.status === "asked")
+      .map(async (v) => ({ id: v.id, name: (await person(v.guest_id)).name })));
     if (open) {
       await C("head_visits").updateOne({ id: open.id }, { $set: { expire_at: later(KEEP_MS) } });
-      const people = await Promise.all([open.owner_id, open.guest_id].map(person));
+      const people = await Promise.all([...new Set([open.owner_id, open.guest_id])].map(person));
+      const owner = await C("players").findOne({ id: open.owner_id });
+      const version = owner?.head_build_v || 0;
       return res.json({
-        visit: { id: open.id, mine: open.owner_id === me.id, me: me.id,
+        visit: { id: open.id, mine: open.owner_id === me.id, me: me.id, solo: solo(open),
+          // "asked": the guest is waiting for the owner; "yes": the guest may build during this visit.
+          building: open.building || "",
+          // The pixels are only sent when they have changed.
+          version, pixels: String(req.query?.v) === `${open.id}.${version}` ? null : (owner?.head_build || []),
           people: people.map((p) => ({ ...p, ...(open.pos?.[p.id] || { x: 0, y: 0 }) })),
           lines: (open.lines || []).map((l) => ({ from_id: l.from_id, text: l.text, at: l.at })) },
-        asks: [], waiting: null,
+        asks, waiting: null,
       });
     }
-    const asks = await Promise.all(all.filter((v) => v.owner_id === me.id)
-      .map(async (v) => ({ id: v.id, name: (await person(v.guest_id)).name })));
     const sent = all.find((v) => v.guest_id === me.id);
     res.json({ visit: null, asks, waiting: sent ? { id: sent.id, name: (await person(sent.owner_id)).name } : null });
   });
@@ -81,11 +95,23 @@ export const mountHead = (api, { C, current, fail, newId, now, rateLimit }) => {
       await C("head_visits").deleteOne({ id: v.id });
       return res.json({ ok: true });
     }
-    // Two only: not while you are in another visit yourself.
+    // Two only: not while you are with someone else. Being alone in your own head ends here.
+    await C("head_visits").deleteMany({ owner_id: me.id, guest_id: me.id });
     const other = await C("head_visits").findOne({ $or: [{ owner_id: me.id }, { guest_id: me.id }], status: "open", ...live() });
     if (other) fail(409, "Sinulla on jo vierailu käynnissä");
     await C("head_visits").updateOne({ id: v.id, status: "asked" },
       { $set: { status: "open", expire_at: later(KEEP_MS), pos: { [me.id]: { x: 2, y: 0 }, [v.guest_id]: { x: -2, y: 0 } } } });
+    res.json({ ok: true });
+  });
+
+  // Into your own head, alone.
+  api.post("/head/own", async (req, res) => {
+    const me = await player(req);
+    const busy = await C("head_visits").findOne({ $or: [{ owner_id: me.id }, { guest_id: me.id }], status: "open", ...live() });
+    if (busy) return res.json({ ok: true });
+    await C("head_visits").deleteMany({ guest_id: me.id });
+    await C("head_visits").insertOne({ id: newId(), owner_id: me.id, guest_id: me.id, status: "open", lines: [],
+      pos: { [me.id]: { x: 0, y: 0 } }, expire_at: later(KEEP_MS) });
     res.json({ ok: true });
   });
 
@@ -118,6 +144,40 @@ export const mountHead = (api, { C, current, fail, newId, now, rateLimit }) => {
     const y = clampPos(req.body?.y);
     if (x === null || y === null) fail(422, "Virheellinen paikka");
     await C("head_visits").updateOne({ id: v.id }, { $set: { [`pos.${me.id}`]: { x, y } } });
+    res.json({ ok: true });
+  });
+
+  // The guest asks to build; the owner decides, and can take the permission back.
+  api.post("/head/build/ask", async (req, res) => {
+    const { me, v } = await inside(req);
+    if (v.owner_id === me.id) fail(422, "Tämä on oma pääsi");
+    if (v.building !== "yes") await C("head_visits").updateOne({ id: v.id }, { $set: { building: "asked" } });
+    res.json({ ok: true });
+  });
+
+  api.post("/head/build/answer", async (req, res) => {
+    const { me, v } = await inside(req);
+    if (v.owner_id !== me.id) fail(403, "Vain pään omistaja päättää");
+    await C("head_visits").updateOne({ id: v.id }, { $set: { building: req.body?.allow === true ? "yes" : "" } });
+    res.json({ ok: true });
+  });
+
+  api.post("/head/build", async (req, res) => {
+    const { me, v } = await inside(req);
+    if (v.owner_id !== me.id && v.building !== "yes") fail(403, "Kysy ensin omistajalta lupa rakentaa");
+    await rateLimit(req, "head_build", 3000);
+    const add = req.body?.remove !== true;
+    const k = pixelKey(req.body?.at);
+    const c = req.body?.color;
+    if (!k || (add && !(Number.isInteger(c) && c >= 0 && c < COLORS))) fail(422, "Virheellinen pikseli");
+    if (add) {
+      // Both limits are part of the update, so two builders cannot overrun them.
+      const r = await C("players").updateOne({ id: v.owner_id, "head_build.k": { $ne: k }, [`head_build.${PIXELS_MAX - 1}`]: { $exists: false } },
+        { $push: { head_build: { k, c } }, $inc: { head_build_v: 1 } });
+      if (!r.modifiedCount) fail(409, "Tähän ei mahdu pikseliä");
+    } else {
+      await C("players").updateOne({ id: v.owner_id }, { $pull: { head_build: { k } }, $inc: { head_build_v: 1 } });
+    }
     res.json({ ok: true });
   });
 

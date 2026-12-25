@@ -41,28 +41,14 @@ export const useHead = () => {
   };
 };
 
-// The cave is measured in metres. A person is 1.8 m tall; the walls are about 1.5 km away.
-export const CAVE = 1500;
+// The space is measured in metres and starts empty: no walls, nothing ready-made. A person is
+// 1.8 m tall. Whatever there will be, the players build.
 const PERSON = 1.8;
 const START = 25; // pixels per metre on arrival
-const CLOSEST = 90;
-
-// The same "random" numbers every time, so both see the same cave.
-const rnd = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-// Ragged rock walls: layers of the same kind of outline, the nearer ones darker and tighter.
-const WALLS = [[1.5, "#2a2233"], [1.22, "#1a1522"], [1, "#000"]].map(([size, fill], layer) => ({
-  fill,
-  pts: Array.from({ length: 140 }, (_, i) => {
-    const angle = (i / 140) * Math.PI * 2;
-    const r = CAVE * size * (0.9 + 0.22 * rnd(i + layer * 500) + 0.1 * Math.sin(angle * 5 + layer));
-    return [Math.cos(angle) * r, Math.sin(angle) * r * 0.75];
-  }),
-}));
-// Dust at three scales, so that there is always something to judge size and movement by.
-const DUST = [4, 40, 400].map((tile, layer) => ({
-  tile,
-  grains: Array.from({ length: 12 }, (_, i) => ({ x: rnd(i + layer * 50) * tile, y: rnd(i + layer * 50 + 25) * tile })),
-}));
+const FARTHEST = 0.1;
+const CLOSEST = 600; // close enough to look at small details of what gets built
+const FIGURE_MAX = 36; // pixels: the people stay small however close the view goes
+const LIGHT = 10; // metres a head lights around itself
 
 // A speech bubble growing out of a head. `lift` raises it so that two close bubbles never overlap.
 const Bubble = ({ x, y, text, color, lift }) => {
@@ -117,8 +103,7 @@ export const HeadSpace = ({ head, Figure }) => {
   }, [open]);
   if (!v) return null;
   const { W, H } = size;
-  const farthest = Math.min(W, H) / (CAVE * 2.6);
-  const limit = (k) => Math.max(farthest, Math.min(CLOSEST, k));
+  const limit = (k) => Math.max(FARTHEST, Math.min(CLOSEST, k));
   const mid = [W / 2, H * 0.45];
   const at = (x, y, c = cam) => [mid[0] + (x - c.x) * c.k, mid[1] + (y - c.y) * c.k];
   // Zoom keeping the point under the fingers where it is.
@@ -165,7 +150,7 @@ export const HeadSpace = ({ head, Figure }) => {
     if (p) setCam({ x: p.x, y: p.y, k: START });
   };
   const place = (p) => shown.current[p.id] || p;
-  const tall = PERSON * cam.k; // a person's height on the screen
+  const tall = Math.min(FIGURE_MAX, PERSON * cam.k); // a person's height on the screen
   const [one, two] = v.people.map((p) => at(place(p).x, place(p).y));
   const together = tall < 7 && !!two && Math.hypot(one[0] - two[0], one[1] - two[1]) < 40;
   // The latest line of each figure stays until its writer starts a new one; older one first, so that the newer is raised.
@@ -173,7 +158,7 @@ export const HeadSpace = ({ head, Figure }) => {
     .filter((b) => b.line)
     .sort((a, b) => a.line.at.localeCompare(b.line.at))
     .map((b) => ({ ...b, xy: at(place(b.p).x, place(b.p).y) }));
-  const unit = [1, 10, 100, 1000].find((u) => u * cam.k >= 40) || 1000;
+  const unit = [0.1, 1, 10, 100, 1000].find((u) => u * cam.k >= 40) || 1000;
   const send = (e) => {
     e.preventDefault();
     if (text.trim()) head.say(text).then((ok) => ok && setText(""));
@@ -182,22 +167,10 @@ export const HeadSpace = ({ head, Figure }) => {
     <div className="head-space" data-testid="head-space">
       <svg width={W} height={H} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
         onWheel={(e) => { const z = Math.exp(-e.deltaY * 0.002); setCam((c) => zoomAt(c, z, e.clientX, e.clientY)); }}>
-        <rect width={W} height={H} fill="#3a3046" />
-        {WALLS.map((w) => <polygon key={w.fill} fill={w.fill} points={w.pts.map(([x, y]) => at(x, y).join(",")).join(" ")} />)}
-        {DUST.map((layer) => {
-          const step = layer.tile * cam.k; // one tile of dust on the screen
-          if (step < 90 || step > 3000) return null;
-          const [left, top] = [cam.x - mid[0] / cam.k, cam.y - mid[1] / cam.k];
-          const cols = Math.ceil(W / step) + 1;
-          const rows = Math.ceil(H / step) + 1;
-          return Array.from({ length: cols * rows }, (_, n) => {
-            const ox = (Math.floor(left / layer.tile) + (n % cols)) * layer.tile;
-            const oy = (Math.floor(top / layer.tile) + Math.floor(n / cols)) * layer.tile;
-            return layer.grains.map((g, i) => {
-              const [x, y] = at(ox + g.x, oy + g.y);
-              return <circle key={`${layer.tile}-${n}-${i}`} cx={x} cy={y} r="1" fill="#fff" opacity="0.35" />;
-            });
-          });
+        <rect width={W} height={H} fill="#000" />
+        {v.people.map((p) => {
+          const [x, y] = at(place(p).x, place(p).y);
+          return <circle key={p.id} className="head-glow" cx={x} cy={y - tall * 0.34} r={Math.max(10, LIGHT * cam.k * 0.7)} fill={p.color} />;
         })}
         {v.people.map((p, i) => {
           const [x, y] = at(place(p).x, place(p).y);
@@ -220,7 +193,7 @@ export const HeadSpace = ({ head, Figure }) => {
         })}
         <g className="head-scale" transform={`translate(12 ${H - 72})`}>
           <path d={`M0,-4 V0 H${unit * cam.k} V-4`} fill="none" stroke="#9aa" />
-          <text y="-8" fontSize="10" fontFamily="monospace" fill="#9aa">{unit >= 1000 ? "1 km" : `${unit} m`}</text>
+          <text y="-8" fontSize="10" fontFamily="monospace" fill="#9aa">{unit >= 1000 ? "1 km" : unit < 1 ? "10 cm" : `${unit} m`}</text>
         </g>
       </svg>
       <div className="head-top">

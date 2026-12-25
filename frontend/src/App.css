@@ -676,3 +676,4 @@
 /* Inside a head the colours turn over: a coloured head, a black stick body you can only just make out. */
 .head-figure .stick line, .head-figure .stick path { stroke: #000; filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)); }
 .head-figure .stick ellipse { fill: var(--c); stroke: var(--c); }
+.head-glow { opacity: 0.09; filter: blur(14px); pointer-events: none; }

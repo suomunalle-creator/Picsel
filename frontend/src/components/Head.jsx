@@ -41,7 +41,8 @@ export const useHead = () => {
   };
 };
 
-// The cave is measured in metres. A person is 1.8 m tall; the walls are about 1.5 km away.
+// The cave is measured in metres. A person is 1.8 m tall; the walls look about 1.5 km away and
+// stay there however far you float: there is nothing to run into.
 export const CAVE = 1500;
 const PERSON = 1.8;
 const START = 25; // pixels per metre on arrival
@@ -51,13 +52,16 @@ const CLOSEST = 90;
 const rnd = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 // Ragged rock walls: layers of the same kind of outline, the nearer ones darker and tighter.
 const WALLS = [[1.5, "#2a2233"], [1.22, "#1a1522"], [1, "#000"]].map(([size, fill], layer) => ({
-  fill,
-  pts: Array.from({ length: 140 }, (_, i) => {
-    const angle = (i / 140) * Math.PI * 2;
-    const r = CAVE * size * (0.9 + 0.22 * rnd(i + layer * 500) + 0.1 * Math.sin(angle * 5 + layer));
-    return [Math.cos(angle) * r, Math.sin(angle) * r * 0.75];
-  }),
+  fill, size, layer,
+  rough: Array.from({ length: 140 }, (_, i) => 0.22 * rnd(i + layer * 500)),
 }));
+// The outline around the viewer, in metres from the middle of the view. Its shape slowly changes
+// with the place, so travelling looks like passing rock.
+const outline = ({ size, layer, rough }, cx, cy) => rough.map((r0, i) => {
+  const angle = (i / rough.length) * Math.PI * 2;
+  const r = CAVE * size * (0.9 + r0 + 0.1 * Math.sin(angle * 5 + layer + cx / 700) + 0.08 * Math.sin(angle * 9 - cy / 500));
+  return [Math.cos(angle) * r, Math.sin(angle) * r * 0.75];
+});
 // Dust at three scales, so that there is always something to judge size and movement by.
 const DUST = [4, 40, 400].map((tile, layer) => ({
   tile,
@@ -183,7 +187,7 @@ export const HeadSpace = ({ head, Figure }) => {
       <svg width={W} height={H} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}
         onWheel={(e) => { const z = Math.exp(-e.deltaY * 0.002); setCam((c) => zoomAt(c, z, e.clientX, e.clientY)); }}>
         <rect width={W} height={H} fill="#3a3046" />
-        {WALLS.map((w) => <polygon key={w.fill} fill={w.fill} points={w.pts.map(([x, y]) => at(x, y).join(",")).join(" ")} />)}
+        {WALLS.map((w) => <polygon key={w.fill} fill={w.fill} points={outline(w, cam.x, cam.y).map(([x, y]) => `${mid[0] + x * cam.k},${mid[1] + y * cam.k}`).join(" ")} />)}
         {DUST.map((layer) => {
           const step = layer.tile * cam.k; // one tile of dust on the screen
           if (step < 90 || step > 3000) return null;

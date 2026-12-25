@@ -5,7 +5,7 @@ export const ASK_MS = 60 * 1000;
 export const KEEP_MS = 60 * 1000;
 export const LINES = 10;
 export const TEXT_MAX = 120;
-export const WORLD = 1500; // metres from the middle of the cave to its walls
+export const WORLD = 1e9; // metres: no walls to meet, this only keeps the numbers sensible
 
 export const HEAD_INDEXES = {
   head_visits: [[{ id: 1 }, { name: "id", unique: true }], [{ guest_id: 1 }, { name: "guest", unique: true }],

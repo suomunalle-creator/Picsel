@@ -28,6 +28,8 @@ export const useGroup = (active) => {
     members: data?.members || [],
     invites: data?.invites || [],
     lines: data?.lines || [],
+    proposals: data?.proposals || [],
+    decide: (fromId, accept) => run(() => api.groupDecide(fromId, accept)),
     grouped,
     invite: async (code) => {
       const r = await run(() => api.groupInvite(code));
@@ -74,6 +76,38 @@ export const GroupPanel = ({ g, onSent }) => {
           <button type="button" className="px-btn ghost" onClick={g.leave}>POISTU RYHMÄSTÄ</button>
         </>
       )}
+    </div>
+  );
+};
+
+// EHDOTA: draw up a change for a mate's cube in your own cube, or answer a proposal made to you.
+export const ProposePanel = ({ g, b }) => {
+  const mates = g.members.filter((m) => !m.me);
+  return (
+    <div className="group-panel" data-testid="propose-panel">
+      {!b.target && g.proposals.map((p) => (
+        <div className="group-panel" key={p.from_id}>
+          <p className="build-line">{p.name} ehdottaa muutosta{p.stale ? " · HUOM: olet muokannut kuutiotasi sen jälkeen" : ""}</p>
+          <div className="build-row">
+            <button type="button" className="px-btn ghost" onClick={() => b.look(p)}>KATSO</button>
+            <button type="button" className="px-btn" disabled={b.seen?.from_id !== p.from_id} onClick={() => b.decide(g.decide, p, true)}>KYLLÄ</button>
+            <button type="button" className="px-btn ghost" onClick={() => b.decide(g.decide, p, false)}>EI</button>
+          </div>
+        </div>
+      ))}
+      {!b.target && mates.map((m) => (
+        <button type="button" className="px-btn ghost" key={m.id} onClick={() => b.propose_to(m)}>EHDOTA > {m.name}</button>
+      ))}
+      {b.target && (
+        <>
+          <p className="build-line">Suunnittelet: {b.target.name}. Käytä RAKENNA ja MUUTA.</p>
+          <div className="build-row">
+            <button type="button" className="px-btn" onClick={b.send}>LÄHETÄ EHDOTUS</button>
+            <button type="button" className="px-btn ghost" onClick={b.drop}>LOPETA</button>
+          </div>
+        </>
+      )}
+      {!g.proposals.length && !mates.length && <p className="build-line">Kutsu ensin talo ryhmään komennolla KUTSU.</p>}
     </div>
   );
 };

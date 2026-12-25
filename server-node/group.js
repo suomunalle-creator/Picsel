@@ -1,10 +1,13 @@
 // Shared screens: invite a house by its register code; after it accepts, both see the same lines.
-// Sharing a screen gives no right to build in another cube.
+// Sharing a screen gives no right to build in another cube: a member may only propose a layout,
+// and it changes nothing until the owner accepts it.
+import { cleanBuild, HISTORY } from "./build-rules.js";
 import { cleanCode, newCode, GROUP_MAX, INVITE_DAYS, LINES, TEXT_MAX } from "./group-rules.js";
 
 export const GROUP_INDEXES = {
   players: [[{ house_code: 1 }, { name: "house_code", unique: true, partialFilterExpression: { house_code: { $type: "string" } } }]],
   screen_groups: [[{ id: 1 }, { name: "id", unique: true }], [{ members: 1 }, { name: "members" }]],
+  build_proposals: [[{ to_id: 1, from_id: 1 }, { name: "pair", unique: true }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
   screen_invites: [[{ to_id: 1, from_id: 1 }, { name: "pair", unique: true }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
 };
 
@@ -32,6 +35,7 @@ export const drawMissingCodes = async (C) => {
 
 export const leaveGroup = async (C, pid) => {
   await C("screen_invites").deleteMany({ $or: [{ from_id: pid }, { to_id: pid }] });
+  await C("build_proposals").deleteMany({ $or: [{ from_id: pid }, { to_id: pid }] });
   const g = await C("screen_groups").findOne({ members: pid });
   if (!g) return;
   await C("screen_groups").updateOne({ id: g.id }, { $pull: { members: pid } });
@@ -39,7 +43,7 @@ export const leaveGroup = async (C, pid) => {
   await C("screen_groups").deleteOne({ id: g.id, "members.1": { $exists: false } });
 };
 
-export const mountGroup = (api, { C, current, fail, newId, now, rateLimit }) => {
+export const mountGroup = (api, { C, current, fail, newId, now, rateLimit, tiles }) => {
   const player = async (req) => {
     const me = await current(req);
     if (me.guest_until || me.pending) fail(403, "Ryhmänäyttö vaatii rekisteröidyn talon");
@@ -55,11 +59,15 @@ export const mountGroup = (api, { C, current, fail, newId, now, rateLimit }) => 
     const code = await houseCode(C, me);
     const g = await C("screen_groups").findOne({ members: me.id });
     const invites = await C("screen_invites").find({ to_id: me.id, expire_at: { $gt: now() } }).limit(10).toArray();
-    const names = await namesOf([...(g?.members || []), ...invites.map((i) => i.from_id)]);
+    const proposals = await C("build_proposals").find({ to_id: me.id, expire_at: { $gt: now() } }).limit(GROUP_MAX).toArray();
+    const names = await namesOf([...(g?.members || []), ...invites.map((i) => i.from_id), ...proposals.map((p) => p.from_id)]);
     res.set("Cache-Control", "no-store").json({
       code,
       members: (g?.members || []).map((id) => ({ id, name: names[id] || "?", me: id === me.id })),
       lines: (g?.lines || []).map((l) => ({ name: l.name, text: l.text })),
+      // "stale": the owner has built something since the proposal was drawn up.
+      proposals: proposals.map((p) => ({ from_id: p.from_id, name: names[p.from_id] || "?", parts: p.parts,
+        stale: p.base !== JSON.stringify(me.build || []) })),
       invites: invites.map((i) => ({ from_id: i.from_id, name: names[i.from_id] || "?" })),
     });
   });
@@ -108,6 +116,47 @@ export const mountGroup = (api, { C, current, fail, newId, now, rateLimit }) => 
     const r = await C("screen_groups").updateOne({ members: me.id },
       { $push: { lines: { $each: [{ name: nameOf(me), text }], $slice: -LINES } } });
     if (!r.modifiedCount) fail(409, "Et ole ryhmässä");
+    res.json({ ok: true });
+  });
+
+  // The other house must be in the same screen group.
+  const mate = async (me, id) => {
+    const g = await C("screen_groups").findOne({ members: me.id });
+    if (id === me.id || !g?.members.includes(id)) fail(403, "Talo ei ole ryhmässäsi");
+    const p = await C("players").findOne({ id });
+    if (!p) fail(404, "Taloa ei löydy");
+    return p;
+  };
+
+  api.get("/group/build/:id", async (req, res) => {
+    const me = await player(req);
+    const owner = await mate(me, req.params.id);
+    res.set("Cache-Control", "no-store").json({ build: owner.build || [] });
+  });
+
+  api.post("/group/propose", async (req, res) => {
+    const me = await player(req);
+    await rateLimit(req, "group_propose", 60);
+    const owner = await mate(me, String(req.body?.to_id || ""));
+    const parts = cleanBuild(req.body?.parts, tiles);
+    const base = cleanBuild(req.body?.base, tiles);
+    if (!parts || !base) fail(422, "Ehdotusta ei voitu lähettää");
+    // One waiting proposal per house: a new one replaces the old.
+    await C("build_proposals").updateOne({ to_id: owner.id, from_id: me.id },
+      { $set: { parts, base: JSON.stringify(base), expire_at: new Date(now().getTime() + INVITE_DAYS * 86400000) } }, { upsert: true });
+    res.json({ ok: true });
+  });
+
+  api.post("/group/decide", async (req, res) => {
+    const me = await player(req);
+    const which = { to_id: me.id, from_id: String(req.body?.from_id || "") };
+    const p = await C("build_proposals").findOne({ ...which, expire_at: { $gt: now() } });
+    if (!p) fail(404, "Ehdotus ei ole enää voimassa");
+    if (req.body?.accept === true) {
+      const history = [...(me.build_history || []), me.build || []].slice(-HISTORY);
+      await C("players").updateOne({ id: me.id }, { $set: { build: p.parts, build_history: history } });
+    }
+    await C("build_proposals").deleteOne(which);
     res.json({ ok: true });
   });
 

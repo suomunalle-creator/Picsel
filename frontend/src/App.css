@@ -677,3 +677,5 @@
 .head-figure .stick line, .head-figure .stick path { stroke: #000; filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)); }
 .head-figure .stick ellipse { fill: var(--c); stroke: var(--c); }
 .head-glow { opacity: 0.09; filter: blur(14px); pointer-events: none; }
+.head-build { position: absolute; left: 8px; right: 60px; bottom: 64px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #ccd; font: 12px monospace; }
+.head-turn { position: absolute; left: 10px; top: 52px; display: flex; gap: 6px; }

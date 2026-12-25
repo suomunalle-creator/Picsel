@@ -941,6 +941,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           }}>
           HAHMO: {FIGURES[myFigure]} ⇄
         </button>
+        {atHome && <button className="room-info-light" onClick={head.own} data-testid="head-own">🕳 OMA PÄÄ</button>}
         {visiting && <span className="room-info-tag">VIERAILULLA</span>}
       </div>
       {says.length && !building ? (

@@ -256,8 +256,6 @@
 .bubble.q { text-align: left; border: 0; font: inherit; cursor: pointer; align-self: flex-start; }
 .bubble.q.sel { outline: 4px solid var(--b); }
 .bubble.reply { margin: 0 0 0 28px; align-self: flex-start; }
-.jump { flex: 1; min-width: 0; margin-left: 60px; }
-.jump .px-input { width: 100%; min-height: 44px; padding: 4px 10px; text-transform: uppercase; }
 .card-square { font-size: 18px; color: var(--b); letter-spacing: 1px; }
 
 /* Pörssi: ticker strip above the board and the table in the concierge card */
@@ -626,8 +624,6 @@
 .topbar.slim { gap: 6px; }
 .topbar.slim .icon-btn { min-width: 32px; min-height: 32px; height: 32px; border-width: 2px; font-size: 12px; }
 .topbar.slim .icon-btn svg { width: 16px; height: 16px; }
-.topbar.slim .jump { margin-left: 50px; }
-.topbar.slim .jump .px-input { min-height: 32px; height: 32px; padding: 2px 8px; font-size: 14px; }
 
 /* Pikseliäpit: täysruudun kerros, jonka sisällä äppi avautuu omasta osoitteestaan */
 .pixel-app-layer { position: fixed; inset: 0; z-index: 50; background: #1a0933; display: flex; flex-direction: column; }

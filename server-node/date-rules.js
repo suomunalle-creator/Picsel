@@ -18,6 +18,23 @@ export const checkProfile = (d) => {
   return { profile: { age, gender: d.gender, seeking, city, bio } };
 };
 
+// A warning is never automatic: enough different reporters, then the admin, after the other side was heard.
+export const REASONS = { hairinta: "häiritsevät viestit", uhkailu: "uhkailu", raha: "rahan pyytäminen", valeprofiili: "valeprofiili" };
+export const REPORTS_NEEDED = 3;
+export const REPLY_DAYS = 7;
+export const WARNING_DAYS = 28;
+const DAY = 86400000;
+
+// Different people who reported since the admin last decided.
+export const reporters = (reports, flag) =>
+  new Set(reports.filter((r) => !flag?.decided_at || r.t > flag.decided_at).map((r) => r.from_id)).size;
+
+// The label others see, or "" when there is no warning in force.
+export const warningOf = (flag, at) => (flag?.until && flag.until > at.toISOString() ? REASONS[flag.category] : "");
+
+export const canWarn = (flag, at) => !!flag?.asked_at && (!!flag.reply || at - new Date(flag.asked_at) >= REPLY_DAYS * DAY);
+export const warningEnd = (at) => new Date(at.getTime() + WARNING_DAYS * DAY);
+
 // An AI profile likes a player when both bios share a word stem.
 const stems = (t) => new Set((String(t || "").toLowerCase().match(/[a-zåäö]{4,}/g) || []).map((w) => w.slice(0, 5)));
 export const aiLikes = (bot, player) => {

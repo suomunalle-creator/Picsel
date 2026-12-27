@@ -156,6 +156,8 @@ export const api = {
   dateMsgs: (id) => http.get(`/date/msgs/${encodeURIComponent(id)}`).then((r) => r.data),
   dateSend: (id, text) => http.post(`/date/msgs/${encodeURIComponent(id)}`, { text }).then((r) => r.data),
   dateBlock: (to_id, reason) => http.post("/date/block", { to_id, reason }),
+  dateReply: (text) => http.post("/date/reply", { text }),
+  dateFlag: (about_id, action, category) => http.post("/date/flag", { about_id, action, category }),
   dateReports: () => http.get("/date/reports").then((r) => r.data),
   // The word pot in the arcade machine.
   wordpot: () => http.get("/wordpot").then((r) => r.data),

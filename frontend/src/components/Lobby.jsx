@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Building2, ConciergeBell, Coins, Footprints, LogOut, MessagesSquare, Pickaxe } from "lucide-react";
 import { PixelApps } from "./PixelApps";
 import { toast } from "sonner";
-import { HOTEL_CELL, LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
+import { HOTEL_CELL, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
 import { MeCard, PileCard, PlayerCard } from "./Cards";
 import { HALL, PixelRoom } from "./PixelRoom";
 import { PicselDateCard } from "./PicselDate";
@@ -107,7 +107,6 @@ export const Lobby = ({ state, refresh, onLeave }) => {
     window.history.replaceState(null, "", window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [goto, setGoto] = useState("");
   // Whispers are read around what you are looking at: an opened pixel, a picked square, else home.
   const [whispers, setWhispers] = useState(null);
   const [apps, setApps] = useState(false);
@@ -131,18 +130,6 @@ export const Lobby = ({ state, refresh, onLeave }) => {
     }
   };
   const sq = open ? squareName(cellOf(open)) : null;
-  const go = (e) => {
-    e.preventDefault();
-    const c = parseSquare(goto);
-    if (c === null) {
-      toast.error(`A1 \u2013 ${LAST_SQUARE}`);
-      return;
-    }
-    setJump({ cell: c });
-    setOpenKey(null);
-    setCell(c);
-    setGoto("");
-  };
   const pickItem = (k) => {
     setOpenKey(k);
     setCell(null);
@@ -174,10 +161,6 @@ export const Lobby = ({ state, refresh, onLeave }) => {
   return (
     <main className="screen lobby" data-testid="lobby-screen">
       <header className="topbar slim end">
-        <form className="jump" onSubmit={go} data-testid="jump-form">
-          <input className="px-input" value={goto} maxLength={8} onChange={(e) => setGoto(e.target.value)}
-            placeholder="A1" aria-label="Hyppää ruutuun" autoCapitalize="characters" data-testid="jump-input" />
-        </form>
         {/* Buttons of one subject share a drop-down; the light stays in sight. */}
         <Menu id="explore" label="Seikkailu" open={menu} setOpen={setMenu}>
           <MenuItem icon={<Footprints />} text="Kadulle" onClick={goStreet} testid="street-button" />

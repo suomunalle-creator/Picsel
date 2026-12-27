@@ -1,7 +1,7 @@
 ---
 title: Tietosuojaseloste
 description: Mitä henkilötietoja Picsel käsittelee, miksi, kuka ne näkee, kauanko niitä säilytetään ja miten voit käyttää oikeuksiasi.
-updated: 2026-12-15
+updated: 2026-12-27
 ---
 # Tietosuojaseloste
 
@@ -28,6 +28,13 @@ Pelatessa:
 - conciergelle lähettämäsi viestit ja ruutuarvaukset
 - yhteydet, kutsut, koppien jäsenyydet ja Picselit-pisteet
 - milloin olit viimeksi paikalla
+
+Pic&sel-deittipaikassa (vain jos otat sen käyttöön, 18 vuotta täyttäneille):
+
+- ikä, sukupuoli, ketä haet, paikkakunta ja esittely. Sukupuolesta ja hakutoiveesta voi päätellä seksuaalisen suuntautumisen, joten käsittely perustuu erikseen antamaasi suostumukseen.
+- tykkäykset, ohitukset, estot, ilmiannot ja viestit
+
+Voit perua suostumuksen poistamalla Pic&sel-profiilin. Silloin profiili, tykkäykset ja viestit poistetaan. Estot (sekä tekemäsi että sinuun kohdistuvat) ja tekemäsi ilmiannot säilyvät, jottei estoa voi kiertää. Estot poistuvat, kun koko pikseli poistetaan. Muut näkevät nimesi, mahdollisen kasvokuvasi, ikäsi, paikkakuntasi ja esittelysi, mutta eivät sitä, ketä haet. Mukana on merkittyjä tekoälyprofiileja, joiden vastaukset ovat automaattisia. Viestit tallennetaan palvelimelle, ja ylläpito pääsee tietokantaan.
 
 Teknisesti:
 

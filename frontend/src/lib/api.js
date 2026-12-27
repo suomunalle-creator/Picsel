@@ -146,6 +146,17 @@ export const api = {
   // The shop: only floors in a block of flats are for sale, never pixels.
   shopPrice: (price) => http.post("/shop/price", { price }).then((r) => r.data),
   shopBuy: (to_id, price) => http.post("/shop/buy", { to_id, price }).then((r) => r.data),
+  // Pic&sel, the dating place in the hall.
+  date: () => http.get("/date").then((r) => r.data),
+  dateSave: (body) => http.post("/date/profile", body).then((r) => r.data),
+  dateLeave: () => http.post("/date/leave"),
+  dateNext: () => http.get("/date/next").then((r) => r.data),
+  dateSwipe: (to_id, type) => http.post("/date/swipe", { to_id, type }).then((r) => r.data),
+  dateMatches: () => http.get("/date/matches").then((r) => r.data),
+  dateMsgs: (id) => http.get(`/date/msgs/${encodeURIComponent(id)}`).then((r) => r.data),
+  dateSend: (id, text) => http.post(`/date/msgs/${encodeURIComponent(id)}`, { text }).then((r) => r.data),
+  dateBlock: (to_id, reason) => http.post("/date/block", { to_id, reason }),
+  dateReports: () => http.get("/date/reports").then((r) => r.data),
   // The word pot in the arcade machine.
   wordpot: () => http.get("/wordpot").then((r) => r.data),
   wordpotGuess: (word) => http.post("/wordpot/guess", { word }).then((r) => r.data),

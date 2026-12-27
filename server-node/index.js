@@ -21,6 +21,7 @@ import { mountDig } from "./dig.js";
 import { mountPic, createPayments, PIC_INDEXES, UNIT as PIC_UNIT } from "./pic.js";
 import { mountShop } from "./shop.js";
 import { mountGuess, GUESS_INDEXES } from "./guess.js";
+import { mountDate, purgeDate, DATE_INDEXES } from "./date.js";
 import { cleanCode } from "./group-rules.js";
 import { mountHead, endHeads, HEAD_INDEXES } from "./head.js";
 import { mountGroup, leaveGroup, houseCode, drawMissingCodes, GROUP_INDEXES } from "./group.js";
@@ -138,7 +139,7 @@ const INDEXES = {
 };
 
 const ensureIndexes = async () => {
-  const all = [INDEXES, PIC_INDEXES, GUESS_INDEXES, GROUP_INDEXES, HEAD_INDEXES].flatMap(Object.entries);
+  const all = [INDEXES, PIC_INDEXES, GUESS_INDEXES, GROUP_INDEXES, HEAD_INDEXES, DATE_INDEXES].flatMap(Object.entries);
   for (const [name, models] of all) {
     for (const [keys, opts] of models) {
       try {
@@ -616,6 +617,7 @@ const purgePlayer = async (p) => {
   if (p.booth_id) await removeMember(p.booth_id, pid);
   await leaveGroup(C, pid);
   await endHeads(C, pid);
+  await purgeDate(C, pid);
   const either = { $or: [{ from_id: pid }, { to_id: pid }] };
   await Promise.all([
     C("contacts").deleteMany(either), C("booth_invites").deleteMany(either),
@@ -2312,6 +2314,7 @@ mountGroup(api, { C, current, fail, newId, now, rateLimit, tiles: ROOM_TILES });
 mountHead(api, { C, current, fail, newId, now, rateLimit });
 mountMeter(api, { C, current, now, dbStats: async () => (await connectDb()).command({ dbStats: 1 }) });
 mountGuess(api, { C, current, fail, str, int, now, iso, rateLimit, NO_ID });
+mountDate(api, { C, current, fail, str, now, iso, rateLimit, NO_ID });
 
 app.use("/api", api);
 app.use("/api", (req, res) => res.status(404).json({ detail: "Not Found" }));

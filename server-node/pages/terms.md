@@ -1,7 +1,7 @@
 ---
 title: Käyttöehdot
 description: Picselin käyttöehdot: mitä pelissä saa tehdä, mitä muut näkevät ja miten pikselit poistuvat.
-updated: 2026-12-15
+updated: 2026-12-27
 ---
 # Käyttöehdot
 
@@ -23,6 +23,14 @@ Picsel on maksuton tekstipohjainen tutustumispeli. Palvelu tarjotaan sellaisenaa
 Jokaisella on vain yksi pikseli. Uusi pikseli aukeaa vasta, kun pelaaja, joka jo pelaa, skannaa uuden pelaajan QR-koodin kasvokkain. Kukin pelaaja voi päästää sisään enintään kolme uutta pelaajaa pelikuukaudessa (28 vuorokautta), ja hänen pitää hyväksyä vain edessään oleva ihminen, jolla ei ole jo pikseliä. Pikseli, jota kukaan ei aktivoi seitsemässä vuorokaudessa, poistetaan.
 
 Jos puhelinvarmistus on käytössä, samalla puhelinnumerolla voi liittyä vain kerran, koskaan.
+
+## Pic&sel-deittipaikka
+
+- Pic&sel on aulassa oleva maksuton deittipaikka. Se on vain 18 vuotta täyttäneille, ja ilmoitat ikäsi itse.
+- Profiilin tekeminen on vapaaehtoista. Näet vain ne, joiden kanssa haette toisianne.
+- Mukana on tekoälyprofiileja. Ne on merkitty 🤖-merkillä, ja niiden vastaukset ovat automaattisia.
+- Voit estää ja ilmiantaa toisen. Esiinny vain omana itsenäsi, äläkä pyydä rahaa tai lähetä häiritseviä viestejä.
+- Älä luota toiseen sokeasti: tapaa ensimmäisen kerran julkisella paikalla.
 
 ## Sinun vastuusi
 

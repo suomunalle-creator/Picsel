@@ -11,9 +11,11 @@ export const DATE_INDEXES = {
   date_reports: [[{ t: -1 }, { name: "time" }]],
 };
 
-export const purgeDate = (C, pid) => Promise.all([
+// Leaving Pic&sel keeps the blocks: deleting and remaking a profile must not lift anyone's block.
+// When the whole pixel is removed, the blocks go too.
+export const purgeDate = (C, pid, { keepBlocks = false } = {}) => Promise.all([
   C("date_profiles").deleteOne({ player_id: pid }),
-  C("date_swipes").deleteMany({ $or: [{ from_id: pid }, { to_id: pid }] }),
+  C("date_swipes").deleteMany({ $or: [{ from_id: pid }, { to_id: pid }], ...(keepBlocks ? { type: { $ne: "block" } } : {}) }),
   C("date_msgs").deleteMany({ $or: [{ from_id: pid }, { to_id: pid }] }),
 ]);
 
@@ -70,7 +72,7 @@ export const mountDate = (api, { C, current, fail, str, now, iso, rateLimit, NO_
 
   api.post("/date/leave", async (req, res) => {
     const me = await player(req);
-    await purgeDate(C, me.id);
+    await purgeDate(C, me.id, { keepBlocks: true });
     res.json({ ok: true });
   });
 

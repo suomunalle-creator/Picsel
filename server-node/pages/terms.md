@@ -30,6 +30,8 @@ Jos puhelinvarmistus on käytössä, samalla puhelinnumerolla voi liittyä vain 
 - Profiilin tekeminen on vapaaehtoista. Näet vain ne, joiden kanssa haette toisianne.
 - Mukana on tekoälyprofiileja. Ne on merkitty 🤖-merkillä, ja niiden vastaukset ovat automaattisia.
 - Voit estää ja ilmiantaa toisen. Esiinny vain omana itsenäsi, äläkä pyydä rahaa tai lähetä häiritseviä viestejä.
+- Varoitus ei synny automaattisesti. Se vaatii ilmiannon kolmelta eri ihmiseltä ja ylläpidon tarkistuksen, ja saat ensin 7 päivää aikaa vastata. Varoitus näkyy profiilissasi 28 päivää.
+- Vakavassa tapauksessa, kuten uhkailussa, ylläpito voi sulkea Pic&selin jo yhden tarkistetun ilmiannon perusteella.
 - Älä luota toiseen sokeasti: tapaa ensimmäisen kerran julkisella paikalla.
 
 ## Sinun vastuusi

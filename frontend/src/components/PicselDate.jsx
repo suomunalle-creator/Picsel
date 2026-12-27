@@ -17,6 +17,7 @@ const Who = ({ p }) => (
     {p.face && <img src={p.face} alt="" width={96} height={96} style={{ imageRendering: "pixelated" }} />}
     <p className="sub kirstu-big">{p.name}, {p.age}</p>
     {p.ai && <p className="sub">🤖 Tekoälyprofiili</p>}
+    {p.warning && <p className="sub" data-testid="date-warning">⚠ Ylläpidon varoitus: {p.warning}</p>}
     <p className="sub dim">{p.city}</p>
     <p className="sub">{p.bio}</p>
   </div>
@@ -32,7 +33,8 @@ export const PicselDateCard = ({ onClose }) => {
   const [chat, setChat] = useState(null);
   const [list, setList] = useState([]);
   const [text, setText] = useState("");
-  const [reports, setReports] = useState([]);
+  const [reports, setReports] = useState({ people: [], needed: 3, reasons: {} });
+  const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -54,7 +56,7 @@ export const PicselDateCard = ({ onClose }) => {
   useEffect(() => {
     api.date().then(async (s) => {
       setState(s);
-      if (s.profile) {
+      if (s.profile && !s.notice?.closed) {
         setForm({ ...s.profile, consent: false });
         setNext((await api.dateNext()).profile);
       }
@@ -115,9 +117,21 @@ export const PicselDateCard = ({ onClose }) => {
     });
   };
   const showReports = () => run(async () => {
-    setReports((await api.dateReports()).reports);
+    setReports(await api.dateReports());
     setView("reports");
   });
+  const flag = (id, action, category) => run(async () => {
+    await api.dateFlag(id, action, category);
+    setReports(await api.dateReports());
+  });
+  const sendReply = (e) => {
+    e.preventDefault();
+    if (!reply.trim()) return;
+    run(async () => {
+      await api.dateReply(reply);
+      setState((s) => ({ ...s, notice: { ...s.notice, reply } }));
+    });
+  };
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const toggle = (g) => set("seeking", form.seeking.includes(g) ? form.seeking.filter((x) => x !== g) : [...form.seeking, g]);
@@ -127,16 +141,36 @@ export const PicselDateCard = ({ onClose }) => {
       <button type="button" className="px-btn ghost" onClick={() => block(p, true)}>ILMIANNA</button>
     </>
   );
-  const editing = state && (!state.profile || view === "me");
+  const notice = state?.notice;
+  const shut = !!notice?.closed;
+  const editing = state && !shut && (!state.profile || view === "me");
 
   return (
     <Shell title={<Title text="PIC&SEL" />} onClose={onClose}>
       {!state && <p className="sub dim">{error || "…"}</p>}
+      {shut && (
+        <>
+          <p className="sub">Ylläpito on sulkenut Pic&amp;selin sinulta.</p>
+          {state.profile && <button type="button" className="px-btn ghost" onClick={leave}>POISTA PIC&amp;SEL-PROFIILI</button>}
+        </>
+      )}
+      {notice?.warning && <p className="sub">⚠ Profiilissasi näkyy varoitus "{notice.warning}" {new Date(notice.until).toLocaleDateString("fi-FI")} asti.</p>}
+      {notice?.asked && (notice.reply ? <p className="sub dim">Vastineesi on lähetetty ylläpidolle.</p> : (
+        <form onSubmit={sendReply}>
+          <p className="sub">Sinusta on tehty ilmiantoja: {notice.asked}. Voit kertoa oman näkemyksesi {notice.days} päivän aikana, ennen kuin ylläpito päättää.</p>
+          <textarea className="px-input" value={reply} onChange={(e) => setReply(e.target.value)} maxLength={500} rows={3} placeholder="vastineesi" />
+          <button className="px-btn" disabled={busy}>LÄHETÄ VASTINE</button>
+        </form>
+      ))}
       {state?.profile && (
         <div>
-          <button type="button" className="px-btn" onClick={browse}>SELAA</button>
-          <button type="button" className="px-btn" onClick={showMatches} data-testid="date-matches">OSUMAT</button>
-          <button type="button" className="px-btn" onClick={() => setView("me")}>PROFIILI</button>
+          {!shut && (
+            <>
+              <button type="button" className="px-btn" onClick={browse}>SELAA</button>
+              <button type="button" className="px-btn" onClick={showMatches} data-testid="date-matches">OSUMAT</button>
+              <button type="button" className="px-btn" onClick={() => setView("me")}>PROFIILI</button>
+            </>
+          )}
           {state.admin && <button type="button" className="px-btn ghost" onClick={showReports}>ILMIANNOT</button>}
         </div>
       )}
@@ -158,7 +192,7 @@ export const PicselDateCard = ({ onClose }) => {
           {state.profile && <button type="button" className="px-btn ghost" onClick={leave}>POISTA PIC&amp;SEL-PROFIILI</button>}
         </form>
       )}
-      {state?.profile && view === "browse" && (next ? (
+      {state?.profile && !shut && view === "browse" && (next ? (
         <>
           <Who p={next} />
           <button type="button" className="px-btn big" disabled={busy} onClick={() => swipe("like")} data-testid="date-like">♥ TYKKÄÄ</button>
@@ -170,13 +204,14 @@ export const PicselDateCard = ({ onClose }) => {
         <>
           {!matches.length && <p className="sub dim">Ei vielä osumia</p>}
           {matches.map((m) => (
-            <button type="button" key={m.id} className="px-btn big" onClick={() => openChat(m)}>{m.ai ? "🤖 " : ""}{m.name}</button>
+            <button type="button" key={m.id} className="px-btn big" onClick={() => openChat(m)}>{m.ai ? "🤖 " : ""}{m.warning ? "⚠ " : ""}{m.name}</button>
           ))}
         </>
       )}
       {state?.profile && view === "chat" && chat && (
         <>
           <p className="sub">{chat.name}{chat.ai ? " · 🤖 tekoäly, vastaukset ovat automaattisia" : ""}</p>
+          {chat.warning && <p className="sub">⚠ Ylläpidon varoitus: {chat.warning}</p>}
           <ul className="sub" data-testid="date-chat">
             {list.map((m) => <li key={m.id}>{m.mine ? "Sinä" : `${chat.ai ? "🤖 " : ""}${chat.name}`}: {m.text}</li>)}
           </ul>
@@ -188,10 +223,28 @@ export const PicselDateCard = ({ onClose }) => {
         </>
       )}
       {view === "reports" && (
-        <ul className="sub">
-          {!reports.length && <li>Ei ilmiantoja</li>}
-          {reports.map((r) => <li key={r.id}>{r.about}: {r.reason}</li>)}
-        </ul>
+        <div data-testid="date-reports">
+          {!reports.people.length && <p className="sub dim">Ei ilmiantoja</p>}
+          {reports.people.map((r) => (
+            <div key={r.id}>
+              <p className="sub">{r.name}: ilmiantajia {r.count}/{reports.needed}{r.closed ? " · suljettu" : ""}{r.warning ? ` · ⚠ ${r.warning}` : ""}</p>
+              <ul className="sub dim">{r.reasons.map((t, i) => <li key={i}>{t}</li>)}</ul>
+              {r.reply && <p className="sub">Vastine: {r.reply}</p>}
+              {!r.ai && !r.closed && !r.asked && r.count >= reports.needed && Object.entries(reports.reasons).map(([k, label]) => (
+                <button type="button" key={k} className="px-btn ghost" disabled={busy} onClick={() => flag(r.id, "ask", k)}>PYYDÄ VASTINE: {label}</button>
+              ))}
+              {r.asked && (r.can_warn
+                ? <button type="button" className="px-btn" disabled={busy} onClick={() => flag(r.id, "warn")}>ANNA VAROITUS</button>
+                : <p className="sub dim">Odottaa vastinetta</p>)}
+              {!r.ai && !r.closed && !!r.reasons.length && (
+                <button type="button" className="px-btn ghost" disabled={busy} onClick={() => window.confirm(`Suljetaanko Pic&sel: ${r.name}?`) && flag(r.id, "close")}>SULJE PIC&amp;SEL</button>
+              )}
+              {!r.ai && (r.closed || r.asked || r.warning || r.count > 0) && (
+                <button type="button" className="px-btn ghost" disabled={busy} onClick={() => flag(r.id, "clear")}>{r.closed || r.warning ? "PERU" : "HYLKÄÄ"}</button>
+              )}
+            </div>
+          ))}
+        </div>
       )}
     </Shell>
   );

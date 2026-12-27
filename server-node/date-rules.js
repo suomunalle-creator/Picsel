@@ -1,5 +1,5 @@
 // Pic&sel: the dating place in the hall. Pure rules and the marked AI profiles.
-export const GENDERS = ["nainen", "mies", "muu"];
+export const GENDERS = ["nainen", "mies"];
 export const MIN_AGE = 18;
 
 // Both sides have to be looking for the other's gender.
@@ -9,9 +9,9 @@ export const fits = (a, b) => a.seeking.includes(b.gender) && b.seeking.includes
 export const checkProfile = (d) => {
   const age = Number(d?.age);
   if (!Number.isInteger(age) || age < MIN_AGE || age > 120) return { error: "Pic&sel on vain 18 vuotta täyttäneille" };
-  if (!GENDERS.includes(d.gender)) return { error: "Valitse sukupuoli" };
+  if (!GENDERS.includes(d.gender)) return { error: "Valitse sinua kuvaava sydän" };
   const seeking = Array.isArray(d.seeking) ? GENDERS.filter((g) => d.seeking.includes(g)) : [];
-  if (!seeking.length) return { error: "Valitse, ketä haet" };
+  if (!seeking.length) return { error: "Valitse, mitä sydäntä etsit" };
   if (d.consent !== true) return { error: "Tarvitsemme suostumuksesi näiden tietojen käsittelyyn" };
   const city = String(d.city ?? "").trim().slice(0, 40);
   const bio = String(d.bio ?? "").trim().slice(0, 300);

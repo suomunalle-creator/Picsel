@@ -3,7 +3,14 @@ import { toast } from "sonner";
 import { api, errText } from "../lib/api";
 import { Shell, Title } from "./Cards";
 
-const GENDERS = ["nainen", "mies", "muu"];
+// The two halves of the drawing stand for a man and a woman, without saying it.
+const HEARTS = [["mies", "/icons/heart-a.png"], ["nainen", "/icons/heart-b.png"]];
+const Heart = ({ img, n, on, pick }) => (
+  <button type="button" className={`px-btn${on ? "" : " ghost"}`} aria-label={`sydän ${n}`} aria-pressed={on} onClick={pick}
+    data-testid={`heart-${n}`} style={{ background: "#1a0933", opacity: on ? 1 : 0.45 }}>
+    <img src={img} alt="" width={96} height={96} />
+  </button>
+);
 
 const Who = ({ p }) => (
   <div data-testid="date-card">
@@ -137,19 +144,15 @@ export const PicselDateCard = ({ onClose }) => {
         <form onSubmit={save} data-testid="date-form">
           <p className="sub">Ilmainen ja rajaton. Vain 18 vuotta täyttäneille. Mukana on myös tekoälyprofiileja, ne on merkitty 🤖.</p>
           <input className="px-input" type="number" min={18} max={120} value={form.age} onChange={(e) => set("age", e.target.value)} placeholder="ikä" required />
-          <p className="sub dim">Olen</p>
-          {GENDERS.map((g) => (
-            <button type="button" key={g} className={`px-btn${form.gender === g ? "" : " ghost"}`} aria-pressed={form.gender === g} onClick={() => set("gender", g)}>{g}</button>
-          ))}
-          <p className="sub dim">Haen</p>
-          {GENDERS.map((g) => (
-            <button type="button" key={g} className={`px-btn${form.seeking.includes(g) ? "" : " ghost"}`} aria-pressed={form.seeking.includes(g)} onClick={() => toggle(g)}>{g}</button>
-          ))}
+          <p className="sub dim">Minä</p>
+          {HEARTS.map(([g, img], i) => <Heart key={g} img={img} n={i + 1} on={form.gender === g} pick={() => set("gender", g)} />)}
+          <p className="sub dim">Etsin</p>
+          {HEARTS.map(([g, img], i) => <Heart key={g} img={img} n={i + 1} on={form.seeking.includes(g)} pick={() => toggle(g)} />)}
           <input className="px-input" value={form.city} onChange={(e) => set("city", e.target.value)} maxLength={40} placeholder="paikkakunta" />
           <textarea className="px-input" value={form.bio} onChange={(e) => set("bio", e.target.value)} maxLength={300} rows={3} placeholder="kerro itsestäsi" />
           <label className="sub">
             <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} />
-            {" "}Suostun, että ikääni, sukupuoltani ja hakutoivettani käsitellään deittailua varten. <a href="/privacy" target="_blank" rel="noreferrer">Tietosuoja</a>
+            {" "}Suostun, että ikääni ja sydänvalintojani (sukupuoli ja hakutoive) käsitellään deittailua varten. <a href="/privacy" target="_blank" rel="noreferrer">Tietosuoja</a>
           </label>
           <button className="px-btn big" disabled={busy}>TALLENNA</button>
           {state.profile && <button type="button" className="px-btn ghost" onClick={leave}>POISTA PIC&amp;SEL-PROFIILI</button>}

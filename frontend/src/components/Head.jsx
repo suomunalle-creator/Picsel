@@ -71,7 +71,8 @@ const PERSON = 1.8;
 const START = 25; // pixels per metre on arrival
 const FARTHEST = 0.1;
 const CLOSEST = 600; // close enough to look at small details of what gets built
-const FIGURE_MAX = 36; // pixels: the people stay small however close the view goes
+const BUILD = 160; // pixels per metre when building starts: a whole person and the pixels beside them fit a phone
+const BUBBLE_TOP = 170; // pixels: the highest a bubble grows from while its figure is in view
 const LIGHT = 10; // metres a head lights around itself
 const PIXEL = 0.09; // metres: a building pixel is about the size of a figure's fist
 const PAINT = ["#39ff14", "#2de2e6", "#ff3b8d", "#ffd21f", "#ffffff", "#ff7b00"];
@@ -255,7 +256,7 @@ export const HeadSpace = ({ head, Figure }) => {
   const startBuild = () => {
     const me = shown.current[v.me] || { x: 0, y: 0 };
     setTool("add");
-    setCam((c) => ({ x: me.x + 0.6, y: me.y, k: Math.max(c.k, 400) }));
+    setCam((c) => ({ x: me.x + 0.6, y: me.y, k: BUILD }));
   };
   const zoomBy = (factor) => setCam((c) => zoomAt(c, factor, mid[0], mid[1]));
   const home = () => {
@@ -264,7 +265,7 @@ export const HeadSpace = ({ head, Figure }) => {
     if (p) setCam({ x: p.x, y: p.y, k: START });
   };
   const place = (p) => shown.current[p.id] || p;
-  const tall = Math.min(FIGURE_MAX, PERSON * cam.k); // a person's height on the screen
+  const tall = PERSON * cam.k; // a person's height on the screen, in the same scale as the pixels
   const [one, two] = v.people.map((p) => at(place(p).x, place(p).y));
   const together = tall < 7 && !!two && Math.hypot(one[0] - two[0], one[1] - two[1]) < 40;
   // The latest line of each figure stays until its writer starts a new one; older one first, so that the newer is raised.
@@ -332,7 +333,10 @@ export const HeadSpace = ({ head, Figure }) => {
           const other = fresh[0].xy;
           const close = i > 0 && Math.abs(other[0] - xy[0]) < 220 && Math.abs(other[1] - xy[1]) < 60;
           const lift = close ? 24 + Math.max(0, xy[1] - other[1]) : 0;
-          return <Bubble key={`${p.id}-${line.at}`} x={xy[0]} y={xy[1] - Math.max(4, tall / 2) - 3} text={line.text} color={p.color} lift={lift} />;
+          // Seen close, the head can be above the screen: the bubble then stays below the buttons at the top.
+          const crown = xy[1] - Math.max(4, tall / 2) - 3;
+          const y = xy[1] + tall / 2 > BUBBLE_TOP ? Math.max(BUBBLE_TOP, crown) : crown;
+          return <Bubble key={`${p.id}-${line.at}`} x={xy[0]} y={y} text={line.text} color={p.color} lift={lift} />;
         })}
         <g className="head-scale" transform="translate(12 128)">
           <path d={`M0,-4 V0 H${unit * cam.k} V-4`} fill="none" stroke="#9aa" />

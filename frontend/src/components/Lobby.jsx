@@ -29,7 +29,7 @@ const useItems = (state) => useMemo(() => [
   { key: "public", kind: "public", cell: PUBLIC_CELL, fresh: state.board_fresh, testId: "pixel-public", label: "Ilmoitustaulu" },
 ], [state]);
 
-export const Lobby = ({ state, refresh, onLeave }) => {
+export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) => {
   const [openKey, setOpenKey] = useState(null);
   const [menu, setMenu] = useState(null); // the open drop-down of the top bar
   const [cell, setCell] = useState(null);
@@ -46,8 +46,9 @@ export const Lobby = ({ state, refresh, onLeave }) => {
     setAskConcierge(false);
   };
   // The street outside the pixels: { cell } of the door you stand at, or null on the map.
-  const [street, setStreet] = useState(null);
+  // Every login lands you there: you fall from the sky in front of your own cube, and only then does the game begin.
   const myCell = cellOf(items[0]);
+  const [street, setStreet] = useState(() => (arriving ? { cell: myCell } : null));
   const toStreet = (c) => {
     close();
     setCell(null);
@@ -170,7 +171,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
 
   return (
     <main className="screen lobby" data-testid="lobby-screen">
-      <header className="topbar slim end">
+      <header className="topbar slim end" inert={arriving}>
         <form className="jump" onSubmit={go} data-testid="jump-form">
           <input className="px-input" value={goto} maxLength={8} onChange={(e) => setGoto(e.target.value)}
             placeholder="A1" aria-label="Hyppää ruutuun" autoCapitalize="characters" data-testid="jump-input" />
@@ -204,10 +205,12 @@ export const Lobby = ({ state, refresh, onLeave }) => {
       <PixelWorld items={items} selected={openKey} guess={state.concierge.guess} pickedCell={cell} jump={jump}
         onPick={pickItem} onPickCell={pickCell} />
       <div className="overlay">
-        {street && !open && cell === null && (
+        {street && (arriving || (!open && cell === null)) && (
           <StreetView key={street.cell} items={items} meId={state.me.id} startCell={street.cell}
-            onEnter={enter} onMap={toMap} onClose={() => enter(items[0])} />
+            onEnter={enter} onMap={toMap} onClose={() => enter(items[0])}
+            falling={arriving} onLanded={onArrived} />
         )}
+        {!arriving && <>
         {open?.kind === "me" && !meCard && (
           <PixelRoom me={state.me} refresh={refresh} onCard={() => setMeCard(true)} onClose={close}
             onOut={() => toStreet(myCell)} />
@@ -242,6 +245,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         {apps && <PixelApps admin={!!state.concierge.admin} onClose={() => setApps(false)} />}
         {kirstu && !open && cell === null && <KirstuCard onClose={() => setKirstu(false)} />}
         <Requests state={state} refresh={refresh} />
+        </>}
       </div>
     </main>
   );

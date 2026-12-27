@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { HOTEL_CELL, LAST_SQUARE, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
 import { MeCard, PileCard, PlayerCard } from "./Cards";
 import { HALL, PixelRoom } from "./PixelRoom";
+import { PicselDateCard } from "./PicselDate";
 import { StreetView } from "./StreetView";
 import { ConciergeCard, GuessCard, PublicCard } from "./Concierge";
 import { Requests } from "./Requests";
@@ -31,6 +32,8 @@ const useItems = (state) => useMemo(() => [
 
 export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) => {
   const [openKey, setOpenKey] = useState(null);
+  // The Pic&sel home screen shortcut opens the app straight here.
+  const [dateApp, setDateApp] = useState(() => new URLSearchParams(window.location.search).get("app") === "picandsel");
   const [menu, setMenu] = useState(null); // the open drop-down of the top bar
   const [cell, setCell] = useState(null);
   const items = useItems(state);
@@ -208,7 +211,10 @@ export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) 
         {street && (arriving || (!open && cell === null)) && (
           <StreetView key={street.cell} items={items} meId={state.me.id} startCell={street.cell}
             onEnter={enter} onMap={toMap} onClose={() => enter(items[0])}
-            falling={arriving} onLanded={onArrived} />
+            falling={arriving} onLanded={() => {
+              if (dateApp) setStreet(null); // the Pic&sel card opens on the map, not under the street
+              onArrived?.();
+            }} />
         )}
         {!arriving && <>
         {open?.kind === "me" && !meCard && (
@@ -244,6 +250,7 @@ export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) 
         {tunnel && <TunnelCard onClose={() => setTunnel(false)} onDug={refresh} />}
         {apps && <PixelApps admin={!!state.concierge.admin} onClose={() => setApps(false)} />}
         {kirstu && !open && cell === null && <KirstuCard onClose={() => setKirstu(false)} />}
+        {dateApp && <PicselDateCard onClose={() => setDateApp(false)} />}
         <Requests state={state} refresh={refresh} />
         </>}
       </div>

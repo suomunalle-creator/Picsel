@@ -8,6 +8,10 @@
   "display": "standalone",
   "background_color": "#ff2e88",
   "theme_color": "#ff2e88",
+  "shortcuts": [
+    {"name": "Pic&sel", "short_name": "Pic&sel", "url": "/?app=picandsel",
+     "icons": [{"src": "/icons/picandsel-96.png", "sizes": "96x96", "type": "image/png"}, {"src": "/icons/picandsel-192.png", "sizes": "192x192", "type": "image/png"}]}
+  ],
   "icons": [
     {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},

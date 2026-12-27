@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { api, errText } from "../lib/api";
 import { FIGURE_H, ITEM_SIZES } from "../lib/photoSprite";
 import { WordPotCard } from "./WordPot";
+import { PicselDateCard } from "./PicselDate";
 import { PhotoCutout } from "./PhotoCutout";
 import { LIGHTS, LightPicker } from "./Light";
 import { FaceCamera } from "./FaceCamera";
@@ -22,6 +23,8 @@ const CONCIERGE_H = 6;
 // The arcade machine in the hall: one tile wide, a little taller than a stick figure.
 const ARCADE = { x: 18, z: 18 };
 const ARCADE_H = FIGURE_H * 1.15;
+// Pic&sel, the dating place: its own booth near the machine.
+const DATE_SPOT = { x: 14, z: 18 };
 const ROOM_H = 9;
 const EYE = 0.66;
 const CAM_END = [7.6, EYE, 7.6];
@@ -341,9 +344,12 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   const conciergeAt = (t) => hall && (t.x === T / 2 || t.x === T / 2 - 1) && (t.z === T / 2 || t.z === T / 2 - 1);
   const arcadeAt = (t) => hall && t.x === ARCADE.x && t.z === ARCADE.z;
   const [playOpen, setPlayOpen] = useState(false);
+  const dateAt = (t) => hall && t.x === DATE_SPOT.x && t.z === DATE_SPOT.z;
+  const [dateOpen, setDateOpen] = useState(false);
   const [people, setPeople] = useState([]);
   const [myTile, setMyTile] = useState(() => (ownerId === HALL ? { x: HALL_TILES - 3, z: HALL_TILES - 3 } : HOME));
   const nearArcade = hall && Math.max(Math.abs(myTile.x - ARCADE.x), Math.abs(myTile.z - ARCADE.z)) <= 1;
+  const nearDate = hall && Math.max(Math.abs(myTile.x - DATE_SPOT.x), Math.abs(myTile.z - DATE_SPOT.z)) <= 1;
   const [shot, setShot] = useState(null); // photo mode: { sprites: {mini, midi, maxi}, size }
   const [pending, setPending] = useState(null); // { img, size } waiting for its tile
   const [sel, setSel] = useState(null); // id of the item being moved
@@ -531,7 +537,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       // Into the hall you come through the door near your own corner; elsewhere near the middle.
       const mid = hall ? n - 3 : 4;
       const free = Array.from({ length: n * n }, (_, k) => ({ x: k % n, z: Math.floor(k / n) }))
-        .filter((t) => !taken.has(`${t.x}-${t.z}`) && !conciergeAt(t) && !arcadeAt(t))
+        .filter((t) => !taken.has(`${t.x}-${t.z}`) && !conciergeAt(t) && !arcadeAt(t) && !dateAt(t))
         .sort((a, b) => Math.hypot(a.x - mid, a.z - mid) + Math.random() - Math.hypot(b.x - mid, b.z - mid) - Math.random());
       walk(free[0] || HOME);
     })();
@@ -595,6 +601,10 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       const b = billboard(cam, ARCADE.x + 0.5, ARCADE.z + 0.5, ARCADE_H);
       return b && { kind: "arcade", ...b };
     })(),
+    hall && (() => {
+      const b = billboard(cam, DATE_SPOT.x + 0.5, DATE_SPOT.z + 0.5, ARCADE_H);
+      return b && { kind: "date", ...b };
+    })(),
     // What has been built in this cube (the draft while the owner is building).
     ...(building ? b.shown : room?.build || []).flatMap((part, i) => boxesOf(part).map((box, j) => {
       const c = cam.toCam([(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, (box.z0 + box.z1) / 2]);
@@ -635,6 +645,12 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         else toast("Kävele pelikoneen luo");
         return;
       }
+      const booth = hall && sprites.find((q) => q.kind === "date");
+      if (booth && Math.abs(sx - booth.bx) <= Math.max(booth.h * 0.3, 24) && sy >= booth.by - booth.h && sy <= booth.by) {
+        if (nearDate) setDateOpen(true);
+        else toast("Kävele Pic&sel-kopille");
+        return;
+      }
       const host = hall && sprites.find((q) => q.kind === "concierge");
       if (host && Math.abs(sx - host.bx) <= Math.max(host.h * 0.3, 24) && sy >= host.by - host.h && sy <= host.by) {
         onConcierge?.();
@@ -653,7 +669,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       if (menu) return setMenu(null);
       const tile = cam.floorTile(sx, sy);
       const taken = items.some((i) => !isWall(i) && i.x === tile?.x && i.z === tile?.z)
-        || people.some((p) => p.id !== me.id && p.x === tile?.x && p.z === tile?.z) || (tile && (conciergeAt(tile) || arcadeAt(tile)));
+        || people.some((p) => p.id !== me.id && p.x === tile?.x && p.z === tile?.z) || (tile && (conciergeAt(tile) || arcadeAt(tile) || dateAt(tile)));
       if (tile && !taken) walk(tile);
       return;
     }
@@ -729,7 +745,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   const goNext = (p) => {
     const taken = new Set([...items.filter((i) => !isWall(i)), ...people.filter((q) => q.id !== me.id)].map((t) => `${t.x}-${t.z}`));
     const spots = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dz) => ({ x: p.x + dx, z: p.z + dz })))
-      .filter((t) => (t.x !== p.x || t.z !== p.z) && t.x >= 0 && t.z >= 0 && t.x < T && t.z < T && !conciergeAt(t) && !arcadeAt(t) && !taken.has(`${t.x}-${t.z}`))
+      .filter((t) => (t.x !== p.x || t.z !== p.z) && t.x >= 0 && t.z >= 0 && t.x < T && t.z < T && !conciergeAt(t) && !arcadeAt(t) && !dateAt(t) && !taken.has(`${t.x}-${t.z}`))
       .sort((a, b) => Math.hypot(a.x - myTile.x, a.z - myTile.z) - Math.hypot(b.x - myTile.x, b.z - myTile.z));
     if (!spots.length) return toast("Hänen vieressään ei ole tilaa");
     walk(spots[0]);
@@ -858,6 +874,13 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
               <polygon points="-26,-34 26,-34 26,0 -26,0" fill="#12062a" stroke="#39ff14" strokeWidth="1.5" />
               <polygon points="-8,-14 8,-14 8,-6 -8,-6" fill="#2a1250" />
             </g>
+          ) : s.kind === "date" ? (
+            <g key="date" className="room-date" data-testid="room-date"
+              transform={`translate(${s.bx.toFixed(1)},${s.by.toFixed(1)}) scale(${(s.h / 100).toFixed(4)})`}>
+              <polygon points="-30,0 -30,-78 0,-100 30,-78 30,0" fill="#1a0933" stroke="#ff2e88" strokeWidth="2.5" />
+              <path d="M0,-38 L-17,-56 C-24,-66 -10,-76 0,-63 C10,-76 24,-66 17,-56 Z" fill="#ff2e88" />
+              <polygon points="-12,0 -12,-28 12,-28 12,0" fill="#12062a" stroke="#ff2e88" strokeWidth="1.5" />
+            </g>
           ) : s.kind === "concierge" ? (
             <g key="concierge" className="room-concierge" data-testid="room-concierge"
               transform={`translate(${s.bx.toFixed(1)},${s.by.toFixed(1)}) scale(${(s.h / 100).toFixed(4)})`}>
@@ -880,6 +903,9 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         )}
         {sprites.filter((s) => s.kind === "arcade").map((s) => (
           <text key="n-arcade" className="stick-name" x={s.bx} y={s.by - s.h - 8} textAnchor="middle">PELIKONE</text>
+        ))}
+        {sprites.filter((s) => s.kind === "date").map((s) => (
+          <text key="n-date" className="stick-name" x={s.bx} y={s.by - s.h - 8} textAnchor="middle">PIC&amp;SEL</text>
         ))}
         {sprites.filter((s) => s.kind === "concierge").map((s) => (
           <text key="n-concierge" className="stick-name concierge" x={s.bx} y={s.by - s.h - 8} textAnchor="middle">CONCIERGE ◈</text>
@@ -914,6 +940,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
         )}
         {hall && <button className="px-btn" onClick={onConcierge} data-testid="hall-concierge">◈ CONCIERGE</button>}
         {nearArcade && <button className="px-btn big" onClick={() => setPlayOpen(true)} data-testid="arcade-play">▶ PELAA</button>}
+        {nearDate && <button className="px-btn big" onClick={() => setDateOpen(true)} data-testid="date-open">♥ PIC&amp;SEL</button>}
       </div>
       </div>
       <div className="room-dock">
@@ -1033,6 +1060,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
           data-testid="room-file" />
       )}
       {playOpen && <WordPotCard onClose={() => setPlayOpen(false)} />}
+      {dateOpen && <PicselDateCard onClose={() => setDateOpen(false)} />}
       {faceCam && (
         <FaceCamera onCancel={() => setFaceCam(false)} onDone={async () => { setFaceCam(false); await refresh(); await load(); }} />
       )}

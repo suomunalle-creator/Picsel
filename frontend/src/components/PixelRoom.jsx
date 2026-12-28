@@ -17,6 +17,8 @@ import { fetchAsDataUrl, localPics } from "../lib/localPics";
 // The room seen from your own eyes: a real 3D projection. You stand inside the pixel near one
 // corner and look across at the far corner. The floor is TILES x TILES tiles (room for furniture
 // later) and the walls are tall. The eye is low (a fifth of the old height), so the room feels huge.
+import { lostPlace } from "../lib/lost";
+import { LostScene, RadioSend, useLost } from "./LostPlace";
 const TILES = 8;
 const HALL_TILES = 24;
 const CONCIERGE_H = 6;
@@ -562,6 +564,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   const shown = useGlide(figures);
 
   const atHome = !visiting && !hall;
+  const lost = useLost(lostPlace(ownerId), me, onClose);
   const g = useGroup(atHome);
   const head = useHead();
   const b = useBuild(room?.build, T, load, g.share);
@@ -830,11 +833,15 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
             const c = cam.toCam([koppi / 2, KOPPI_H + 0.5, koppi / 2]);
             if (c[2] < 0.1) return null;
             const [x, y] = cam.toScreen(c);
-            return <text x={x} y={y} textAnchor="middle" className="room-koppi-label">KOPPI</text>;
+            const off = lost.place?.key === "lost-wrong" && lost.wrong === "koppi";
+            return (
+              <text x={x} y={y} textAnchor="middle" className="room-koppi-label" style={off ? { pointerEvents: "all" } : undefined}
+                onClick={off ? (e) => { e.stopPropagation(); lost.found(); } : undefined}>{off ? "KOPPl" : "KOPPI"}</text>
+            );
           })()}
         </g>
         {!hall && (
-          <WallScreen cam={cam} lines={visiting
+          <WallScreen cam={cam} lines={lost.place ? lost.lines : visiting
             ? ["PICSELHUB", `> kuutio: ${room?.owner?.name || ""}`, `> tunnus: ${room?.code || ""}`, `> rakennelmia: ${room?.build?.length || 0}`]
             : [`PICSELHUB  ${g.code}`, ...g.invites.slice(0, 1).map((i) => `> kutsu: ${i.name} (avaa KUTSU)`),
               ...g.proposals.slice(0, 1).map((i) => `> ehdotus: ${i.name} (EHDOTA)`),
@@ -920,6 +927,11 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
             {s.p.id === me.id ? "sinä" : `${s.p.ask_id ? "💬 " : ""}${s.p.name}`}
           </text>
         ))}
+        {lost.place && <LostScene lost={lost} cam={cam} billboard={billboard} me={{ figure: myFigure }} W={W} H={H} mine={myTile} Figure={StickFigure} />}
+        {lost.place?.key === "lost-wrong" && lost.wrong === "name" && (
+          <rect x="0" y={H * 0.1} width={W} height={H * 0.24} fill="transparent" data-testid="lost-wrong-screen"
+            onClick={(e) => { e.stopPropagation(); lost.found(); }} />
+        )}
       </svg>
       <div className="room-zoom" style={building ? { display: "none" } : undefined}>
         <button className="px-btn" onClick={() => zoomBy(1)} disabled={view.zoom >= ZOOM_MAX}
@@ -933,7 +945,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       </div>
       <div className="room-head">
       <div className="room-top">
-        <button className="px-btn" onClick={onOut || onClose} data-testid="pixel-room-exit">ULOS</button>
+        {!lost.stuck && <button className="px-btn" onClick={onOut || onClose} data-testid="pixel-room-exit">ULOS</button>}
         {!me.face && (
           <button className="px-btn face-btn" onClick={() => setFaceCam(true)} data-testid="face-create">📸 LUO KASVOT</button>
         )}
@@ -949,8 +961,9 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
       </div>
       </div>
       <div className="room-dock">
+      {lost.place?.key === "lost-radio" && <RadioSend lost={lost} />}
       {!building && !visiting && !hall && inKoppi(myTile) && <DigButton />}
-      <div className="room-info" data-testid="room-info" style={building ? { display: "none" } : undefined}>
+      <div className="room-info" data-testid="room-info" style={building || lost.place ? { display: "none" } : undefined}>
         <b>{owner?.name || "…"}</b>
         {owner?.pixel_name && <span>✧ {owner.pixel_name}</span>}
         {visiting ? (

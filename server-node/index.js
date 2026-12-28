@@ -132,6 +132,7 @@ const INDEXES = {
   room_pics: [[{ id: 1 }, { name: "id", unique: true }], [{ player_id: 1 }, { name: "player" }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
   room_presence: [[{ player_id: 1 }, { name: "player", unique: true }], [{ room: 1, at: -1 }, { name: "room_time" }]],
   messages: [[{ booth_id: 1, created_at: 1 }, { name: "booth_time" }]],
+  radio: [[{ at: -1 }, { name: "time" }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
   room_says: [[{ room: 1, at: -1 }, { name: "room_time" }], [{ expire_at: 1 }, { name: "ttl", expireAfterSeconds: 0 }]],
   concierge_stash: [[{ id: 1 }, { name: "id", unique: true }], [{ created_at: -1 }, { name: "time" }]],
   phone_registry: [[{ player_id: 1 }, { name: "player" }]],
@@ -624,7 +625,7 @@ const purgePlayer = async (p) => {
     C("contacts").deleteMany(either), C("booth_invites").deleteMany(either),
     C("booth_joins").deleteMany({ $or: [{ invitee_id: pid }, { proposer_id: pid }] }),
     C("blind_queue").deleteMany({ player_id: pid }), C("posts").deleteMany({ player_id: pid }),
-    C("messages").deleteMany({ from_id: pid }), C("questions").deleteMany({ player_id: pid }),
+    C("messages").deleteMany({ from_id: pid }), C("radio").deleteMany({ from_id: pid }), C("questions").deleteMany({ player_id: pid }),
     C("concierge_msgs").deleteMany({ player_id: pid }), C("guesses").deleteMany({ player_id: pid }),
     C("cal_entries").deleteMany({ player_id: pid }), C("picsel_log").deleteMany({ player_id: pid }),
     C("whispers").deleteMany({ player_id: pid }), C("tunnels").deleteMany({ player_id: pid }),
@@ -1946,6 +1947,9 @@ const tile = (body, n = ROOM_TILES) => ({ x: int(body, "x", { min: 0, maxExcl: n
 const HALL = "concierge";
 const HALL_TILES = 24;
 const HALL_OWNER = { id: HALL, name: "Concierge", pixel_name: "Aula · avoin kaikille", light: "green" };
+// Places to get lost in: rooms nobody owns (the squares are in frontend/src/lib/lost.js).
+const LOST_ROOMS = ["lost-found", "lost-mirror", "lost-dark", "lost-wrong", "lost-radio", "lost-wait"];
+const isPlace = (owner) => owner.id === HALL || LOST_ROOMS.includes(owner.id);
 const tilesOf = (owner) => (owner.id === HALL ? HALL_TILES : ROOM_TILES);
 const hallBlocked = (owner, t) => owner.id === HALL && [HALL_TILES / 2 - 1, HALL_TILES / 2].includes(t.x) && [HALL_TILES / 2 - 1, HALL_TILES / 2].includes(t.z);
 // Pictures travel as their own small, cacheable files: the room data the game polls every few
@@ -2124,6 +2128,7 @@ const roomOwner = async (req, me) => {
   const oid = str(req.query, "owner", { optional: true, def: me.id, max: 64, where: "query" });
   if (oid === me.id) return me;
   if (oid === HALL) return HALL_OWNER;
+  if (LOST_ROOMS.includes(oid)) return { id: oid, name: "?", pixel_name: "", light: "green" };
   const o = await C("players").findOne({ id: oid }, NO_ID);
   if (!o) fail(404, "Pikseliä ei löydy");
   if (me.admin) return o; // the admin goes in and out of every room, whatever the light or owner
@@ -2188,10 +2193,33 @@ api.post("/room/say", async (req, res) => {
   res.json({ says: await roomSays(owner.id, me) });
 });
 
+// The radio room: short messages without a name, kept for a day. The sender is stored for the
+// admin, who can take a message down; players never see it.
+const radioList = async (me) => ({
+  admin: !!me.admin,
+  list: (await C("radio").find({ expire_at: { $gt: now() } }, NO_ID).sort({ at: -1 }).limit(12).toArray())
+    .reverse().map((m) => ({ id: m.id, text: m.text })),
+});
+api.get("/radio", async (req, res) => res.json(await radioList(await current(req))));
+api.post("/radio", async (req, res) => {
+  const me = await current(req);
+  if (me.guest_until || me.pending) fail(403, "Radioon voi puhua, kun olet rekisteröitynyt");
+  const text = str(req.body, "text", { min: 1, max: 60 }).trim() || fail(422, "Kirjoita jotain");
+  await rateLimit(req, "radio", 100);
+  await C("radio").insertOne({ id: newId(), from_id: me.id, text, at: iso(now()), expire_at: addMs(now(), DAY) });
+  res.json(await radioList(me));
+});
+api.delete("/radio/:rid", async (req, res) => {
+  const me = await current(req);
+  if (!me.admin) fail(403, "Vain admin");
+  await C("radio").deleteOne({ id: String(req.params.rid) });
+  res.json(await radioList(me));
+});
+
 api.get("/room", async (req, res) => {
   const me = await current(req);
   const owner = await roomOwner(req, me);
-  const items = owner.id === HALL ? [] : await C("room_items").find({ player_id: owner.id }, { projection: { _id: 0, img: 0 } }).sort({ created_at: 1 }).toArray();
+  const items = isPlace(owner) ? [] : await C("room_items").find({ player_id: owner.id }, { projection: { _id: 0, img: 0 } }).sort({ created_at: 1 }).toArray();
   // For the owner: which pictures the server holds right now, and which old ones still live here.
   let picFlags = {};
   if (owner.id === me.id && items.length) {
@@ -2202,11 +2230,11 @@ api.get("/room", async (req, res) => {
   }
   res.json({
     tiles: tilesOf(owner), height: ROOM_H, can_add: me.room_added_day !== gameDayKey(),
-    code: owner.id === HALL ? "" : await houseCode(C, owner),
+    code: isPlace(owner) ? "" : await houseCode(C, owner),
     owner: pub(owner), mine: owner.id === me.id, my_figure: me.figure || "tikku",
     items: items.map((i) => ({ ...roomItemOut(i), ...picFlags[i.id] })), people: await roomPeople(owner.id, me),
     koppi: KOPPI, says: await roomSays(owner.id, me),
-    build: owner.id === HALL ? [] : owner.build || [],
+    build: isPlace(owner) ? [] : owner.build || [],
   });
 });
 

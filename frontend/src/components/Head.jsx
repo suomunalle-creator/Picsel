@@ -84,21 +84,18 @@ const FACES = [
   [[0, 1, 0], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]]], [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
   [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]],
 ];
-const MIDDLE = 0.25; // from the centre of a face, as a part of its width
-// Where the next pixel goes when a face is tapped. It follows from the spot by itself: the middle
-// puts it against that side, near an edge the two share only the edge, near a corner only the corner.
-const attachStep = (face, points, sx, sy) => {
-  const [normal, corners] = FACES[face];
-  const [p0, p1, , p3] = points.trim().split(" ").map((p) => p.split(",").map(Number));
-  const [ux, uy, vx, vy] = [p1[0] - p0[0], p1[1] - p0[1], p3[0] - p0[0], p3[1] - p0[1]];
-  const det = ux * vy - uy * vx;
-  if (!det) return normal;
-  const a = ((sx - p0[0]) * vy - (sy - p0[1]) * vx) / det - 0.5;
-  const b = (ux * (sy - p0[1]) - uy * (sx - p0[0])) / det - 0.5;
-  const du = Math.abs(a) > MIDDLE ? Math.sign(a) : 0;
-  const dv = Math.abs(b) > MIDDLE ? Math.sign(b) : 0;
-  return normal.map((n, i) => n + du * (corners[1][i] - corners[0][i]) + dv * (corners[3][i] - corners[0][i]));
+// A pixel put against a face can sit in three ways: straight out of it, a stair step, or corner to
+// corner. Tapping the new pixel changes between them, and the chosen one is where building goes on.
+const POSES = ["suora", "porras", "kulmittain"];
+// Seen head-on, a step towards the viewer would hide behind the old pixel: it goes up instead.
+const stepsFrom = (face, headOn) => {
+  const n = headOn ? [0, -1, 0] : FACES[face][0];
+  // The two directions along the face; "up" first where the face has it (y runs down).
+  const [u, w] = n[1] ? [[1, 0, 0], [0, 0, 1]] : [[0, -1, 0], n[0] ? [0, 0, 1] : [1, 0, 0]];
+  const add = (...v) => [0, 1, 2].map((i) => v.reduce((sum, a) => sum + a[i], 0));
+  return [n, add(n, u), add(n, u, w)];
 };
+const plus = (a, b) => a.map((value, i) => value + b[i]);
 // A view without perspective, turned by yaw around the upright and by pitch over the level.
 // x runs right, y down and z towards the viewer; depth grows towards the viewer.
 const viewOf = (cam, turn, mid) => {
@@ -150,6 +147,8 @@ export const HeadSpace = ({ head, Figure }) => {
   const [tool, setTool] = useState(""); // "" = float around, "add" or "remove" pixels
   const [color, setColor] = useState(0);
   const [layer, setLayer] = useState(0); // how deep a pixel goes when tapped into empty space
+  const [chain, setChain] = useState(null); // { at, from, steps, pose }: the newest pixel and its direction
+  const busy = useRef(false);
   const shown = useRef({}); // where each figure is drawn right now, gliding towards where it is
   const people = useRef([]);
   people.current = v?.people || [];
@@ -161,6 +160,7 @@ export const HeadSpace = ({ head, Figure }) => {
       shown.current = {};
       setTurn({ yaw: 0, pitch: 0 });
       setTool("");
+      setChain(null);
       setLayer(0);
       setCam({ x: 0, y: 0, k: START });
       return undefined;
@@ -233,24 +233,63 @@ export const HeadSpace = ({ head, Figure }) => {
     if (fingers.current.size) begin(true);
     else gesture.current = null;
   };
-  // A tap floats you there, or in building adds or removes a pixel.
+  // One change at a time, so that a quick second tap cannot leave two pixels behind.
+  const once = async (work) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await work();
+    } finally {
+      busy.current = false;
+    }
+  };
+  // The next free way to sit; the new pixel is made before the old one goes, so none is lost.
+  const turnPose = () => once(async () => {
+    for (let i = 1; i < POSES.length; i++) {
+      const pose = (chain.pose + i) % POSES.length;
+      const to = plus(chain.from, chain.steps[pose]);
+      if (filled.has(to.join(","))) continue;
+      if (!(await head.build(to, color, false))) return;
+      await head.build(chain.at, 0, true);
+      setChain({ ...chain, at: to, pose });
+      return;
+    }
+    toast("Ei tilaa kääntää");
+  });
+  const goOn = () => once(async () => {
+    const to = plus(chain.at, chain.steps[chain.pose]);
+    if (filled.has(to.join(","))) return void toast("Tässä on jo pikseli");
+    if (await head.build(to, color, false)) setChain({ ...chain, from: chain.at, at: to });
+  });
+  // A tap floats you there, or in building adds, turns or removes a pixel.
   const tap = (sx, sy) => {
     const target = document.elementFromPoint?.(sx, sy);
     const hit = target?.dataset?.pixel;
     if (building && tool === "remove") {
-      if (hit) head.build(hit.split("|")[0].split(",").map(Number), 0, true);
+      if (hit) {
+        const k = hit.split("|")[0];
+        if (chain?.at.join(",") === k) setChain(null);
+        head.build(k.split(",").map(Number), 0, true);
+      }
       return;
     }
     if (building && hit) {
-      // Onto the face that was tapped, or off its edge or corner.
       const [k, face] = hit.split("|");
-      const n = attachStep(Number(face), target.getAttribute("points"), sx, sy);
-      head.build(k.split(",").map((value, i) => Number(value) + n[i]), color, false);
+      if (chain && chain.at.join(",") === k) return void turnPose();
+      const from = k.split(",").map(Number);
+      const steps = stepsFrom(Number(face), view.spin(...FACES[Number(face)][0])[2] > 0.95);
+      const to = plus(from, steps[0]);
+      once(async () => {
+        if (await head.build(to, color, false)) setChain({ at: to, from, steps, pose: 0 });
+      });
       return;
     }
     const p = view.onLayer(sx, sy, building ? (layer + 0.5) * PIXEL : 0);
     if (!p) return toast("Käännä näkymää suoremmaksi");
-    if (building) head.build([Math.floor(p[0] / PIXEL), Math.floor(p[1] / PIXEL), layer], color, false);
+    if (building) {
+      setChain(null);
+      head.build([Math.floor(p[0] / PIXEL), Math.floor(p[1] / PIXEL), layer], color, false);
+    }
     else head.move(p[0], p[1]);
   };
   const startBuild = () => {
@@ -309,7 +348,7 @@ export const HeadSpace = ({ head, Figure }) => {
         onWheel={(e) => { const z = Math.exp(-e.deltaY * 0.002); setCam((c) => zoomAt(c, z, e.clientX, e.clientY)); }}>
         <rect width={W} height={H} fill="#000" />
         {faces.map((face) => (
-          <polygon key={face.key} data-pixel={face.key} points={face.points} fill="#050308" stroke={PAINT[face.c]} strokeOpacity={face.lit}
+          <polygon key={face.key} data-pixel={face.key} points={face.points} fill="#050308" stroke={building && chain && face.key.startsWith(`${chain.at.join(",")}|`) ? "#fff" : PAINT[face.c]} strokeOpacity={face.lit}
             strokeWidth={Math.max(0.6, Math.min(3, cam.k * 0.012))} strokeLinejoin="round" />
         ))}
         {v.people.map((p) => {
@@ -369,6 +408,8 @@ export const HeadSpace = ({ head, Figure }) => {
             <button type="button" className={`px-btn${tool === "add" ? "" : " ghost"}`} onClick={() => setTool("add")}>LISÄÄ</button>
             <button type="button" className={`px-btn${tool === "remove" ? "" : " ghost"}`} onClick={() => setTool("remove")}>POISTA</button>
             <button type="button" className="px-btn ghost" onClick={() => setTool("")}>VALMIS</button>
+            {tool === "add" && chain && <button type="button" className="px-btn" onClick={goOn} data-testid="head-go-on">JATKA ➜</button>}
+            {tool === "add" && <span data-testid="head-pose">{chain ? POSES[chain.pose] : "napauta palikan sivua"}</span>}
             {PAINT.map((c, i) => (
               <button type="button" key={c} className="build-swatch" aria-label={`Väri ${i + 1}`} style={{ background: c, opacity: color === i ? 1 : 0.35 }} onClick={() => setColor(i)} />
             ))}

@@ -4233,5 +4233,35 @@
 "Arcade",
 "Игровой автомат",
 "游戏机"
+],
+"suora": [
+"straight",
+"прямо",
+"直线"
+],
+"porras": [
+"stair",
+"ступенькой",
+"台阶"
+],
+"kulmittain": [
+"corner to corner",
+"по углу",
+"对角"
+],
+"JATKA ➜": [
+"GO ON ➜",
+"ДАЛЬШЕ ➜",
+"继续 ➜"
+],
+"napauta palikan sivua": [
+"tap the side of a block",
+"нажмите на грань кубика",
+"点按方块的侧面"
+],
+"Ei tilaa kääntää": [
+"No room to turn it",
+"Негде повернуть",
+"没有空间可换位置"
 ]
 }

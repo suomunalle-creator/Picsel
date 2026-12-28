@@ -6,7 +6,7 @@ import { HOTEL_CELL, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } 
 import { MeCard, PileCard, PlayerCard } from "./Cards";
 import { HALL, PixelRoom } from "./PixelRoom";
 import { PicselDateCard } from "./PicselDate";
-import { StreetView } from "./StreetView";
+import { StreetView, lastStreetCell } from "./StreetView";
 import { ConciergeCard, GuessCard, PublicCard } from "./Concierge";
 import { Requests } from "./Requests";
 import { WhispersCard } from "./Whispers";
@@ -59,11 +59,11 @@ export const Lobby = ({ state, refresh, onLeave }) => {
     setCell(null);
     setStreet({ cell: c });
   };
-  // Straight from the map to the street outside your own pixel, without going through your room first.
+  // Straight to the street where you last were; the first time, outside your own pixel.
   const goStreet = () => {
     setWhispers(null);
     setKirstu(false);
-    toStreet(myCell);
+    toStreet(lastStreetCell(state.me.id) ?? myCell);
   };
   // The concierge's card from anywhere: it opens as if you stood in the hall.
   const callConcierge = () => {

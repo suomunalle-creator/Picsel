@@ -55,6 +55,18 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const colOf = (cell) => cell % N;
 const rowOf = (cell) => Math.floor(cell / N);
 
+// Where this player last was on the street, kept on this device.
+const lastKey = (meId) => `picsel_street_${meId}`;
+export const lastStreetCell = (meId) => {
+  try {
+    const v = localStorage.getItem(lastKey(meId));
+    const c = Number(v);
+    return v !== null && Number.isInteger(c) && c >= 0 && c < N * N ? c : null;
+  } catch {
+    return null;
+  }
+};
+
 // You stand in front of a pixel's door: on the street below it (south), facing north.
 export const doorOf = (cell) => ({ x: colOf(cell) * P + B / 2, z: rowOf(cell) * P + B + S / 2 });
 const lineX = (x) => Math.round((x - B - S / 2) / P) * P + B + S / 2;
@@ -277,6 +289,12 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     const r = Math.max(0, Math.min(N - 1, Math.round((pos.z - B - S / 2) / P)));
     return r * N + c;
   };
+  const spot = nearestCell();
+  useEffect(() => {
+    try {
+      localStorage.setItem(lastKey(meId), String(spot));
+    } catch { /* private mode: the button then goes home */ }
+  }, [meId, spot]);
   const zoomIn = () => {
     if (altGoal.current > 0) {
       zoomTo(Math.ceil(altGoal.current) - 1);

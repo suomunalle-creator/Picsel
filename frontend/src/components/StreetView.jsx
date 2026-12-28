@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIGHTS } from "./Light";
 import { cellOf, squareName } from "./PixelWorld";
+import { CityFromAbove, FALL_MS, Faller, fallAt, stillness } from "./Arrival";
 
 // The world outside the pixels. Every square of the board is a building (or an empty lot) and the
 // gaps between squares are straight streets. Zooming out of a room lands you on the street in front
@@ -81,20 +82,28 @@ const route = (a, b) => {
   return [{ x, z: a.z }, { x, z: b.z }, b];
 };
 
-const camera = ({ W, H }, pos, yaw, alt) => {
+// `drop` (the fall at login) = { depth, pitch, r, at }: the camera hangs `depth` away from the ground point
+// `pos`, which stays at the play view's own screen place `at` all the way down.
+const camera = ({ W, H }, pos, yaw, alt, drop = null) => {
   const i = Math.min(ALT.length - 2, Math.floor(alt));
   const t = alt - i;
   const st = {
     h: lerp(ALT[i].h, ALT[i + 1].h, t), back: lerp(ALT[i].back, ALT[i + 1].back, t), pitch: lerp(ALT[i].pitch, ALT[i + 1].pitch, t),
     r: Math.round(lerp(ALT[i].r, ALT[i + 1].r, t)), fov: lerp(ALT[i].fov, ALT[i + 1].fov, t),
   };
+  if (drop) Object.assign(st, { pitch: drop.pitch, r: drop.r });
   const dir = [Math.sin(yaw), 0, -Math.cos(yaw)];
-  const CAM = [pos.x - dir[0] * st.back, st.h, pos.z - dir[2] * st.back];
+  let CAM = [pos.x - dir[0] * st.back, st.h, pos.z - dir[2] * st.back];
   const fwd = [dir[0] * Math.cos(st.pitch), Math.sin(st.pitch), dir[2] * Math.cos(st.pitch)];
   const right = [Math.cos(yaw), 0, Math.sin(yaw)];
   const up = [right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2], right[0] * fwd[1] - right[1] * fwd[0]];
   const f = Math.min(W, H * 0.8) * st.fov;
   const cy = H * 0.56;
+  if (drop) {
+    const a = (drop.at[0] - W / 2) / f;
+    const b = (cy - drop.at[1]) / f;
+    CAM = [pos.x, 0, pos.z].map((v, k) => v - (fwd[k] + right[k] * a + up[k] * b) * drop.depth);
+  }
   const toCam = (p) => {
     const d = sub(p, CAM);
     return [dot(d, right), dot(d, up), dot(d, fwd)];
@@ -124,6 +133,21 @@ const clip = (cam, pts3) => {
     }
   }
   return out.length > 2 ? out.map(cam.toScreen).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ") : null;
+};
+
+// The camera at moment p of the fall (p = 1 is exactly the play view), and what is drawn there: the
+// bitmap of the whole city up high, real cubes from the moment they are big enough.
+const fallCamera = (scr, pos, p) => {
+  const end = camera(scr, pos, PLAY_YAW, PLAY_ALT);
+  const c = end.toCam([pos.x, 0, pos.z]);
+  const at = end.toScreen(c);
+  const now = fallAt(p, { depth: c[2], yaw: PLAY_YAW, pitch: ALT[PLAY_ALT].pitch });
+  const block = (d) => (end.f * P) / d; // size of one block on the screen
+  const px = block(now.depth);
+  const reach = Math.max(scr.W, scr.H) * 0.65;
+  const r = ALT[PLAY_ALT].r + Math.max(0, reach / px - reach / block(c[2]));
+  const cam = camera(scr, pos, now.yaw, PLAY_ALT, { depth: now.depth, pitch: now.pitch, r: Math.ceil(r), at });
+  return { cam, r, city: Math.max(0, Math.min(1, (34 - px) / 12)) };
 };
 
 // A building's faces that look at the camera (a box never hides its own faces from itself).
@@ -200,7 +224,7 @@ const heightOf = (it) => (it?.kind === "concierge" ? BH : BH * floorsOf(it));
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
 const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb", lost: "#9d4edd" };
 
-export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) => {
+export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose, falling = false, onLanded }) => {
   const scr = useScreen();
   const [pos, setPos] = useState(() => doorOf(startCell));
   const [yaw, setYaw] = useState(PLAY_YAW);
@@ -217,6 +241,14 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   };
   // Fake claimed cubes on the current level only in developer previews; the dream (UNI) shows only the dim ghost levels.
   const demoOn = TAYNNA || (typeof window !== "undefined" && /[?&]tasot=/.test(window.location.search));
+  // The fall at login: 0 = high above the city, 1 = landed. Nothing can be done before landing.
+  const [arrived] = useState(falling);
+  const [fall, setFall] = useState(() => (falling && !stillness() ? 0 : 1));
+  const landed = useRef(onLanded);
+  landed.current = onLanded;
+  useEffect(() => {
+    if (falling && fall >= 1) landed.current?.();
+  }, [falling, fall]);
   const altGoal = useRef(PLAY_ALT);
   const walk = useRef(null);
   const drag = useRef(null);
@@ -241,6 +273,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     const tick = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      setFall((p) => (p < 1 ? Math.min(1, p + (dt * 1000) / FALL_MS) : p));
       setAlt((a) => (Math.abs(altGoal.current - a) < 0.005 ? altGoal.current : a + (altGoal.current - a) * Math.min(1, dt * 7)));
       const w = walk.current;
       if (w && w.legs.length) {
@@ -261,7 +294,8 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const cam = camera(scr, pos, yaw, alt);
+  const drop = fall < 1 ? fallCamera(scr, pos, fall) : null;
+  const cam = drop ? drop.cam : camera(scr, pos, yaw, alt);
   const here = { c: Math.floor(pos.x / P), r: Math.floor(pos.z / P) };
 
   const zoomTo = (g) => {
@@ -365,7 +399,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
   };
 
   // Everything in reach, drawn far to near.
-  const R = cam.st.r;
+  const R = drop?.city === 1 ? -1 : cam.st.r; // up high the bitmap is the whole city
   const blocks = [];
   for (let r = here.r - R; r <= here.r + R; r++) {
     if (r < 0 || r >= N) continue;
@@ -377,7 +411,18 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
       const z0 = r * P;
       const cc = cam.toCam([x0 + B / 2, BH / 2, z0 + B / 2]);
       if (cc[2] < -B * 1.5) continue;
-      blocks.push({ cell, it, x0, z0, depth: Math.hypot(...cc) });
+      let dim = 1;
+      if (drop) {
+        // While falling the reach shrinks: far cubes fade away, and empty ones outside the screen are left out.
+        dim = Math.min(1, drop.r + 1 - Math.max(Math.abs(r - here.r), Math.abs(c - here.c))) * (1 - drop.city);
+        if (dim <= 0) continue;
+        if (!it && cc[2] > B * 2) {
+          const [sx, sy] = cam.toScreen(cc);
+          const m = (cam.f * B * 1.5) / (cc[2] - B);
+          if (sx < -m || sx > scr.W + m || sy < -m || sy > scr.H + m) continue;
+        }
+      }
+      blocks.push({ cell, it, x0, z0, dim, depth: Math.hypot(...cc) });
     }
   }
   blocks.sort((a, b) => b.depth - a.depth);
@@ -418,9 +463,12 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
     return { x1, y1, x2, y2, hr: Math.max(2, (y1 - y2) * 0.18) };
   })();
   const sq = squareName(nearestCell());
+  const cityLights = useMemo(() => items.map((it) => ({ cell: cellOf(it), color: colorOf(it), mine: it.kind === "me" })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items]);
 
   return (
-    <section className="street" data-testid="street-view" aria-label={`Kadulla ruudun ${sq} kohdalla`}>
+    <section className={`street${arrived ? " arriving" : ""}`} data-testid="street-view" data-falling={drop ? "1" : undefined} aria-label={`Kadulla ruudun ${sq} kohdalla`}>
       <svg className="street-svg" viewBox={`0 0 ${scr.W} ${scr.H}`} onPointerDown={down} onPointerMove={move} onPointerUp={up}
         onPointerCancel={up} onWheel={wheel} onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}
         data-testid="street-svg">
@@ -432,12 +480,13 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         </defs>
         <rect width={scr.W} height={scr.H} fill="url(#sky)" />
         {ground && <polygon points={ground} className="street-ground" onClick={tapGround} data-testid="street-ground" />}
-        {blocks.map(({ cell, it, x0, z0 }) => {
+        {blocks.map(({ cell, it, x0, z0, dim }) => {
+          const fade = dim < 1 ? dim : undefined;
           if (!it) {
             // Nobody lives here: the cube is only a dim outline.
             const demo = demoColor(cell, level, demoOn);
             return (
-              <g key={cell} className={demo ? "street-empty street-demo" : "street-empty"} style={demo ? { "--l": demo } : undefined} onClick={tapGround}>
+              <g key={cell} className={demo ? "street-empty street-demo" : "street-empty"} style={demo ? { "--l": demo, opacity: fade } : { opacity: fade }} onClick={tapGround}>
                 {boxFaces(cam, x0, z0, BH).map((fc) => {
                   const pts = clip(cam, fc.pts);
                   return pts && <polygon key={fc.side} points={pts} />;
@@ -448,7 +497,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           const col = colorOf(it);
           const mine = it.kind === "me";
           return (
-            <g key={cell} className={`street-bld${mine ? " mine" : ""}`} style={{ "--l": col }} onClick={tapBuilding(cell, it)}
+            <g key={cell} className={`street-bld${mine ? " mine" : ""}`} style={{ "--l": col, opacity: fade }} onClick={tapBuilding(cell, it)}
               data-testid={mine ? "street-home" : `street-bld-${it.key}`}>
               {boxFaces(cam, x0, z0, heightOf(it)).map((fc) => {
                 const pts = clip(cam, fc.pts);
@@ -606,13 +655,24 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
             </text>
           );
         })}
-        {meFig && (
+        {meFig && !drop && (
           <g className="street-me" data-testid="street-me">
             <line x1={meFig.x1} y1={meFig.y1} x2={meFig.x2} y2={meFig.y2 + meFig.hr * 2} />
             <circle cx={meFig.x2} cy={meFig.y2 + meFig.hr} r={meFig.hr} />
           </g>
         )}
       </svg>
+      {drop && (
+        // The shield takes every tap until you have landed.
+        <div className="fall-shield" data-testid="fall">
+          {drop.city > 0 && (
+            <CityFromAbove n={N} lights={cityLights} opacity={drop.city}
+              corners={[[0, 0], [N * P, 0], [0, N * P]].map(([x, z]) => cam.toScreen(cam.toCam([x, BH, z])))} />
+          )}
+          {meFig && <Faller fig={meFig} p={fall} scr={scr} />}
+        </div>
+      )}
+      {!drop && <>
       <div className="street-head">
         <button className="px-btn" onClick={onClose} data-testid="street-close">KOTIIN</button>
         <span className="street-where" data-testid="street-where">KATU · {sq}{LEVELS > 1 ? ` · T${level}/${LEVELS}` : ""}</span>
@@ -631,6 +691,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
         <button className="px-btn" onClick={() => zoomTo(0)} disabled={alt < 0.05} aria-label="Katutasolle" data-testid="street-zoom-street">⤓</button>
         <button className="px-btn" onClick={toConcierge} aria-label="Conciergen luo" data-testid="street-to-concierge">◎</button>
       </div>
+      </>}
     </section>
   );
 };

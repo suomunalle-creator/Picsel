@@ -87,8 +87,9 @@ const FACES = [
 // A pixel put against a face can sit in three ways: straight out of it, a stair step, or corner to
 // corner. Tapping the new pixel changes between them, and the chosen one is where building goes on.
 const POSES = ["suora", "porras", "kulmittain"];
-const stepsFrom = (face) => {
-  const [n] = FACES[face];
+// Seen head-on, a step towards the viewer would hide behind the old pixel: it goes up instead.
+const stepsFrom = (face, headOn) => {
+  const n = headOn ? [0, -1, 0] : FACES[face][0];
   // The two directions along the face; "up" first where the face has it (y runs down).
   const [u, w] = n[1] ? [[1, 0, 0], [0, 0, 1]] : [[0, -1, 0], n[0] ? [0, 0, 1] : [1, 0, 0]];
   const add = (...v) => [0, 1, 2].map((i) => v.reduce((sum, a) => sum + a[i], 0));
@@ -276,7 +277,7 @@ export const HeadSpace = ({ head, Figure }) => {
       const [k, face] = hit.split("|");
       if (chain && chain.at.join(",") === k) return void turnPose();
       const from = k.split(",").map(Number);
-      const steps = stepsFrom(Number(face));
+      const steps = stepsFrom(Number(face), view.spin(...FACES[Number(face)][0])[2] > 0.95);
       const to = plus(from, steps[0]);
       once(async () => {
         if (await head.build(to, color, false)) setChain({ at: to, from, steps, pose: 0 });

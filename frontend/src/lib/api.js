@@ -128,6 +128,9 @@ export const api = {
   roomSay: (text, owner) => http.post("/room/say", { text, owner }).then((r) => r.data),
   roomFigure: (figure) => http.post("/room/figure", { figure }).then((r) => r.data),
   // spot: { place: "floor" | "wall_x" | "wall_z", x, z, y } or { on: itemId }
+  radio: () => http.get("/radio").then((r) => r.data),
+  radioSend: (text) => http.post("/radio", { text }).then((r) => r.data),
+  radioDelete: (id) => http.delete(`/radio/${id}`).then((r) => r.data),
   roomAdd: (img, spot, size) => http.post("/room/items", { img, size, ...spot }).then((r) => r.data),
   roomMove: (id, spot) => http.post(`/room/items/${id}/move`, spot).then((r) => r.data),
   roomDelete: (id) => http.delete(`/room/items/${id}`),

@@ -24,6 +24,7 @@ Liittyessä:
 Pelatessa:
 
 - kopin viestit, seinäkirjoitukset, kuiskaukset ja niiden vastaukset, ilmoitustaulun viestit ja kalenterimerkinnät
+- radiohuoneen viestit: ne näkyvät muille ilman nimeä ja poistuvat vuorokauden kuluttua; ylläpito näkee lähettäjän tietokannasta ja voi poistaa viestin
 - huoneeseesi tuomasi esinekuvat
 - conciergelle lähettämäsi viestit ja ruutuarvaukset
 - yhteydet, kutsut, koppien jäsenyydet ja Picselit-pisteet

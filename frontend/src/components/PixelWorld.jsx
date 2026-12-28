@@ -215,13 +215,14 @@ const drawLabels = (ctx, box, v) => {
 
 // A player's pixel is the colour of their traffic light; news makes it blink white.
 const colorOf = (it, blink) => {
+  if (it.kind === "lost") return DOT.lost;
   const l = lightColor(it.light);
   if (it.fresh || it.relation === "pending_in" || it.relation === "booth_in") return blink ? PAPER : l;
   return l;
 };
 
 // Full-view colours: one solid square per item, bright against the dark tiles.
-const DOT = { concierge: "#2de2e6", public: PAPER, pile: "#ff8c42", hotel: "#39ff14" };
+const DOT = { concierge: "#2de2e6", public: PAPER, pile: "#ff8c42", hotel: "#39ff14", lost: "#9d4edd" };
 
 const drawItem = (ctx, it, x, y, s, blink, b) => {
   if (s < 5) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Building2, ConciergeBell, Coins, Footprints, LogOut, MessagesSquare, Pickaxe } from "lucide-react";
 import { PixelApps } from "./PixelApps";
 import { toast } from "sonner";
-import { ARCADE_CELL, HOTEL_CELL, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
+import { ARCADE_CELL, DATE_CELL, HOTEL_CELL, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
 import { MeCard, PileCard, PlayerCard } from "./Cards";
 import { HALL, PixelRoom } from "./PixelRoom";
 import { PicselDateCard } from "./PicselDate";
@@ -30,6 +30,7 @@ const useItems = (state) => useMemo(() => [
   { key: "concierge", kind: "concierge", cell: state.concierge.cell, mood: state.concierge.mood, testId: "pixel-concierge", label: "Concierge" },
   { key: "elhot", kind: "hotel", cell: HOTEL_CELL, testId: "pixel-hotel", label: "El Hot" },
   { key: "wordpot", kind: "game", cell: ARCADE_CELL, testId: "pixel-wordpot", label: "Pelikone" },
+  { key: "picandsel", kind: "date", cell: DATE_CELL, testId: "pixel-date", label: "Pic&sel" },
   { key: "public", kind: "public", cell: PUBLIC_CELL, fresh: state.board_fresh, testId: "pixel-public", label: "Ilmoitustaulu" },
   // Places to get lost in: no name on the map or on the door.
   ...LOST.map((p) => ({ key: p.key, kind: "lost", cell: p.cell, testId: p.key, label: "?" })),
@@ -228,6 +229,7 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         )}
         {open?.kind === "public" && <PublicCard square={sq} onClose={close} />}
         {open?.kind === "game" && <WordPotCard onClose={close} />}
+        {open?.kind === "date" && <PicselDateCard onClose={close} />}
         {open?.kind === "hotel" && <PixelApps only="elhot" admin={!!state.concierge.admin} onClose={close} />}
         {cell !== null && <GuessCard cell={cell} guess={state.concierge.guess} guessSec={state.concierge.guess_sec} gameSec={state.concierge.game_sec} ahead={state.concierge.guess_ahead_h} refresh={refresh} onClose={() => setCell(null)} />}
         {whispers && !open && cell === null && (

@@ -194,7 +194,9 @@ export const HOTEL_CELL = PUBLIC_CELL + 4;
 // The word game has its own cube, on the other side of the notice board.
 export const ARCADE_CELL = PUBLIC_CELL - 4;
 // Game cubes glow faintly, breathing slowly, so that they can be found by looking.
-const GAMES = ["game", "hotel"];
+// Pic&sel, the dating place, stands two squares above the notice board.
+export const DATE_CELL = PUBLIC_CELL - 2 * N;
+const GAMES = ["game", "hotel", "date"];
 
 const drawLabels = (ctx, box, v) => {
   const bw = (v.sx * N) / v.cols;
@@ -226,7 +228,7 @@ const colorOf = (it, blink) => {
 };
 
 // Full-view colours: one solid square per item, bright against the dark tiles.
-const DOT = { concierge: "#2de2e6", public: PAPER, pile: "#ff8c42", hotel: "#39ff14", game: "#ffd23f", lost: "#9d4edd" };
+const DOT = { concierge: "#2de2e6", public: PAPER, pile: "#ff8c42", hotel: "#39ff14", game: "#ffd23f", date: "#ff2e88", lost: "#9d4edd" };
 
 const drawItem = (ctx, it, x, y, s, blink, b, tick = 0) => {
   if (s < 5) {

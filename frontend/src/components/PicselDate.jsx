@@ -25,7 +25,7 @@ const Who = ({ p }) => (
 );
 
 // Pic&sel in the hall: browse, like, and write to those who liked you back.
-export const PicselDateCard = ({ onClose, onDeleted = onClose }) => {
+export const PicselDateCard = ({ onClose, onDeleted = onClose, reportsFirst = false }) => {
   const [state, setState] = useState(null); // { profile, admin }
   const [view, setView] = useState("browse"); // browse | matches | chat | me | reports
   const [form, setForm] = useState({ age: "", gender: "", seeking: [], city: "", bio: "", ai_ok: false, consent: false });
@@ -57,7 +57,11 @@ export const PicselDateCard = ({ onClose, onDeleted = onClose }) => {
   useEffect(() => {
     api.date().then(async (s) => {
       setState(s);
-      if (s.profile && !s.notice?.closed) {
+      // From the admin menu the card opens on the reports.
+      if (reportsFirst && s.admin) {
+        setReports(await api.dateReports());
+        setView("reports");
+      } else if (s.profile && !s.notice?.closed) {
         setForm({ ...s.profile, ai_ok: s.profile.ai_ok !== false, consent: false });
         setNext((await api.dateNext()).profile);
       }
@@ -144,7 +148,7 @@ export const PicselDateCard = ({ onClose, onDeleted = onClose }) => {
   );
   const notice = state?.notice;
   const shut = !!notice?.closed;
-  const editing = state && !shut && (!state.profile || view === "me");
+  const editing = state && !shut && view !== "reports" && (!state.profile || view === "me");
 
   return (
     <Shell title={<Title text="PIC&SEL" />} onClose={onClose}>

@@ -4263,5 +4263,35 @@
 "No room to turn it",
 "Негде повернуть",
 "没有空间可换位置"
+],
+"Ylläpito": [
+"Admin",
+"Админ",
+"管理"
+],
+"YLLÄPITO": [
+"ADMIN",
+"АДМИН",
+"管理"
+],
+"EL HOTIN LUVAT": [
+"EL HOT PERMITS",
+"РАЗРЕШЕНИЯ EL HOT",
+"EL HOT 许可"
+],
+"SANAPELIN SANA": [
+"WORD GAME WORD",
+"СЛОВО ДЛЯ ИГРЫ",
+"猜词游戏的词"
+],
+"PIC&SELIN ILMIANNOT": [
+"PIC&SEL REPORTS",
+"ЖАЛОБЫ PIC&SEL",
+"PIC&SEL 举报"
+],
+"RADION VIESTIT": [
+"RADIO MESSAGES",
+"СООБЩЕНИЯ РАДИО",
+"电台留言"
 ]
 }

@@ -62,19 +62,22 @@ export const ZOOM_MAX = 20;
 export const ZOOM_STEP = 1.25;
 // How far the head turns. Zoomed in, the view is narrower, so it may turn further and still
 // stay inside the room.
+// The camera is far, so a small turn goes a long way.
 const lookLimits = (zoom) => {
   const extra = 1 - 1 / zoom;
-  return { yaw: 0.38 + 0.42 * extra, pitchMin: -0.45 - 0.45 * extra, pitchMax: 0.75 + 0.2 * extra };
+  return { yaw: 0.02 + 0.08 * extra, pitchMin: -0.05 - 0.09 * extra, pitchMax: 0.06 + 0.07 * extra };
 };
 const VIEW0 = { yaw: 0, pitch: 0, zoom: 1 };
-// Coding mode: a fixed camera far in front of the left wall, so the terminal is straight, whole and
-// readable, with the floor below it still tappable.
-const CODE_CAM = (T) => ({ eye: [50, 30, T / 2], look: [1, 2.2, T / 2] });
-export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES, code = false) => {
-  // A bigger floor (the concierge's hall) keeps the same view from its own far corner.
+// Indoors: a camera far in front of the left wall, so the wall and its terminal are straight, whole
+// and readable, with the floor below still tappable. A bigger floor (the hall) is shown at the same
+// size: the camera follows you, one room's width at a time.
+export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES, focus = null) => {
   const k = T / TILES;
-  const CAM = code ? CODE_CAM(T).eye : lerp3(DIVE_CAM.map((v, i) => (i === 1 ? v : v * k)), [T - (TILES - CAM_END[0]), EYE, T - (TILES - CAM_END[2])], dive);
-  const base = norm(sub(code ? CODE_CAM(T).look : lerp3(DIVE_LOOK.map((v) => v * k), LOOK, dive), CAM));
+  const follow = (v) => Math.max(0, Math.min(T - TILES, (v ?? TILES / 2) - TILES / 2));
+  const dx = follow(focus?.x);
+  const dz = follow(focus?.z);
+  const CAM = lerp3(DIVE_CAM.map((v, i) => (i === 1 ? v : v * k)), [50 + dx, 30, TILES / 2 + dz], dive);
+  const base = norm(sub(lerp3(DIVE_LOOK.map((v) => v * k), [1 + dx, 2.2, TILES / 2 + dz], dive), CAM));
   // Turn the base look direction by yaw (around the vertical) and tilt it by pitch.
   const cy0 = Math.cos(view.yaw);
   const sy0 = Math.sin(view.yaw);
@@ -84,9 +87,10 @@ export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES, code = fal
   const fwd = norm([(turned[0] / flat) * Math.cos(ang), Math.sin(ang), (turned[2] / flat) * Math.cos(ang)]);
   const right = norm(cross(fwd, [0, 1, 0]));
   const up = cross(right, fwd);
-  // In coding mode the back wall (T wide, about 56 away) fills the width of the phone.
-  const f = code ? (Math.min(W * 0.84, H * 0.6) * 56) / T : Math.min(W, H * 0.8) * 0.62 * view.zoom;
-  const cy = H * (code ? 0.34 : 0.42);
+  // Standing, one room's width of back wall fills the width of the phone.
+  const fDive = Math.min(W, H * 0.8) * 0.62;
+  const f = (fDive + (Math.min(W * 0.84, H * 0.6) * (56 / TILES) - fDive) * dive) * view.zoom;
+  const cy = H * (0.42 - 0.08 * dive);
   // Camera space: x right, y up, z forward.
   const toCam = (p) => {
     const d = sub(p, CAM);
@@ -125,7 +129,7 @@ export const cameraOf = ({ W, H }, dive = 1, view = VIEW0, T = TILES, code = fal
     }
     return null;
   };
-  return { CAM, toCam, toScreen, rayOf, floorTile, surfaceAt };
+  return { CAM, f, toCam, toScreen, rayOf, floorTile, surfaceAt };
 };
 
 // Clip a polygon (camera space) against the near plane, then project it.
@@ -389,12 +393,12 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   // Zoom towards a point: whatever is under the fingers (or the mouse) stays under them, so you
   // can aim at a tiny thing and keep zooming into it.
   const zoomAt = (from, zoom, sx, sy) => {
-    const c0 = cameraOf({ W, H }, dive, from, T);
+    const c0 = cameraOf({ W, H }, dive, from, T, focus);
     const dir = c0.rayOf(sx, sy);
     const P = c0.CAM.map((c, i) => c + dir[i] * 4);
     let v = clampView({ ...from, zoom });
     const at = (vv) => {
-      const c = cameraOf({ W, H }, dive, vv, T);
+      const c = cameraOf({ W, H }, dive, vv, T, focus);
       return c.toScreen(c.toCam(P));
     };
     for (let i = 0; i < 4; i++) {
@@ -429,7 +433,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     const dy = e.clientY - d.y;
     if (!d.moved && Math.hypot(dx, dy) < 8) return;
     d.moved = true;
-    const k = 1 / (Math.min(W, H * 0.8) * 0.62 * d.view.zoom);
+    const k = 1 / cameraOf({ W, H }, dive, d.view, T, focus).f;
     setView(clampView({ ...d.view, yaw: d.view.yaw - dx * k, pitch: d.view.pitch + dy * k }));
   };
   const pointerUp = () => {
@@ -461,7 +465,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
     }
     let v = zoomAt(p.view, p.view.zoom * (fingers(e.touches) / p.d), p.at[0], p.at[1]);
     // Moving both fingers also pans.
-    const k = 1 / (Math.min(W, H * 0.8) * 0.62 * v.zoom);
+    const k = 1 / cameraOf({ W, H }, dive, v, T, focus).f;
     v = clampView({ ...v, yaw: v.yaw - (mx - p.at[0]) * k, pitch: v.pitch + (my - p.at[1]) * k });
     setView(v);
   };
@@ -565,7 +569,8 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   // With a group the wall shows the shared lines; alone, your own commands.
   // Long messages continue on the next row instead of being cut off.
   const screenLines = (g.grouped ? g.lines.map((l) => `${l.name}: ${l.text}`) : b.log).flatMap((l) => l.match(/.{1,31}/g) || []);
-  const cam = cameraOf({ W, H }, building ? 1 : dive, building ? VIEW0 : view, T, building);
+  const focus = shown[me.id] || { x: myTile.x + 0.5, z: myTile.z + 0.5 };
+  const cam = cameraOf({ W, H }, building ? 1 : dive, building ? VIEW0 : view, T, focus);
 
   // A photo goes to the cutout first; the cut thing comes back in three sizes to choose from.
   const onPhoto = (e) => {

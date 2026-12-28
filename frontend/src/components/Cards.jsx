@@ -22,7 +22,7 @@ const LABELS = {
 
 export const Shell = ({ title, square, onClose, children }) => (
   <section className="px-panel card blink-in" data-testid="pixel-card">
-    <button className="card-close" onClick={onClose} aria-label="Sulje" data-testid="pixel-card-close"><X size={18} /></button>
+    {onClose && <button className="card-close" onClick={onClose} aria-label="Sulje" data-testid="pixel-card-close"><X size={18} /></button>}
     {title}
     {square && <span className="card-square" data-testid="pixel-card-square">{square}</span>}
     <div className="card-body">{children}</div>

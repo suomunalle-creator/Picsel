@@ -1,7 +1,7 @@
 // Pic&sel, the dating place in the hall. A player opts in with their own pixel: no new account.
 // Free and without limits. Two players who like each other can write to each other.
 import { newId } from "./lib.js";
-import { AI, REASONS, REPLY_DAYS, REPORTS_NEEDED, aiLikes, aiReply, canWarn, checkProfile, fits, reporters, warningEnd, warningOf } from "./date-rules.js";
+import { AI, aiOffered, REASONS, REPLY_DAYS, REPORTS_NEEDED, aiLikes, aiReply, canWarn, checkProfile, fits, reporters, warningEnd, warningOf } from "./date-rules.js";
 import { isRegistered } from "./guess-rules.js";
 
 export const DATE_INDEXES = {
@@ -97,7 +97,7 @@ export const mountDate = (api, { C, current, fail, str, now, iso, rateLimit, NO_
     const seen = new Set((await swipesBy(me.id)).map((s) => s.to_id));
     const people = await C("date_profiles").find({ player_id: { $ne: me.id }, gender: { $in: mine.seeking }, seeking: mine.gender }, NO_ID).toArray();
     let next = null;
-    for (const id of [...people.map((p) => p.player_id), ...AI.filter((a) => fits(mine, a)).map((a) => a.id)]) {
+    for (const id of [...people.map((p) => p.player_id), ...aiOffered(mine).map((a) => a.id)]) {
       if (seen.has(id) || (await blocked(me.id, id))) continue;
       next = await card(id);
       if (next) break;

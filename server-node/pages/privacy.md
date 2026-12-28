@@ -35,7 +35,7 @@ Pic&sel-deittipaikassa (vain jos otat sen käyttöön, 18 vuotta täyttäneille)
 - tykkäykset, ohitukset, estot, ilmiannot ja viestit
 - ylläpidon mahdollinen varoitus tai sulkeminen, sen syyluokka ja oma vastineesi
 
-Voit perua suostumuksen poistamalla Pic&sel-profiilin. Silloin profiili, tykkäykset ja viestit poistetaan. Estot (sekä tekemäsi että sinuun kohdistuvat), tekemäsi ilmiannot sekä sinua koskeva varoitus tai sulkeminen säilyvät, jottei niitä voi kiertää. Estot, varoitus ja sulkeminen poistuvat, kun koko pikseli poistetaan. Voimassa olevan varoituksen syyluokka näkyy niille, jotka näkevät profiilisi. Ilmiantajaa ja hänen tekstiään ei näytetä muille kuin ylläpidolle. Muut näkevät nimesi, mahdollisen kasvokuvasi, ikäsi, paikkakuntasi ja esittelysi, mutta eivät sitä, ketä haet. Mukana on merkittyjä tekoälyprofiileja, joiden vastaukset ovat automaattisia. Viestit tallennetaan palvelimelle, ja ylläpito pääsee tietokantaan.
+Voit perua suostumuksen poistamalla Pic&sel-profiilin. Silloin profiili, tykkäykset ja viestit poistetaan. Estot (sekä tekemäsi että sinuun kohdistuvat), tekemäsi ilmiannot sekä sinua koskeva varoitus tai sulkeminen säilyvät, jottei niitä voi kiertää. Estot, varoitus ja sulkeminen poistuvat, kun koko pikseli poistetaan. Voimassa olevan varoituksen syyluokka näkyy niille, jotka näkevät profiilisi. Ilmiantajaa ja hänen tekstiään ei näytetä muille kuin ylläpidolle. Muut näkevät nimesi, mahdollisen kasvokuvasi, ikäsi, paikkakuntasi ja esittelysi, mutta eivät sitä, ketä haet. Mukana on merkittyjä tekoälyprofiileja, joiden vastaukset ovat automaattisia. Niitä ehdotetaan vain, jos valitset profiilissa ”Haluan tekoälyehdotuksia”. Viestit tallennetaan palvelimelle, ja ylläpito pääsee tietokantaan.
 
 Teknisesti:
 

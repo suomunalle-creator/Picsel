@@ -15,7 +15,8 @@ export const checkProfile = (d) => {
   if (d.consent !== true) return { error: "Tarvitsemme suostumuksesi näiden tietojen käsittelyyn" };
   const city = String(d.city ?? "").trim().slice(0, 40);
   const bio = String(d.bio ?? "").trim().slice(0, 300);
-  return { profile: { age, gender: d.gender, seeking, city, bio } };
+  // AI profiles are offered only when the player has ticked the box.
+  return { profile: { age, gender: d.gender, seeking, city, bio, ai_ok: d.ai_ok === true } };
 };
 
 // A warning is never automatic: enough different reporters, then the admin, after the other side was heard.
@@ -34,6 +35,9 @@ export const warningOf = (flag, at) => (flag?.until && flag.until > at.toISOStri
 
 export const canWarn = (flag, at) => !!flag?.asked_at && (!!flag.reply || at - new Date(flag.asked_at) >= REPLY_DAYS * DAY);
 export const warningEnd = (at) => new Date(at.getTime() + WARNING_DAYS * DAY);
+
+// A profile saved before the box existed keeps getting them.
+export const aiOffered = (mine) => (mine.ai_ok === false ? [] : AI.filter((a) => fits(mine, a)));
 
 // An AI profile likes a player when both bios share a word stem.
 const stems = (t) => new Set((String(t || "").toLowerCase().match(/[a-zåäö]{4,}/g) || []).map((w) => w.slice(0, 5)));

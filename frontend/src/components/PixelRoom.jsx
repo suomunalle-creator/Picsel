@@ -18,6 +18,7 @@ import { fetchAsDataUrl, localPics } from "../lib/localPics";
 // corner and look across at the far corner. The floor is TILES x TILES tiles (room for furniture
 // later) and the walls are tall. The eye is low (a fifth of the old height), so the room feels huge.
 import { lostPlace } from "../lib/lost";
+import { translate } from "../lib/i18n";
 import { LostScene, RadioSend, useLost } from "./LostPlace";
 const TILES = 8;
 const HALL_TILES = 24;
@@ -571,7 +572,7 @@ export const PixelRoom = ({ me, ownerId, refresh, onCard, onClose, onOut, onConc
   const building = b.open && atHome;
   // With a group the wall shows the shared lines; alone, your own commands.
   // Long messages continue on the next row instead of being cut off.
-  const screenLines = (g.grouped ? g.lines.map((l) => `${l.name}: ${l.text}`) : b.log).flatMap((l) => l.match(/.{1,31}/g) || []);
+  const screenLines = (g.grouped ? g.lines.map((l) => `${l.name}: ${l.text}`) : b.log).flatMap((l) => translate(l).match(/.{1,31}/g) || []);
   const focus = shown[me.id] || { x: myTile.x + 0.5, z: myTile.z + 0.5 };
   const cam = cameraOf({ W, H }, building ? 1 : dive, building ? VIEW0 : view, T, focus);
 

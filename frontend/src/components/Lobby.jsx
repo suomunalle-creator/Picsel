@@ -17,6 +17,7 @@ import { GameClock } from "./GameClock";
 import { LIGHTS, ORDER } from "./Light";
 import { LOST } from "../lib/lost";
 import { WordPotCard } from "./WordPot";
+import { AdminCard } from "./AdminCard";
 import { api, errText } from "../lib/api";
 import { Menu, MenuItem } from "./Menu";
 
@@ -118,6 +119,15 @@ export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) 
   const [whispers, setWhispers] = useState(null);
   const [apps, setApps] = useState(false);
   const [tunnel, setTunnel] = useState(false);
+  const [admin, setAdmin] = useState(""); // "" closed, "menu" or "reports"
+  // Open a place on the board from the admin menu, from the map or from the street.
+  const adminGo = (key) => {
+    setAdmin("");
+    close();
+    setCell(null);
+    setStreet(null);
+    setOpenKey(key);
+  };
   const openWhispers = () => {
     setWhispers({ center: open && open.kind !== "me" ? cellOf(open) : cell });
     setOpenKey(null);
@@ -182,7 +192,7 @@ export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) 
         <Menu id="own" label="Oma" open={menu} setOpen={setMenu}>
           <MenuItem icon={<Coins />} text="Kirstu" onClick={() => setKirstu((v) => !v)} testid="kirstu-button" />
           {/* Players find El Hot in the world; the list of pixel apps is the admin's tool (permits). */}
-          {state.concierge.admin && <MenuItem icon={<Building2 />} text="Pikseliäpit" onClick={() => setApps(true)} testid="apps-button" />}
+          {state.concierge.admin && <MenuItem icon={<Building2 />} text="Ylläpito" onClick={() => setAdmin("menu")} testid="admin-button" />}
           <MenuItem icon={<LogOut />} text="Poistu" onClick={onLeave} testid="lobby-leave-button" />
         </Menu>
         <button className="icon-btn light-btn" onClick={cycleLight} style={{ "--l": (LIGHTS[state.me.light] || LIGHTS.green).color }}
@@ -242,6 +252,11 @@ export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) 
           <WhispersCard center={whispers.center} onClose={() => setWhispers(null)} onGo={goAuthor} />
         )}
         {tunnel && <TunnelCard onClose={() => setTunnel(false)} onDug={refresh} />}
+        {admin === "menu" && state.concierge.admin && (
+          <AdminCard onClose={() => setAdmin("")} onApps={() => { setAdmin(""); setApps(true); }}
+            onWordPot={() => adminGo("wordpot")} onReports={() => setAdmin("reports")} onRadio={() => adminGo("lost-radio")} />
+        )}
+        {admin === "reports" && <PicselDateCard reportsFirst onClose={() => setAdmin("")} />}
         {apps && <PixelApps admin={!!state.concierge.admin} onClose={() => setApps(false)} />}
         {kirstu && !open && cell === null && <KirstuCard onClose={() => setKirstu(false)} />}
         {dateApp && <PicselDateCard onClose={() => setDateApp(false)} />}

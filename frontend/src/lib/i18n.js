@@ -9,10 +9,20 @@ const ATTRS = ["placeholder", "aria-label", "alt", "title"];
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const PATTERNS = Object.keys(T)
-  .filter((k) => k.includes("{}") && k.replace(/[^a-zåäö]/gi, "").length >= 4)
+  // Keys with very little text of their own, like "{} pv", only fit a number: never a player's words.
+  .filter((k) => k.includes("{}") && /[a-zåäö]/i.test(k))
   .sort((a, b) => b.length - a.length)
-  .map((k) => [new RegExp(`^${k.split("{}").map(esc).join("(.*?)")}$`), k]);
+  .map((k) => [new RegExp(`^${k.split("{}").map(esc).join(k.replace(/[^a-zåäö]/gi, "").length >= 4 ? "(.*?)" : "(\\d+)")}$`), k]);
 
+// A shared link can open the game in its language: ?lang=en. The choice is remembered.
+const fromLink = () => {
+  const l = new URLSearchParams(window.location.search).get("lang");
+  if (!LANGS.some(([k]) => k === l)) return null;
+  try {
+    localStorage.setItem(KEY, l);
+  } catch { /* private mode */ }
+  return l;
+};
 export const getLang = () => {
   try {
     return localStorage.getItem(KEY) || "fi";
@@ -20,7 +30,7 @@ export const getLang = () => {
     return "fi";
   }
 };
-let lang = getLang();
+let lang = fromLink() || getLang();
 
 export const translate = (text) => {
   const i = ["en", "ru", "zh"].indexOf(lang);

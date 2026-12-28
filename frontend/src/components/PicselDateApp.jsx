@@ -1,3 +1,4 @@
+import { getLang } from "../lib/i18n";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
@@ -8,7 +9,7 @@ import { PicselDateCard } from "./PicselDate";
 export const isDateApp = () => window.location.pathname.startsWith("/picandsel");
 
 const share = async () => {
-  const url = `${window.location.origin}/picandsel/`;
+  const url = `${window.location.origin}/picandsel/?lang=${getLang()}`;
   try {
     if (navigator.share) await navigator.share({ title: "Pic&sel", url });
     else {

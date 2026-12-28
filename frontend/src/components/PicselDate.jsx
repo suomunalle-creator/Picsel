@@ -1,3 +1,4 @@
+import { translate } from "../lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
@@ -101,8 +102,8 @@ export const PicselDateCard = ({ onClose, onDeleted = onClose }) => {
     });
   };
   const block = (p, report) => {
-    const reason = report ? window.prompt("Miksi ilmiannat?") : "";
-    if (report ? !reason : !window.confirm(`Estetäänkö ${p.name}?`)) return;
+    const reason = report ? window.prompt(translate("Miksi ilmiannat?")) : "";
+    if (report ? !reason : !window.confirm(translate(`Estetäänkö ${p.name}?`))) return;
     run(async () => {
       await api.dateBlock(p.id, reason);
       setNext((await api.dateNext()).profile);
@@ -110,7 +111,7 @@ export const PicselDateCard = ({ onClose, onDeleted = onClose }) => {
     });
   };
   const leave = () => {
-    if (!window.confirm("Poistetaanko Pic&sel-profiili, tykkäykset ja viestit?")) return;
+    if (!window.confirm(translate("Poistetaanko Pic&sel-profiili, tykkäykset ja viestit?"))) return;
     run(async () => {
       await api.dateLeave();
       onDeleted();
@@ -241,7 +242,7 @@ export const PicselDateCard = ({ onClose, onDeleted = onClose }) => {
                 ? <button type="button" className="px-btn" disabled={busy} onClick={() => flag(r.id, "warn")}>ANNA VAROITUS</button>
                 : <p className="sub dim">Odottaa vastinetta</p>)}
               {!r.ai && !r.closed && !!r.reasons.length && (
-                <button type="button" className="px-btn ghost" disabled={busy} onClick={() => window.confirm(`Suljetaanko Pic&sel: ${r.name}?`) && flag(r.id, "close")}>SULJE PIC&amp;SEL</button>
+                <button type="button" className="px-btn ghost" disabled={busy} onClick={() => window.confirm(translate(`Suljetaanko Pic&sel: ${r.name}?`)) && flag(r.id, "close")}>SULJE PIC&amp;SEL</button>
               )}
               {!r.ai && (r.closed || r.asked || r.warning || r.count > 0) && (
                 <button type="button" className="px-btn ghost" disabled={busy} onClick={() => flag(r.id, "clear")}>{r.closed || r.warning ? "PERU" : "HYLKÄÄ"}</button>

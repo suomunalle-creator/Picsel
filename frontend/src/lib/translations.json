@@ -134,8 +134,16 @@
 "Потеряли фото? Вернитесь по номеру телефона.",
 "照片丢了？用电话号码返回。"
 ],
-"KOKEILE": ["TRY IT", "ПОПРОБОВАТЬ", "试玩"],
-"KIRJAUDU": ["LOG IN", "ВОЙТИ", "登录"],
+"KOKEILE": [
+"TRY IT",
+"ПОПРОБОВАТЬ",
+"试玩"
+],
+"KIRJAUDU": [
+"LOG IN",
+"ВОЙТИ",
+"登录"
+],
 "UUSI PELAAJA": [
 "NEW PLAYER",
 "НОВЫЙ ИГРОК",
@@ -2160,5 +2168,2065 @@
 "FLOOR {}",
 "ЭТАЖ {}",
 "第{}层"
+],
+"KERROS {} RAKENTEILLA": [
+"FLOOR {} UNDER CONSTRUCTION",
+"СТРОИТСЯ ЭТАЖ {}",
+"第{}层建造中"
+],
+"+{} / min, kun olette yhdessä": [
+"+{} / min while you are together",
+"+{} / мин, пока вы вместе",
+"你们在一起时每分钟 +{}"
+],
+"Sinun {} ruutua kirjataan klo {} ✓": [
+"Your {} squares are logged at {} ✓",
+"Ваши клетки ({}) запишутся в {} ✓",
+"你的 {} 个格子将在 {} 记录 ✓"
+],
+"Kirjoita pinoon ennen klo {}, tai {} ruutuasi sammuu": [
+"Write on the stack before {}, or {} of your squares go dark",
+"Напишите в стопку до {}, иначе погаснут клетки: {}",
+"请在 {} 前写入堆叠，否则你的 {} 个格子会熄灭"
+],
+"· vaihdettavissa": [
+" · can be swapped",
+" · можно заменить",
+"· 可更换"
+],
+"{} pic": [
+"{} pic",
+"{} pic",
+"{} pic"
+],
+"Poista {}": [
+"Remove {}",
+"Удалить {}",
+"删除{}"
+],
+"seinä": [
+"wall",
+"стена",
+"墙"
+],
+"pöytä": [
+"table",
+"стол",
+"桌子"
+],
+"vihreä": [
+"green",
+"зелёный",
+"绿色"
+],
+"Lattia on täynnä": [
+"The floor is full",
+"Пол занят полностью",
+"地板已满"
+],
+"RAKENNA > {}": [
+"BUILD > {}",
+"СТРОИТЬ > {}",
+"建造 > {}"
+],
+"MUUTA": [
+"EDIT",
+"ИЗМЕНИТЬ",
+"修改"
+],
+"Ruudussa on jo rakennelma": [
+"There is already a structure on this tile",
+"На этой клетке уже есть постройка",
+"该格子上已有建筑"
+],
+"MUUTA > siirrä {}": [
+"EDIT > move {}",
+"ИЗМЕНИТЬ > передвинуть {}",
+"修改 > 移动{}"
+],
+"> {} OK": [
+"> {} OK",
+"> {} ОК",
+"> {} 好"
+],
+"Ei peruttavaa": [
+"Nothing to undo",
+"Нечего отменять",
+"没有可撤销的操作"
+],
+"> PERU": [
+"> UNDO",
+"> ОТМЕНА",
+"> 撤销"
+],
+"HISTORIA": [
+"HISTORY",
+"ИСТОРИЯ",
+"历史"
+],
+"KOPIOI": [
+"COPY",
+"КОПИРОВАТЬ",
+"复制"
+],
+"> KOPIOI {} ({})": [
+"> COPY {} ({})",
+"> КОПИЯ {} ({})",
+"> 复制 {} ({})"
+],
+"RAKENNA": [
+"BUILD",
+"СТРОИТЬ",
+"建造"
+],
+"> EHDOTA > {}": [
+"> SUGGEST > {}",
+"> ПРЕДЛОЖИТЬ > {}",
+"> 建议 > {}"
+],
+"> EHDOTUS lähti: {}": [
+"> SUGGESTION sent: {}",
+"> ПРЕДЛОЖЕНИЕ отправлено: {}",
+"> 建议已发送：{}"
+],
+"Ehdotus lähetetty": [
+"Suggestion sent",
+"Предложение отправлено",
+"建议已发送"
+],
+"EHDOTA": [
+"SUGGEST",
+"ПРЕДЛОЖИТЬ",
+"建议"
+],
+"> EHDOTUS {}: {}": [
+"> SUGGESTION {}: {}",
+"> ПРЕДЛОЖЕНИЕ {}: {}",
+"> 建议 {}：{}"
+],
+"KYLLÄ": [
+"YES",
+"ДА",
+"是"
+],
+"EI": [
+"NO",
+"НЕТ",
+"否"
+],
+"MUUTA > käännä": [
+"EDIT > rotate",
+"ИЗМЕНИТЬ > повернуть",
+"修改 > 旋转"
+],
+"MUUTA > maalaa {}": [
+"EDIT > paint {}",
+"ИЗМЕНИТЬ > покрасить {}",
+"修改 > 涂成{}"
+],
+"MUUTA > poista": [
+"EDIT > remove",
+"ИЗМЕНИТЬ > убрать",
+"修改 > 删除"
+],
+"TOTEUTA > tallennettu": [
+"APPLY > saved",
+"ПРИМЕНИТЬ > сохранено",
+"应用 > 已保存"
+],
+"TOTEUTA > edellinen palautettu": [
+"APPLY > previous restored",
+"ПРИМЕНИТЬ > предыдущее восстановлено",
+"应用 > 已恢复上一版"
+],
+"Kopioitavan talon tunnus": [
+"Code of the house to copy",
+"Код дома для копирования",
+"要复制的房屋代码"
+],
+"HAE": [
+"FETCH",
+"НАЙТИ",
+"获取"
+],
+"Kopio on vasta luonnos. Tallenna: TOTEUTA.": [
+"The copy is only a draft. Save it: APPLY.",
+"Копия пока черновик. Сохраните: ПРИМЕНИТЬ.",
+"副本只是草稿。点“应用”保存。"
+],
+"Ei vielä historiaa.": [
+"No history yet.",
+"Истории пока нет.",
+"暂无历史记录。"
+],
+"KUTSU": [
+"INVITE",
+"ПРИГЛАСИТЬ",
+"邀请"
+],
+"KUTSU > talon tunnus": [
+"INVITE > house code",
+"ПРИГЛАСИТЬ > код дома",
+"邀请 > 房屋代码"
+],
+"> valitse sana": [
+"> pick a word",
+"> выберите слово",
+"> 选择一个词"
+],
+"· ei vielä toteutettu": [
+" · not applied yet",
+" · ещё не применено",
+"· 尚未应用"
+],
+"TOTEUTA": [
+"APPLY",
+"ПРИМЕНИТЬ",
+"应用"
+],
+"> KUTSU {}": [
+"> INVITE {}",
+"> ПРИГЛАСИТЬ {}",
+"> 邀请 {}"
+],
+"Napauta lattiaa siirtääksesi.": [
+"Tap the floor to move it.",
+"Нажмите на пол, чтобы передвинуть.",
+"点按地板移动。"
+],
+"Napauta lattiaa rakennelman kohdalta.": [
+"Tap the floor where the structure is.",
+"Нажмите на пол там, где постройка.",
+"点按建筑所在的地板。"
+],
+"· siirrä napauttamalla lattiaa": [
+" · tap the floor to move",
+" · нажмите на пол, чтобы передвинуть",
+"· 点按地板移动"
+],
+"käännä": [
+"rotate",
+"повернуть",
+"旋转"
+],
+"maalaa {}": [
+"paint {}",
+"покрасить {}",
+"涂成{}"
+],
+"palauta edellinen": [
+"restore previous",
+"вернуть предыдущее",
+"恢复上一版"
+],
+"APUA": [
+"HELP",
+"ПОМОЩЬ",
+"帮助"
+],
+"RAKENNA lisää, MUUTA siirtää ja maalaa, KYLLÄ hyväksyy, TOTEUTA tallentaa muiden nähtäville. PERU kumoaa edellisen.": [
+"BUILD adds, EDIT moves and paints, YES accepts, APPLY saves for others to see. UNDO reverts the last step.",
+"СТРОИТЬ добавляет, ИЗМЕНИТЬ двигает и красит, ДА принимает, ПРИМЕНИТЬ сохраняет для всех. ОТМЕНА отменяет последнее.",
+"“建造”添加，“修改”移动和涂色，“是”接受，“应用”保存给他人看。“撤销”取消上一步。"
+],
+"klo 12 alkaen": [
+"from 12:00",
+"с 12:00",
+"12:00 起"
+],
+"{}. kuu": [
+"month {}",
+"месяц {}",
+"{}月"
+],
+"✓ KONTAKTI": [
+"✓ CONTACT",
+"✓ КОНТАКТ",
+"✓ 联系人"
+],
+"✓ KOPPIIN": [
+"✓ TO THE BOOTH",
+"✓ В КАБИНКУ",
+"✓ 进小屋"
+],
+"🔑 OMA QR-AVAIN": [
+"🔑 MY QR KEY",
+"🔑 МОЙ QR-КЛЮЧ",
+"🔑 我的二维码钥匙"
+],
+"🏢 Asut talossa, jonka omistaa": [
+"🏢 You live in a house owned by",
+"🏢 Вы живёте в доме, которым владеет",
+"🏢 你住的楼房主人是"
+],
+"🏢 Omistat kerrostalon:": [
+"🏢 You own an apartment block:",
+"🏢 Вам принадлежит многоэтажный дом:",
+"🏢 你拥有一栋楼："
+],
+"◆ Liittyminen {} pic": [
+"◆ Joining {} pic",
+"◆ Вступление {} pic",
+"◆ 加入费 {} pic"
+],
+"Hakku on lainassa. Mene kotisi koppiin louhimaan.": [
+"The pickaxe is on loan. Go mine in the booth at your home.",
+"Кирка у вас. Идите копать в кабинку у себя дома.",
+"镐已借出。去你家的小屋里挖矿吧。"
+],
+"MITTARI": [
+"METER",
+"СЧЁТЧИК",
+"仪表"
+],
+"Admin-koodi": [
+"Admin code",
+"Код админа",
+"管理员代码"
+],
+"⛏ HAKKU PUUTTUU": [
+"⛏ NO PICKAXE",
+"⛏ НЕТ КИРКИ",
+"⛏ 没有镐"
+],
+"■ LOUHITAAN": [
+"■ MINING",
+"■ ИДЁТ ДОБЫЧА",
+"■ 挖矿中"
+],
+"⛏ LOUHI": [
+"⛏ MINE",
+"⛏ КОПАТЬ",
+"⛏ 挖矿"
+],
+"· materiaalia": [
+" · material",
+" · материал",
+"· 材料"
+],
+"· tunnelia": [
+" · tunnel",
+" · туннель",
+"· 隧道"
+],
+"LUO KASVOT · KUVAA ITSESI NYT": [
+"CREATE A FACE · PHOTOGRAPH YOURSELF NOW",
+"СОЗДАЙТЕ ЛИЦО · СФОТОГРАФИРУЙТЕСЬ СЕЙЧАС",
+"创建面孔 · 现在自拍"
+],
+"📸 OTA KUVA": [
+"📸 TAKE PHOTO",
+"📸 СНЯТЬ",
+"📸 拍照"
+],
+"Kutsu lähti: {}": [
+"Invite sent: {}",
+"Приглашение отправлено: {}",
+"邀请已发送：{}"
+],
+"Talosi tunnus:": [
+"Your house code:",
+"Код вашего дома:",
+"你的房屋代码："
+],
+"Kutsuttavan talon tunnus": [
+"Code of the house to invite",
+"Код приглашаемого дома",
+"要邀请的房屋代码"
+],
+"Ryhmässä:": [
+"In the group:",
+"В группе:",
+"群组成员："
+],
+"Viesti ryhmälle": [
+"Message to the group",
+"Сообщение группе",
+"给群组的消息"
+],
+"POISTU RYHMÄSTÄ": [
+"LEAVE GROUP",
+"ВЫЙТИ ИЗ ГРУППЫ",
+"退出群组"
+],
+"ehdottaa muutosta": [
+"suggests a change",
+"предлагает изменение",
+"建议一处改动"
+],
+"· HUOM: olet muokannut kuutiotasi sen jälkeen": [
+" · NOTE: you have edited your cube since then",
+" · ВНИМАНИЕ: с тех пор вы меняли свой куб",
+"· 注意：此后你修改过自己的方块"
+],
+"EHDOTA >": [
+"SUGGEST >",
+"ПРЕДЛОЖИТЬ >",
+"建议 >"
+],
+"Suunnittelet:": [
+"You are designing:",
+"Вы проектируете:",
+"你正在设计："
+],
+". Käytä RAKENNA ja MUUTA.": [
+". Use BUILD and EDIT.",
+". Используйте СТРОИТЬ и ИЗМЕНИТЬ.",
+"。使用“建造”和“修改”。"
+],
+"LÄHETÄ EHDOTUS": [
+"SEND SUGGESTION",
+"ОТПРАВИТЬ ПРЕДЛОЖЕНИЕ",
+"发送建议"
+],
+"LOPETA": [
+"STOP",
+"ЗАВЕРШИТЬ",
+"结束"
+],
+"Kutsu ensin talo ryhmään komennolla KUTSU.": [
+"First invite a house to the group with INVITE.",
+"Сначала пригласите дом в группу командой ПРИГЛАСИТЬ.",
+"请先用“邀请”把一栋房子加入群组。"
+],
+"Kysytty: {}": [
+"Asked: {}",
+"Спрошено: {}",
+"已询问：{}"
+],
+"Käännä näkymää suoremmaksi": [
+"Straighten the view",
+"Выровнять вид",
+"摆正视角"
+],
+"te kaksi": [
+"the two of you",
+"вы двое",
+"你们两个"
+],
+"1 km": [
+"1 km",
+"1 км",
+"1 公里"
+],
+"10 cm": [
+"10 cm",
+"10 см",
+"10 厘米"
+],
+"Sinun pääsi": [
+"Your head",
+"Ваша голова",
+"你的脑袋"
+],
+"{}: pää": [
+"{}: head",
+"{}: голова",
+"{}：脑袋"
+],
+"ULOS PÄÄSTÄ": [
+"LEAVE THE HEAD",
+"ВЫЙТИ ИЗ ГОЛОВЫ",
+"离开脑袋"
+],
+"LOPETA VIERAILU": [
+"END THE VISIT",
+"ЗАКОНЧИТЬ ВИЗИТ",
+"结束访问"
+],
+"Palaa omaan hahmoon": [
+"Back to your own character",
+"Вернуться к своему персонажу",
+"回到自己的角色"
+],
+"KYSY LUPA RAKENTAA": [
+"ASK TO BUILD",
+"ПРОСИТЬ РАЗРЕШЕНИЕ СТРОИТЬ",
+"请求建造许可"
+],
+"Odotetaan omistajan päätöstä": [
+"Waiting for the owner's decision",
+"Ждём решения владельца",
+"等待主人决定"
+],
+"haluaa rakentaa": [
+"wants to build",
+"хочет строить",
+"想要建造"
+],
+"LOPETA VIERAAN RAKENNUSLUPA": [
+"END THE GUEST'S BUILDING PERMIT",
+"ОТОЗВАТЬ РАЗРЕШЕНИЕ ГОСТЯ",
+"取消访客的建造许可"
+],
+"LISÄÄ": [
+"ADD",
+"ДОБАВИТЬ",
+"添加"
+],
+"Väri {}": [
+"Colour {}",
+"Цвет {}",
+"颜色 {}"
+],
+"Syvemmälle": [
+"Deeper",
+"Глубже",
+"更深"
+],
+"SYVEMMÄLLE": [
+"DEEPER",
+"ГЛУБЖЕ",
+"更深"
+],
+"Lähemmäs": [
+"Closer",
+"Ближе",
+"更近"
+],
+"LÄHEMMÄS": [
+"CLOSER",
+"БЛИЖЕ",
+"更近"
+],
+"Käännä vasemmalle": [
+"Turn left",
+"Повернуть налево",
+"向左转"
+],
+"Käännä oikealle": [
+"Turn right",
+"Повернуть направо",
+"向右转"
+],
+"Katso ylempää": [
+"Look from higher",
+"Смотреть выше",
+"从高处看"
+],
+"Katso alempaa": [
+"Look from lower",
+"Смотреть ниже",
+"从低处看"
+],
+"Vain te näette": [
+"Only you two can see this",
+"Это видите только вы",
+"只有你们能看到"
+],
+"Yksityisviesti": [
+"Private message",
+"Личное сообщение",
+"私信"
+],
+"Pyyntö tulla päähäsi": [
+"Request to enter your head",
+"Просьба войти в вашу голову",
+"请求进入你的脑袋"
+],
+"Saako": [
+"May",
+"Можно ли",
+"是否允许"
+],
+"tulla päähäsi?": [
+"enter your head?",
+"войти в вашу голову?",
+"进入你的脑袋？"
+],
+"📲 ASENNA SOVELLUKSEKSI": [
+"📲 INSTALL AS APP",
+"📲 УСТАНОВИТЬ КАК ПРИЛОЖЕНИЕ",
+"📲 安装为应用"
+],
+"Avaa": [
+"Open",
+"Откройте",
+"打开"
+],
+"Avaa selaimen valikko (⋮ tai ☰).": [
+"Open the browser menu (⋮ or ☰).",
+"Откройте меню браузера (⋮ или ☰).",
+"打开浏览器菜单（⋮ 或 ☰）。"
+],
+"Conciergen varastossa": [
+"The concierge's store holds",
+"На складе консьержа",
+"管家仓库里有"
+],
+"esinettä tulijoilta. Mitä sinä tuot?": [
+"things from newcomers. What will you bring?",
+"вещей от новичков. А что принесёте вы?",
+"件新人带来的物品。你带什么？"
+],
+"◈ KIRSTU": [
+"◈ CHEST",
+"◈ СУНДУК",
+"◈ 宝箱"
+],
+"▶ LOUHI": [
+"▶ MINE",
+"▶ КОПАТЬ",
+"▶ 挖矿"
+],
+"Concierge": [
+"Concierge",
+"Консьерж",
+"管家"
+],
+"Liikennevalo: {}": [
+"Traffic light: {}",
+"Светофор: {}",
+"红绿灯：{}"
+],
+"{} Mt": [
+"{} MB",
+"{} МБ",
+"{} MB"
+],
+"Tekoälypyynnöt tänään:": [
+"AI requests today:",
+"Запросы к ИИ сегодня:",
+"今日 AI 请求："
+],
+"Rajaa ei ole asetettu": [
+"No limit set",
+"Лимит не задан",
+"未设上限"
+],
+"Riittää tällä tahdilla vuorokauden vaihtumiseen": [
+"At this rate it lasts until the daily reset",
+"При таком темпе хватит до сброса суток",
+"按此速度可撑到每日重置"
+],
+"Loppuu arviolta {} h päästä": [
+"Runs out in about {} h",
+"Закончится примерно через {} ч",
+"预计 {} 小时后用完"
+],
+"Tietokanta:": [
+"Database:",
+"База данных:",
+"数据库："
+],
+"Täynnä arviolta {} päivän päästä": [
+"Full in about {} days",
+"Заполнится примерно через {} дн.",
+"预计 {} 天后写满"
+],
+"Arvio tulee, kun dataa on päivän ajalta": [
+"An estimate appears after a day of data",
+"Оценка появится, когда накопятся данные за сутки",
+"积累一天数据后显示预估"
+],
+"Ei kasvua": [
+"No growth",
+"Роста нет",
+"无增长"
+],
+"Palvelimen muisti:": [
+"Server memory:",
+"Память сервера:",
+"服务器内存："
+],
+"Ladataan kuvaa…": [
+"Loading the picture…",
+"Загружаем картинку…",
+"图片加载中…"
+],
+"sydän {}": [
+"heart {}",
+"сердце {}",
+"爱心 {}"
+],
+"🤖 Tekoälyprofiili": [
+"🤖 AI profile",
+"🤖 ИИ-профиль",
+"🤖 AI 资料"
+],
+"⚠ Ylläpidon varoitus:": [
+"⚠ Warning from the moderators:",
+"⚠ Предупреждение модераторов:",
+"⚠ 管理员警告："
+],
+"Osuma: {}!": [
+"It's a match: {}!",
+"Взаимная симпатия: {}!",
+"配对成功：{}！"
+],
+"Miksi ilmiannat?": [
+"Why are you reporting?",
+"Почему вы жалуетесь?",
+"你为什么举报？"
+],
+"Estetäänkö {}?": [
+"Block {}?",
+"Заблокировать {}?",
+"要屏蔽 {} 吗？"
+],
+"Poistetaanko Pic&sel-profiili, tykkäykset ja viestit?": [
+"Delete your Pic&sel profile, likes and messages?",
+"Удалить профиль Pic&sel, лайки и сообщения?",
+"删除 Pic&sel 资料、喜欢和消息？"
+],
+"ESTÄ": [
+"BLOCK",
+"ЗАБЛОКИРОВАТЬ",
+"屏蔽"
+],
+"ILMIANNA": [
+"REPORT",
+"ПОЖАЛОВАТЬСЯ",
+"举报"
+],
+"Ylläpito on sulkenut Pic&selin sinulta.": [
+"The moderators have closed Pic&sel for you.",
+"Модераторы закрыли вам Pic&sel.",
+"管理员已关闭你的 Pic&sel。"
+],
+"POISTA PIC&SEL-PROFIILI": [
+"DELETE PIC&SEL PROFILE",
+"УДАЛИТЬ ПРОФИЛЬ PIC&SEL",
+"删除 PIC&SEL 资料"
+],
+"⚠ Profiilissasi näkyy varoitus \"": [
+"⚠ Your profile shows the warning \"",
+"⚠ В вашем профиле видно предупреждение «",
+"⚠ 你的资料上显示警告“"
+],
+"Vastineesi on lähetetty ylläpidolle.": [
+"Your reply has been sent to the moderators.",
+"Ваш ответ отправлен модераторам.",
+"你的回应已发给管理员。"
+],
+"Sinusta on tehty ilmiantoja:": [
+"You have been reported for:",
+"На вас пожаловались:",
+"你被举报的原因："
+],
+". Voit kertoa oman näkemyksesi": [
+". You can give your side within",
+". Вы можете изложить свою версию в течение",
+"。你可以在"
+],
+"päivän aikana, ennen kuin ylläpito päättää.": [
+"days, before the moderators decide.",
+"дней, прежде чем модераторы примут решение.",
+"天内说明情况，之后管理员才作决定。"
+],
+"LÄHETÄ VASTINE": [
+"SEND REPLY",
+"ОТПРАВИТЬ ОТВЕТ",
+"发送回应"
+],
+"SELAA": [
+"BROWSE",
+"СМОТРЕТЬ",
+"浏览"
+],
+"OSUMAT": [
+"MATCHES",
+"СИМПАТИИ",
+"配对"
+],
+"PROFIILI": [
+"PROFILE",
+"ПРОФИЛЬ",
+"资料"
+],
+"ILMIANNOT": [
+"REPORTS",
+"ЖАЛОБЫ",
+"举报"
+],
+"Ilmainen ja rajaton. Vain 18 vuotta täyttäneille.": [
+"Free and unlimited. Only for people 18 or older.",
+"Бесплатно и без ограничений. Только с 18 лет.",
+"免费且无限制。仅限年满 18 岁。"
+],
+"ikä": [
+"age",
+"возраст",
+"年龄"
+],
+"Minä": [
+"I am",
+"Я",
+"我是"
+],
+"Etsin": [
+"I'm looking for",
+"Ищу",
+"我在寻找"
+],
+"kerro itsestäsi": [
+"tell about yourself",
+"расскажите о себе",
+"介绍一下自己"
+],
+"Haluan tekoälyehdotuksia. Tekoälyprofiilit on merkitty 🤖, ja niiden vastaukset ovat automaattisia.": [
+"I want AI suggestions. AI profiles are marked 🤖 and their replies are automatic.",
+"Хочу предложения от ИИ. ИИ-профили отмечены 🤖, их ответы автоматические.",
+"我想要 AI 推荐。AI 资料带 🤖 标记，回复是自动的。"
+],
+"Suostun, että ikääni ja sydänvalintojani (sukupuoli ja hakutoive) käsitellään deittailua varten.": [
+"I consent to my age and heart choices (gender and whom I seek) being processed for dating.",
+"Я согласен на обработку возраста и выбора сердец (пол и кого ищу) для знакомств.",
+"我同意为交友目的处理我的年龄和爱心选择（性别与择偶意向）。"
+],
+"TALLENNA": [
+"SAVE",
+"СОХРАНИТЬ",
+"保存"
+],
+"♥ TYKKÄÄ": [
+"♥ LIKE",
+"♥ НРАВИТСЯ",
+"♥ 喜欢"
+],
+"OHITA": [
+"PASS",
+"ПРОПУСТИТЬ",
+"跳过"
+],
+"Ei uusia profiileja juuri nyt": [
+"No new profiles right now",
+"Новых профилей пока нет",
+"暂时没有新资料"
+],
+"Ei vielä osumia": [
+"No matches yet",
+"Симпатий пока нет",
+"还没有配对"
+],
+"· 🤖 tekoäly, vastaukset ovat automaattisia": [
+" · 🤖 AI, replies are automatic",
+" · 🤖 ИИ, ответы автоматические",
+"· 🤖 AI，回复是自动的"
+],
+"Ei ilmiantoja": [
+"No reports",
+"Жалоб нет",
+"没有举报"
+],
+": ilmiantajia": [
+": reporters",
+": пожаловались",
+"：举报人数"
+],
+"· suljettu": [
+" · closed",
+" · закрыто",
+"· 已关闭"
+],
+"Vastine:": [
+"Reply:",
+"Ответ:",
+"回应："
+],
+"PYYDÄ VASTINE:": [
+"ASK FOR A REPLY:",
+"ЗАПРОСИТЬ ОТВЕТ:",
+"要求回应："
+],
+"ANNA VAROITUS": [
+"GIVE A WARNING",
+"ВЫНЕСТИ ПРЕДУПРЕЖДЕНИЕ",
+"给予警告"
+],
+"Odottaa vastinetta": [
+"Waiting for the reply",
+"Ждём ответа",
+"等待回应"
+],
+"Suljetaanko Pic&sel: {}?": [
+"Close Pic&sel for {}?",
+"Закрыть Pic&sel для {}?",
+"要对 {} 关闭 Pic&sel 吗？"
+],
+"SULJE PIC&SEL": [
+"CLOSE PIC&SEL",
+"ЗАКРЫТЬ PIC&SEL",
+"关闭 PIC&SEL"
+],
+"Linkki kopioitu": [
+"Link copied",
+"Ссылка скопирована",
+"链接已复制"
+],
+"Jakaminen ei onnistunut. Linkki: {}": [
+"Sharing failed. Link: {}",
+"Не удалось поделиться. Ссылка: {}",
+"分享失败。链接：{}"
+],
+"Ilmainen deittiäppi. Vain 18 vuotta täyttäneille.": [
+"Free dating app. Only for people 18 or older.",
+"Бесплатное приложение знакомств. Только с 18 лет.",
+"免费交友应用。仅限年满 18 岁。"
+],
+"OLEN UUSI": [
+"I AM NEW",
+"Я НОВЕНЬКИЙ",
+"我是新用户"
+],
+"Tunnuksesi on aloitettu. Rekisteröityminen aukeaa vuorokauden kuluttua, palaa silloin.": [
+"Your account has been started. Registration opens in a day, come back then.",
+"Ваш аккаунт создан. Регистрация откроется через сутки, загляните тогда.",
+"账号已创建。一天后开放注册，到时再来。"
+],
+"Tunnuksesi odottaa vielä aktivointia.": [
+"Your account is still waiting for activation.",
+"Ваш аккаунт ещё ждёт активации.",
+"你的账号仍在等待激活。"
+],
+"📤 JAA PIC&SEL": [
+"📤 SHARE PIC&SEL",
+"📤 ПОДЕЛИТЬСЯ PIC&SEL",
+"📤 分享 PIC&SEL"
+],
+"· LUPA ODOTTAA": [
+" · PERMISSION PENDING",
+" · ЖДЁТ РАЗРЕШЕНИЯ",
+"· 等待许可"
+],
+"Kävele Pic&sel-kopille": [
+"Walk to the Pic&sel booth",
+"Подойдите к кабинке Pic&sel",
+"走到 Pic&sel 小屋"
+],
+"Saatte puhua! {} on nyt kontaktisi.": [
+"You may talk! {} is now your contact.",
+"Можно говорить! {} теперь ваш контакт.",
+"可以聊天了！{} 现在是你的联系人。"
+],
+"Kysyit lupaa. {} saa hyväksy/hylkää-viestin.": [
+"You asked. {} gets an accept/decline message.",
+"Вы спросили. {} получит запрос «принять/отклонить».",
+"已发出请求。{} 会收到接受/拒绝的提示。"
+],
+"Vierailulla: {}": [
+"Visiting: {}",
+"В гостях: {}",
+"正在拜访：{}"
+],
+"> kuutio: {}": [
+"> cube: {}",
+"> куб: {}",
+"> 方块：{}"
+],
+"> tunnus: {}": [
+"> code: {}",
+"> код: {}",
+"> 代码：{}"
+],
+"> rakennelmia: {}": [
+"> structures: {}",
+"> построек: {}",
+"> 建筑数：{}"
+],
+"> kutsu: {} (avaa KUTSU)": [
+"> invite: {} (open INVITE)",
+"> приглашение: {} (ПРИГЛАСИТЬ)",
+"> 邀请：{}（打开“邀请”）"
+],
+"> ehdotus: {} (EHDOTA)": [
+"> suggestion: {} (SUGGEST)",
+"> предложение: {} (ПРЕДЛОЖИТЬ)",
+"> 建议：{}（“建议”）"
+],
+"> suunnittelet: {}": [
+"> designing: {}",
+"> проект: {}",
+"> 正在设计：{}"
+],
+"> napauta tätä aloittaaksesi": [
+"> tap here to start",
+"> нажмите здесь, чтобы начать",
+"> 点这里开始"
+],
+"valitse sana": [
+"pick a word",
+"выберите слово",
+"选择一个词"
+],
+"CONCIERGE ◈": [
+"CONCIERGE ◈",
+"КОНСЬЕРЖ ◈",
+"管家 ◈"
+],
+"📸 LUO KASVOT": [
+"📸 CREATE A FACE",
+"📸 СОЗДАТЬ ЛИЦО",
+"📸 创建面孔"
+],
+"SULJE KONSOLI": [
+"CLOSE CONSOLE",
+"ЗАКРЫТЬ КОНСОЛЬ",
+"关闭控制台"
+],
+"> KONSOLI": [
+"> CONSOLE",
+"> КОНСОЛЬ",
+"> 控制台"
+],
+"◈ CONCIERGE": [
+"◈ CONCIERGE",
+"◈ КОНСЬЕРЖ",
+"◈ 管家"
+],
+"▶ PELAA": [
+"▶ PLAY",
+"▶ ИГРАТЬ",
+"▶ 开始玩"
+],
+"♥ PIC&SEL": [
+"♥ PIC&SEL",
+"♥ PIC&SEL",
+"♥ PIC&SEL"
+],
+"seuraava poiminta huomenna klo 12": [
+"next pick tomorrow at 12:00",
+"следующая находка завтра в 12:00",
+"下次拾取：明天 12:00"
+],
+"🕳 OMA PÄÄ": [
+"🕳 MY HEAD",
+"🕳 МОЯ ГОЛОВА",
+"🕳 我的脑袋"
+],
+"· olette jo tuttuja": [
+" · you already know each other",
+" · вы уже знакомы",
+"· 你们已经认识"
+],
+"· odottaa vastaustasi kysymykseen": [
+" · waiting for your answer",
+" · ждёт вашего ответа",
+"· 等待你的回答"
+],
+"📸 LUO ENSIN KASVOT": [
+"📸 CREATE A FACE FIRST",
+"📸 СНАЧАЛА СОЗДАЙТЕ ЛИЦО",
+"📸 请先创建面孔"
+],
+"💬 KYSY LUPAA PUHUA": [
+"💬 ASK TO TALK",
+"💬 ПОПРОСИТЬ ПОГОВОРИТЬ",
+"💬 请求聊天"
+],
+"Odotetaan lupaa:": [
+"Waiting for permission:",
+"Ждём разрешения:",
+"等待许可："
+],
+"🕳 SUKELLA PÄÄHÄN": [
+"🕳 DIVE INTO THE HEAD",
+"🕳 НЫРНУТЬ В ГОЛОВУ",
+"🕳 潜入脑袋"
+],
+"· poimittu {}": [
+" · picked up {}",
+" · найдено {}",
+"· 拾取于 {}"
+],
+"POIMIT ESINEEN · VALITSE SEN KOKO": [
+"YOU PICKED A THING · CHOOSE ITS SIZE",
+"ВЫ НАШЛИ ВЕЩЬ · ВЫБЕРИТЕ РАЗМЕР",
+"你拾到一件东西 · 选择大小"
+],
+"Kameraa ei saatu auki. Salli kamera tai valitse kuva QR-koodista.": [
+"Could not open the camera. Allow the camera or choose a QR code picture.",
+"Не удалось открыть камеру. Разрешите доступ или выберите картинку с QR-кодом.",
+"无法打开相机。请允许使用相机或选择二维码图片。"
+],
+"🖼 VALITSE KUVA": [
+"🖼 CHOOSE PICTURE",
+"🖼 ВЫБРАТЬ КАРТИНКУ",
+"🖼 选择图片"
+],
+"💾 TALLENNA AVAIN": [
+"💾 SAVE KEY",
+"💾 СОХРАНИТЬ КЛЮЧ",
+"💾 保存钥匙"
+],
+"· ◆ {} pic": [
+" · ◆ {} pic",
+" · ◆ {} pic",
+"· ◆ {} pic"
+],
+"1 mk → {}. Sinulla {} mk": [
+"1 mk → {}. You have {} mk",
+"1 мк → {}. У вас {} мк",
+"1 马克 → {}。你有 {} 马克"
+],
+"VAHVISTA: LÄHETÄ 1 MK": [
+"CONFIRM: SEND 1 MK",
+"ПОДТВЕРДИТЬ: ОТПРАВИТЬ 1 МК",
+"确认：发送 1 马克"
+],
+"LÄHETÄ MARKKA": [
+"SEND A MARK",
+"ОТПРАВИТЬ МАРКУ",
+"发送马克"
+],
+"◆ {} pic → {}": [
+"◆ {} pic → {}",
+"◆ {} pic → {}",
+"◆ {} pic → {}"
+],
+"🏢 {}. kerros ostettu: {} pic": [
+"🏢 floor {} bought: {} pic",
+"🏢 куплен этаж {}: {} pic",
+"🏢 已购第{}层：{} pic"
+],
+"Kadulla ruudun {} kohdalla": [
+"On the street at square {}",
+"На улице у клетки {}",
+"在 {} 格的街道上"
+],
+"{} krs": [
+"{} fl.",
+"{} эт.",
+"{}层"
+],
+"{} krs · omistaja {}": [
+"{} fl. · owner {}",
+"{} эт. · владелец {}",
+"{}层 · 主人 {}"
+],
+"KATU ·": [
+"STREET ·",
+"УЛИЦА ·",
+"街道 ·"
+],
+"+1 pikseli kasaan ({})": [
+"+1 pixel to the pile ({})",
+"+1 пиксель в кучу ({})",
+"堆里 +1 像素（{}）"
+],
+"Kaiva {}": [
+"Dig {}",
+"Копать {}",
+"挖{}"
+],
+"· kasassa": [
+" · in the pile",
+" · в куче",
+"· 在堆里"
+],
+"HEI {}! PIKSELISI ODOTTAA": [
+"HEY {}! YOUR PIXEL IS WAITING",
+"ПРИВЕТ, {}! ВАШ ПИКСЕЛЬ ЖДЁТ",
+"嗨 {}！你的像素在等待"
+],
+"{} min": [
+"{} min",
+"{} мин",
+"{}分钟"
+],
+"{} pv": [
+"{} d",
+"{} дн.",
+"{}天"
+],
+"Vastaa...": [
+"Reply...",
+"Ответить...",
+"回复…"
+],
+"Oikein! Voitit {} mk": [
+"Correct! You won {} mk",
+"Верно! Вы выиграли {} мк",
+"答对了！你赢得 {} 马克"
+],
+"Oikein, mutta joku ehti ensin": [
+"Correct, but someone was first",
+"Верно, но кто-то успел раньше",
+"答对了，但别人先一步"
+],
+"Peli suljettu, {} mk jää pottiin": [
+"Game closed, {} mk stays in the pot",
+"Игра закрыта, {} мк остаются в банке",
+"游戏结束，{} 马克留在奖池"
+],
+"Sinulla {} mk": [
+"You have {} mk",
+"У вас {} мк",
+"你有 {} 马克"
+],
+"Markan saa rekisteröitymällä": [
+"Register to get a mark",
+"Марка даётся после регистрации",
+"注册后才能获得马克"
+],
+"arvausta · arvaus": [
+"guesses · a guess",
+"попыток · попытка",
+"次猜测 · 每次猜测"
+],
+"mk · uusi kirjain": [
+"mk · a new letter",
+"мк · новая буква",
+"马克 · 新字母"
+],
+"· sana: {}": [
+" · word: {}",
+" · слово: {}",
+"· 单词：{}"
+],
+"Markkoja": [
+"Marks",
+"Марки",
+"马克"
+],
+"talolla · suurin": [
+"houses · largest",
+"домов · крупнейшая",
+"户 · 最大"
+],
+"haarukka, tulitikkuaski, olutpullo": [
+"fork, matchbox, beer bottle",
+"вилка, спичечный коробок, бутылка пива",
+"叉子、火柴盒、啤酒瓶"
+],
+"tuoli, ruukku, lamppu": [
+"chair, pot, lamp",
+"стул, горшок, лампа",
+"椅子、花盆、台灯"
+],
+"kaappi, ovi, ihmisen kokoiset": [
+"cupboard, door, human-sized",
+"шкаф, дверь, в человеческий рост",
+"柜子、门、真人大小"
+],
+"Pic&sel on vain 18 vuotta täyttäneille": [
+"Pic&sel is only for people 18 or older",
+"Pic&sel только с 18 лет",
+"Pic&sel 仅限年满 18 岁"
+],
+"Valitse sinua kuvaava sydän": [
+"Choose the heart that describes you",
+"Выберите сердце, которое описывает вас",
+"请选择代表你的爱心"
+],
+"Valitse, mitä sydäntä etsit": [
+"Choose which heart you are looking for",
+"Выберите, какое сердце вы ищете",
+"请选择你在寻找哪种爱心"
+],
+"Tarvitsemme suostumuksesi näiden tietojen käsittelyyn": [
+"We need your consent to process this information",
+"Нужно ваше согласие на обработку этих данных",
+"处理这些信息需要你的同意"
+],
+"häiritsevät viestit": [
+"harassing messages",
+"навязчивые сообщения",
+"骚扰信息"
+],
+"rahan pyytäminen": [
+"asking for money",
+"просьбы о деньгах",
+"索要钱财"
+],
+"Moi! Kiva osuma. Mitä teet tänään?": [
+"Hi! Nice match. What are you doing today?",
+"Привет! Приятное совпадение. Что сегодня делаешь?",
+"嗨！很高兴配对。今天在做什么？"
+],
+"Kerro lisää, kuulostaa kiinnostavalta.": [
+"Tell me more, sounds interesting.",
+"Расскажи ещё, звучит интересно.",
+"多说说，听起来很有意思。"
+],
+"Haha, hyvä. Entä mikä on lempipaikkasi?": [
+"Haha, good. And what is your favourite place?",
+"Ха-ха, отлично. А какое у тебя любимое место?",
+"哈哈，不错。你最喜欢哪个地方？"
+],
+"{} (automaattivastaus)": [
+"{} (automatic reply)",
+"{} (автоответ)",
+"{}（自动回复）"
+],
+"Sairaanhoitaja, juuret Somaliassa. Yövuorojen jälkeen paistan lettuja ja nukun koiran vieressä.": [
+"Nurse with roots in Somalia. After night shifts I fry pancakes and nap beside the dog.",
+"Медсестра, корни в Сомали. После ночных смен жарю блинчики и сплю рядом с собакой.",
+"护士，祖籍索马里。下夜班后煎薄饼，挨着狗睡觉。"
+],
+"Hitsaaja. Kädet aina vähän mustat. Rakennan saunaa, neuvot kelpaavat.": [
+"Welder. Hands always a bit black. Building a sauna, advice welcome.",
+"Сварщица. Руки всегда чуть чёрные. Строю сауну, советы принимаются.",
+"焊工。手总是有点黑。正在盖桑拿房，欢迎指点。"
+],
+"Koodari, sukua Chengdusta. Häviän sinulle shakissa vain kerran.": [
+"Coder with family from Chengdu. I'll lose to you at chess only once.",
+"Программистка, родня из Чэнду. В шахматы проиграю тебе лишь однажды.",
+"程序员，家族来自成都。下棋我只会输给你一次。"
+],
+"Hammaslääkäri. Teen liian tulista ruokaa ja pahoittelen jälkikäteen.": [
+"Dentist. I cook food that is too spicy and apologise afterwards.",
+"Стоматолог. Готовлю слишком остро и потом извиняюсь.",
+"牙医。做菜太辣，事后道歉。"
+],
+"Opettaja ja kahden kissan henkilökunta. Kirpputorit ovat heikkouteni.": [
+"Teacher and staff to two cats. Flea markets are my weakness.",
+"Учительница и прислуга двух кошек. Моя слабость — барахолки.",
+"老师兼两只猫的仆人。跳蚤市场是我的软肋。"
+],
+"Poroperheestä, opiskelen biologiaa. Moottorikelkka käynnistyy, herätyskello ei.": [
+"From a reindeer family, studying biology. The snowmobile starts, the alarm clock doesn't.",
+"Из семьи оленеводов, учу биологию. Снегоход заводится, будильник нет.",
+"来自养鹿人家，学生物。雪地摩托发动得了，闹钟叫不醒。"
+],
+"Bussikuski, Ghanasta Suomeen lapsena. Laulan kuorossa ja ratissa hiljaa.": [
+"Bus driver, came from Ghana as a child. I sing in a choir and keep quiet at the wheel.",
+"Водитель автобуса, в Финляндию из Ганы в детстве. Пою в хоре, за рулём молчу.",
+"公交司机，小时候从加纳来芬兰。合唱团里唱歌，开车时安静。"
+],
+"Keramiikkaa ja kylmäuintia. Mukini ovat vinoja tahallaan, yleensä.": [
+"Ceramics and cold swimming. My mugs are crooked on purpose, usually.",
+"Керамика и зимнее купание. Кружки кривые нарочно, обычно.",
+"玩陶艺和冬泳。我的杯子通常是故意做歪的。"
+],
+"Kokki Kolumbiasta. Opettelen suomea, puhekieli voittaa vielä.": [
+"Cook from Colombia. Learning Finnish, spoken slang still wins.",
+"Повар из Колумбии. Учу финский, разговорный пока побеждает.",
+"来自哥伦比亚的厨师。在学芬兰语，口语还是难倒我。"
+],
+"Metsuri. Puhun vähän, mutta kahvi on hyvää.": [
+"Forester. I don't say much, but the coffee is good.",
+"Лесоруб. Говорю мало, зато кофе хороший.",
+"伐木工。话不多，但咖啡好喝。"
+],
+"Arkkitehtiopiskelija. Piirrän taloja, joihin en itse haluaisi muuttaa.": [
+"Architecture student. I draw houses I wouldn't move into.",
+"Студентка-архитектор. Рисую дома, в которые сама бы не въехала.",
+"建筑系学生。画一些自己也不想住的房子。"
+],
+"Lypsän aamulla, tanssin lavatansseissa illalla.": [
+"I milk cows in the morning and dance at pavilion dances at night.",
+"Утром дою коров, вечером танцую на танцплощадке.",
+"早上挤牛奶，晚上去舞场跳舞。"
+],
+"Tilitoimiston pyörittäjä, Iranista. Runoja en kirjoita, kuitteja luen.": [
+"Runs an accounting office, from Iran. I don't write poems, I read receipts.",
+"Руковожу бухгалтерией, из Ирана. Стихов не пишу, читаю чеки.",
+"经营会计事务所，来自伊朗。不写诗，只看收据。"
+],
+"Automaalari ja rullaluistelija. Polvet täynnä tarinoita.": [
+"Car painter and roller skater. Knees full of stories.",
+"Маляр по машинам и роллерша. Колени полны историй.",
+"汽车喷漆工兼轮滑爱好者。膝盖上全是故事。"
+],
+"Tutkin vesistöjä. Tulen Etelä-Afrikasta, avantoon en vieläkään.": [
+"I study waterways. From South Africa, still not into the ice hole.",
+"Изучаю водоёмы. Из ЮАР, в прорубь всё ещё не ныряла.",
+"研究水域。来自南非，至今没下过冰窟。"
+],
+"Eläkepäivät ovat kaukana, mökki lähellä. Sienestän tosissani.": [
+"Retirement is far, the cabin is near. I take mushroom picking seriously.",
+"До пенсии далеко, до дачи близко. Грибы собираю всерьёз.",
+"退休还远，小木屋很近。采蘑菇我是认真的。"
+],
+"Sähköasentaja Romaniasta. Korjaan lamppusi, en huumorintajuasi.": [
+"Electrician from Romania. I'll fix your lamp, not your sense of humour.",
+"Электрик из Румынии. Починю лампу, но не чувство юмора.",
+"来自罗马尼亚的电工。能修你的灯，修不了你的幽默感。"
+],
+"Tatuoija, hiljainen aamuisin. Piirrän sinut, jos istut paikallasi.": [
+"Tattoo artist, quiet in the mornings. I'll draw you if you sit still.",
+"Татуировщица, по утрам тихая. Нарисую тебя, если посидишь смирно.",
+"纹身师，早上很安静。你坐着别动，我就画你。"
+],
+"Kukkakauppias, juuret Vietnamissa. Perjantaisin pho-keittoa.": [
+"Florist with roots in Vietnam. Pho on Fridays.",
+"Флорист, корни во Вьетнаме. По пятницам суп фо.",
+"花店老板，祖籍越南。周五喝越南河粉汤。"
+],
+"Rekkakuski. Kuuntelen äänikirjoja ja tiedän parhaat taukopaikat.": [
+"Truck driver. I listen to audiobooks and know the best rest stops.",
+"Дальнобойщица. Слушаю аудиокниги и знаю лучшие стоянки.",
+"卡车司机。爱听有声书，知道最好的休息站。"
+],
+"Fysioterapeutti Turkista. Istut huonosti, tiedän sen jo.": [
+"Physiotherapist from Turkey. You're sitting badly, I already know.",
+"Физиотерапевт из Турции. Сидишь криво, я уже знаю.",
+"来自土耳其的理疗师。你坐姿不对，我早知道了。"
+],
+"Pelaan roolipelejä ja myyn rautakaupassa. Tunnen ruuvisi.": [
+"I play role-playing games and sell at a hardware store. I know your screws.",
+"Играю в ролевки и работаю в хозяйственном. Разбираюсь в твоих шурупах.",
+"玩角色扮演游戏，在五金店上班。你的螺丝我都认得。"
+],
+"Kuvataiteilija Chilestä. Maalia on hiuksissa useimpina päivinä.": [
+"Painter from Chile. Paint in my hair most days.",
+"Художница из Чили. Чаще всего в волосах краска.",
+"来自智利的画家。多数时候头发上沾着颜料。"
+],
+"Merivartija. Rauhallinen myrskyssä, hermostun palapeleistä.": [
+"Coast guard. Calm in a storm, nervous with jigsaw puzzles.",
+"Береговая охрана. Спокойна в шторм, нервничаю над пазлами.",
+"海岸警卫。风暴中镇定，拼图时抓狂。"
+],
+"Lastentarhanopettaja. Vapaapäivinä kiipeilen ja syön paahtoleipää.": [
+"Kindergarten teacher. On days off I climb and eat toast.",
+"Воспитательница. В выходные лазаю и ем тосты.",
+"幼儿园老师。休息日攀岩、吃烤面包。"
+],
+"Pianonvirittäjä. Kuulen, jos tuolisi narisee.": [
+"Piano tuner. I can hear if your chair squeaks.",
+"Настройщица пианино. Слышу, если твой стул скрипит.",
+"钢琴调音师。你的椅子吱呀我都听得见。"
+],
+"Eläintenhoitaja. Tuoksun joskus alpakalle.": [
+"Animal keeper. I sometimes smell of alpaca.",
+"Работаю с животными. Иногда пахну альпакой.",
+"动物饲养员。身上偶尔有羊驼味。"
+],
+"Laivansuunnittelija Kreikasta. Kaipaan aurinkoa, jäin silti.": [
+"Ship designer from Greece. I miss the sun, stayed anyway.",
+"Проектирую корабли, из Греции. Скучаю по солнцу, но осталась.",
+"来自希腊的船舶设计师。想念阳光，还是留下了。"
+],
+"Palomies ja pitsinnyplääjä. Kyllä, molempia.": [
+"Firefighter and lace maker. Yes, both.",
+"Пожарная и кружевница. Да, и то и другое.",
+"消防员兼蕾丝编织者。对，两样都是。"
+],
+"Leipuri, juuret Eritreassa. Herään kolmelta, treffit mieluiten päivällä.": [
+"Baker with roots in Eritrea. Up at three, dates preferably in daytime.",
+"Пекарь, корни в Эритрее. Встаю в три, свидания лучше днём.",
+"面包师，祖籍厄立特里亚。三点起床，约会最好在白天。"
+],
+"Pic&sel aukeaa, kun olet rekisteröitynyt": [
+"Pic&sel opens once you have registered",
+"Pic&sel откроется после регистрации",
+"注册后即可使用 Pic&sel"
+],
+"Ylläpito on sulkenut Pic&selin sinulta": [
+"The moderators have closed Pic&sel for you",
+"Модераторы закрыли вам Pic&sel",
+"管理员已关闭你的 Pic&sel"
+],
+"Tee ensin Pic&sel-profiili": [
+"Create a Pic&sel profile first",
+"Сначала создайте профиль Pic&sel",
+"请先创建 Pic&sel 资料"
+],
+"Profiili ei ole saatavilla": [
+"The profile is not available",
+"Профиль недоступен",
+"该资料不可用"
+],
+"Tuntematon toiminto": [
+"Unknown action",
+"Неизвестное действие",
+"未知操作"
+],
+"Ei osumaa": [
+"No match",
+"Нет взаимной симпатии",
+"尚未配对"
+],
+"Vastinetta ei juuri nyt pyydetä": [
+"No reply is being asked for right now",
+"Сейчас ответ не запрашивается",
+"目前无需回应"
+],
+"Tyhjä vastine": [
+"Empty reply",
+"Пустой ответ",
+"回应为空"
+],
+"Pelaajaa ei löydy": [
+"Player not found",
+"Игрок не найден",
+"找不到该玩家"
+],
+"Tarvitaan ilmianto {} eri ihmiseltä": [
+"Reports from {} different people are needed",
+"Нужны жалобы от разных людей: {}",
+"需要 {} 个不同用户的举报"
+],
+"Vastine on jo pyydetty": [
+"A reply has already been asked for",
+"Ответ уже запрошен",
+"已要求回应"
+],
+"Valitse syy": [
+"Choose a reason",
+"Выберите причину",
+"请选择原因"
+],
+"Odota vastinetta tai {} päivää": [
+"Wait for the reply or {} days",
+"Дождитесь ответа или подождите дней: {}",
+"请等待回应或 {} 天"
+],
+"Ei ilmiantoa": [
+"No report",
+"Жалоб нет",
+"没有举报"
+],
+"Pikselisi on kotisi, ja paikka maksaa 1 pic päivässä pankille (Kirstu).": [
+"Your pixel is your home, and the spot costs 1 pic a day to the bank (the Chest).",
+"Ваш пиксель — ваш дом, место стоит 1 pic в день банку (Сундук).",
+"你的像素就是你的家，位置每天向银行（宝箱）支付 1 pic。"
+],
+"Maksua voi olla edellä tai jäljessä enintään 27 päivää.": [
+"Payment can be at most 27 days ahead or behind.",
+"Оплата может опережать или отставать не более чем на 27 дней.",
+"缴费最多可提前或拖欠 27 天。"
+],
+"Jos maksu on yli 27 päivää myöhässä, paikkasi siirtyy pankille ennallaan ja menee käyttökieltoon, kunnes joku maksaa vuokran.": [
+"If payment is more than 27 days late, your spot goes to the bank as it is and is closed until someone pays the rent.",
+"Если просрочка больше 27 дней, место переходит банку как есть и закрыто, пока кто-то не заплатит.",
+"欠费超过 27 天，位置原样归银行并停用，直到有人付租。"
+],
+"Louhit kopissa hakulla: yksi minipicsel kestää 2,7 sekuntia, ja päivässä saa louhia yhden täyden kopin.": [
+"You mine in the booth with a pickaxe: one minipicsel takes 2.7 seconds, and you may mine one full booth a day.",
+"Копают киркой в кабинке: один минипиксель — 2,7 секунды, в день можно выкопать одну полную кабинку.",
+"在小屋里用镐挖矿：每个迷你像素需 2.7 秒，每天最多挖满一个小屋。"
+],
+"Pikseli kasvaa vain louhimalla ja viemällä materiaali katolle. Louhinta jättää myös tunnelia.": [
+"A pixel grows only by mining and carrying the material to the roof. Mining also leaves a tunnel.",
+"Пиксель растёт, только если копать и носить материал на крышу. После добычи остаётся туннель.",
+"只有挖矿并把材料运到屋顶，像素才会长高。挖矿还会留下隧道。"
+],
+"Jokainen omistaa itse louhimansa ja rakentamansa.": [
+"Everyone owns what they have mined and built.",
+"Всё добытое и построенное принадлежит тому, кто это сделал.",
+"各人拥有自己挖到和建造的东西。"
+],
+"Pankki ottaa kaupoista 7 %. Pic on pelipistettä eikä sillä ole rahallista arvoa.": [
+"The bank takes 7 % of trades. Pic is a game point with no money value.",
+"Банк берёт 7 % со сделок. Pic — игровые очки без денежной стоимости.",
+"银行从交易中抽取 7%。Pic 是游戏积分，没有金钱价值。"
+],
+"Lue säännöt ensin": [
+"Read the rules first",
+"Сначала прочитайте правила",
+"请先阅读规则"
+],
+"Lainaa hakku conciergelta": [
+"Borrow a pickaxe from the concierge",
+"Возьмите кирку у консьержа",
+"向管家借一把镐"
+],
+"Mene oman pikselisi koppiin louhimaan": [
+"Go mine in your own pixel's booth",
+"Идите копать в кабинку своего пикселя",
+"去你自己像素的小屋里挖矿"
+],
+"Ryhmänäyttö vaatii rekisteröidyn talon": [
+"The group screen needs a registered house",
+"Для группового экрана нужен зарегистрированный дом",
+"群组屏幕需要已注册的房屋"
+],
+"Tunnus on muotoa ABC-123": [
+"The code has the form ABC-123",
+"Код имеет вид ABC-123",
+"代码格式为 ABC-123"
+],
+"Tunnuksella ei löydy taloa": [
+"No house found with that code",
+"Дом с таким кодом не найден",
+"没有找到该代码的房屋"
+],
+"Se on oma tunnuksesi": [
+"That is your own code",
+"Это ваш собственный код",
+"这是你自己的代码"
+],
+"Talo on jo ryhmässäsi": [
+"The house is already in your group",
+"Этот дом уже в вашей группе",
+"该房屋已在你的群组中"
+],
+"Ryhmään mahtuu {} taloa": [
+"A group holds {} houses",
+"В группе помещается домов: {}",
+"群组最多 {} 户"
+],
+"Poistu ensin nykyisestä ryhmästä": [
+"Leave your current group first",
+"Сначала выйдите из текущей группы",
+"请先退出当前群组"
+],
+"Ryhmä on täynnä": [
+"The group is full",
+"Группа заполнена",
+"群组已满"
+],
+"Tyhjä rivi": [
+"Empty line",
+"Пустая строка",
+"内容为空"
+],
+"Et ole ryhmässä": [
+"You are not in a group",
+"Вы не в группе",
+"你不在任何群组"
+],
+"Talo ei ole ryhmässäsi": [
+"The house is not in your group",
+"Этого дома нет в вашей группе",
+"该房屋不在你的群组中"
+],
+"Ehdotusta ei voitu lähettää": [
+"The suggestion could not be sent",
+"Не удалось отправить предложение",
+"建议发送失败"
+],
+"Ehdotus ei ole enää voimassa": [
+"The suggestion is no longer valid",
+"Предложение уже не действует",
+"该建议已失效"
+],
+"ehdotus hyväksytty": [
+"suggestion accepted",
+"предложение принято",
+"建议已接受"
+],
+"Arvaus on 2–30 kirjainta": [
+"A guess is 2–30 letters",
+"Догадка — от 2 до 30 букв",
+"猜测须为 2–30 个字母"
+],
+"Peli ei ole käynnissä": [
+"No game is running",
+"Игра не идёт",
+"当前没有进行中的游戏"
+],
+"Sinulla ei ole markkaa": [
+"You have no mark",
+"У вас нет марки",
+"你没有马克"
+],
+"Markan saa vasta rekisteröitynyt pelaaja": [
+"Only registered players get a mark",
+"Марку получают только зарегистрированные",
+"注册玩家才能获得马克"
+],
+"Peli ehti päättyä": [
+"The game just ended",
+"Игра уже закончилась",
+"游戏刚刚结束"
+],
+"Et voi lähettää itsellesi": [
+"You cannot send to yourself",
+"Нельзя отправить самому себе",
+"不能发给自己"
+],
+"Vastaanottajan pitää olla rekisteröitynyt": [
+"The recipient must be registered",
+"Получатель должен быть зарегистрирован",
+"接收人必须已注册"
+],
+"Sana on 2–30 kirjainta": [
+"A word is 2–30 letters",
+"Слово — от 2 до 30 букв",
+"单词须为 2–30 个字母"
+],
+"Päähän pääsee vasta rekisteröityneenä": [
+"You can enter heads only after registering",
+"В головы можно только после регистрации",
+"注册后才能进入脑袋"
+],
+"Vierailu on päättynyt": [
+"The visit has ended",
+"Визит окончен",
+"访问已结束"
+],
+"Sinne ei voi mennä": [
+"You cannot go there",
+"Туда нельзя",
+"无法前往"
+],
+"Pikseli on punaisella, häneltä ei voi nyt kysyä": [
+"The pixel is on red, you cannot ask them now",
+"Пиксель на красном, сейчас спросить нельзя",
+"该像素亮红灯，现在不能询问"
+],
+"Menkää ensin samaan huoneeseen": [
+"Go to the same room first",
+"Сначала зайдите в одну комнату",
+"请先进入同一房间"
+],
+"Olet jo jonkun päässä": [
+"You are already in someone's head",
+"Вы уже в чьей-то голове",
+"你已经在别人脑袋里"
+],
+"Vain pään omistaja voi vastata": [
+"Only the owner of the head can answer",
+"Ответить может только хозяин головы",
+"只有脑袋主人能回答"
+],
+"Sinulla on jo vierailu käynnissä": [
+"You already have a visit going on",
+"У вас уже идёт визит",
+"你已有进行中的访问"
+],
+"Lupaa ei ole vielä annettu": [
+"Permission has not been given yet",
+"Разрешение ещё не дано",
+"尚未获得许可"
+],
+"Virheellinen paikka": [
+"Invalid spot",
+"Неверное место",
+"位置无效"
+],
+"Tämä on oma pääsi": [
+"This is your own head",
+"Это ваша собственная голова",
+"这是你自己的脑袋"
+],
+"Vain pään omistaja päättää": [
+"Only the owner of the head decides",
+"Решает только хозяин головы",
+"只有脑袋主人能决定"
+],
+"Kysy ensin omistajalta lupa rakentaa": [
+"Ask the owner for permission to build first",
+"Сначала спросите у хозяина разрешение строить",
+"请先向主人请求建造许可"
+],
+"Virheellinen pikseli": [
+"Invalid pixel",
+"Неверный пиксель",
+"像素无效"
+],
+"Tässä on jo pikseli": [
+"There is already a pixel here",
+"Здесь уже есть пиксель",
+"这里已有像素"
+],
+"Tietokanta ei vastaa, yritä hetken päästä uudelleen.": [
+"The database is not responding, try again shortly.",
+"База данных не отвечает, попробуйте чуть позже.",
+"数据库无响应，请稍后再试。"
+],
+"Tutustuminen tapahtuu vierekkäin: mene samaan huoneeseen hänen viereensä ja napauta hänen päätään": [
+"Getting to know happens side by side: go next to them in the same room and tap their head",
+"Знакомятся рядом: встаньте возле человека в той же комнате и нажмите на голову",
+"相识要靠近：走到同一房间里对方身边，点按其头部"
+],
+"Luo ensin kasvot: kuvaa ne kameralla huoneesi yläpaneelista": [
+"Create a face first: photograph it from your room's top panel",
+"Сначала создайте лицо: снимите его из верхней панели вашей комнаты",
+"请先在房间顶部面板拍摄创建面孔"
+],
+"Teeman voi vaihtaa taas {}": [
+"The theme can be changed again {}",
+"Тему снова можно изменить {}",
+"{} 后可再次更换主题"
+],
+"El Hot -kirjautumista ei voitu lukea": [
+"The El Hot login could not be read",
+"Не удалось прочитать вход El Hot",
+"无法读取 El Hot 登录信息"
+],
+"El Hot -kirjautuminen ei kelpaa tai on vanhentunut": [
+"The El Hot login is invalid or expired",
+"Вход El Hot недействителен или истёк",
+"El Hot 登录无效或已过期"
+],
+"El Hot -kirjautuminen ei kelpaa": [
+"The El Hot login is invalid",
+"Вход El Hot недействителен",
+"El Hot 登录无效"
+],
+"Vieras": [
+"Guest",
+"Гость",
+"访客"
+],
+"täällä": [
+"here",
+"здесь",
+"这里"
+],
+"vieressä": [
+"next to you",
+"рядом",
+"旁边"
+],
+"{} ruudun päässä": [
+"{} squares away",
+"в {} клетках",
+"相距 {} 格"
+],
+"Aula · avoin kaikille": [
+"Hall · open to all",
+"Холл · открыт всем",
+"大厅 · 对所有人开放"
+],
+"Paikka on floor, wall_x tai wall_z": [
+"The place is floor, wall_x or wall_z",
+"Место: floor, wall_x или wall_z",
+"位置须为 floor、wall_x 或 wall_z"
+],
+"Rakennelmaa ei voitu tallentaa": [
+"The structure could not be saved",
+"Не удалось сохранить постройку",
+"建筑无法保存"
+],
+"kopio talosta {}": [
+"copy from house {}",
+"копия из дома {}",
+"复制自房屋 {}"
+],
+"Aiempaa versiota ei ole": [
+"There is no earlier version",
+"Более ранней версии нет",
+"没有更早的版本"
+],
+"Et voi maksaa itsellesi": [
+"You cannot pay yourself",
+"Нельзя платить самому себе",
+"不能付给自己"
+],
+"Picit eivät riitä": [
+"Not enough pics",
+"Не хватает pic",
+"pic 不足"
+],
+"vaihda": [
+"swap",
+"заменить",
+"更换"
+],
+"ilmaista": [
+"express",
+"выразить",
+"表达"
+],
+"hylly": [
+"shelf",
+"полка",
+"架子"
+],
+"ovi": [
+"door",
+"дверь",
+"门"
+],
+"valo": [
+"light",
+"свет",
+"灯"
+],
+"sininen": [
+"blue",
+"синий",
+"蓝色"
+],
+"pinkki": [
+"pink",
+"розовый",
+"粉色"
+],
+"oranssi": [
+"orange",
+"оранжевый",
+"橙色"
+],
+"keltainen": [
+"yellow",
+"жёлтый",
+"黄色"
+],
+"violetti": [
+"purple",
+"фиолетовый",
+"紫色"
+],
+"kpl": [
+"pcs",
+"шт.",
+"个"
+],
+"poista": [
+"remove",
+"убрать",
+"删除"
+],
+"tallenna": [
+"save",
+"сохранить",
+"保存"
+],
+"kerrosta": [
+"floors",
+"этажей",
+"层"
+],
+"tai": [
+"or",
+"или",
+"或"
+],
+"vastineesi": [
+"your reply",
+"ваш ответ",
+"你的回应"
+],
+"paikkakunta": [
+"town",
+"город",
+"所在城市"
+],
+"viesti": [
+"message",
+"сообщение",
+"消息"
+],
+"tavaraa": [
+"things",
+"вещей",
+"件物品"
+],
+"paikalla": [
+"here",
+"здесь",
+"人在场"
+],
+"LÖYTÖTAVARAT": [
+"LOST AND FOUND",
+"БЮРО НАХОДОК",
+"失物招领"
+],
+"> yhden saa viedä mukanaan": [
+"> you may take one with you",
+"> одну можно взять с собой",
+"> 可以带走一件"
+],
+"> napauta esinettä": [
+"> tap a thing",
+"> нажмите на вещь",
+"> 点一件物品"
+],
+"> hyllyt ovat tyhjät": [
+"> the shelves are empty",
+"> полки пусты",
+"> 架子是空的"
+],
+"PEILISALI": [
+"HALL OF MIRRORS",
+"ЗЕРКАЛЬНЫЙ ЗАЛ",
+"镜厅"
+],
+"> yksi ovi vie ulos": [
+"> one door leads out",
+"> одна дверь ведёт наружу",
+"> 只有一扇门通向出口"
+],
+"RADIO": [
+"RADIO",
+"РАДИО",
+"电台"
+],
+"> hiljaista": [
+"> silence",
+"> тишина",
+"> 一片寂静"
+],
+"ODOTUSHUONE": [
+"WAITING ROOM",
+"ЗАЛ ОЖИДАНИЯ",
+"等候室"
+],
+"> numerosi: 4012": [
+"> your number: 4012",
+"> ваш номер: 4012",
+"> 你的号码：4012"
+],
+"> nyt palvellaan: {}": [
+"> now serving: {}",
+"> обслуживается: {}",
+"> 正在叫号：{}"
+],
+"> huone: {}": [
+"> room: {}",
+"> комната: {}",
+"> 房间：{}"
+],
+"> jokin on väärin. napauta sitä.": [
+"> something is wrong. tap it.",
+"> что-то не так. нажмите на это.",
+"> 有个地方不对。点它。"
+],
+"KOPPl": [
+"BOOHT",
+"КАБНИКА",
+"小尾"
+],
+"Löysit ulos": [
+"You found the way out",
+"Вы нашли выход",
+"你找到出口了"
+],
+"Viedäänkö tämä huoneeseesi? Se on päivän poimintasi.": [
+"Take this to your room? It counts as today's pick.",
+"Забрать это к себе? Это ваша находка дня.",
+"把它带回房间吗？这会用掉今天的拾取。"
+],
+"Esine odottaa huoneessasi": [
+"The thing is waiting in your room",
+"Вещь ждёт в вашей комнате",
+"物品已在你房间里"
+],
+"Ovi avautuu samaan saliin": [
+"The door opens into the same hall",
+"Дверь ведёт в тот же зал",
+"门后还是同一个大厅"
+],
+"nimetön viesti radioon": [
+"anonymous message to the radio",
+"анонимное сообщение на радио",
+"匿名电台留言"
+],
+"Radioviesti": [
+"Radio message",
+"Сообщение на радио",
+"电台留言"
+],
+"Radioon voi puhua, kun olet rekisteröitynyt": [
+"Register to speak on the radio",
+"Говорить по радио можно после регистрации",
+"注册后才能在电台发言"
+],
+"Löytötavaratoimisto": [
+"Lost property office",
+"Бюро находок",
+"失物招领处"
+],
+"Peilisali": [
+"Hall of mirrors",
+"Зеркальный зал",
+"镜厅"
+],
+"Pimeä huone": [
+"Dark room",
+"Тёмная комната",
+"暗室"
+],
+"Väärä huoneesi": [
+"Your wrong room",
+"Ваша не та комната",
+"你的错房间"
+],
+"Radiohuone": [
+"Radio room",
+"Радиорубка",
+"电台室"
+],
+"Odotushuone": [
+"Waiting room",
+"Зал ожидания",
+"等候室"
 ]
 }

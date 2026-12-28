@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, errText } from "../lib/api";
 import { localPics } from "../lib/localPics";
+import { translate } from "../lib/i18n";
 
 const rand = (n) => Math.floor(Math.random() * n);
 // Three doors in the mirror hall; one of them leads out.
@@ -41,7 +42,7 @@ export const useLost = (place, me, onClose) => {
   };
   // Taking a thing home uses today's pick, like any other thing you bring in.
   const take = async (img) => {
-    if (!window.confirm("Viedäänkö tämä huoneeseesi? Se on päivän poimintasi.")) return;
+    if (!window.confirm(translate("Viedäänkö tämä huoneeseesi? Se on päivän poimintasi."))) return;
     try {
       const home = await api.room();
       const taken = new Set(home.items.map((i) => `${i.x}-${i.z}`));
@@ -84,7 +85,7 @@ export const useLost = (place, me, onClose) => {
   return {
     place, stuck, wrong, exit, things, radio, found, take, send, drop,
     // The title stays; of a long list the newest rows fit on the wall.
-    lines: (([head, ...rest]) => [head, ...rest.flatMap((l) => l.match(/.{1,31}/g) || []).slice(-7)])(lines),
+    lines: (([head, ...rest]) => [head, ...rest.flatMap((l) => translate(l).match(/.{1,31}/g) || []).slice(-7)])(lines),
   };
 };
 

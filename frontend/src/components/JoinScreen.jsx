@@ -49,7 +49,7 @@ const PhoneCode = ({ phone, setPhone, code, setCode, purpose, disabled, testid }
 
 // Coming back: your name + the very photo you gave as your entry gift (it stays in your phone),
 // or, if the photo is lost, your phone number + a fresh code.
-const ReturnPanel = ({ onJoined, onCancel, phoneRequired }) => {
+export const ReturnPanel = ({ onJoined, onCancel, phoneRequired }) => {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [byPhone, setByPhone] = useState(false);

@@ -15,6 +15,7 @@ import {
   newId, token as newToken, randBelow, helsinkiParts, parseInstant, pad2, fiDate,
 } from "./lib.js";
 import { mountSite } from "./site.js";
+import { mountPicandsel } from "./picandsel-page.js";
 import { phoneRequired, normalizePhone, phoneHash, sendCode, checkCode } from "./phone.js";
 import { mountMcp } from "./mcp.js";
 import { mountDig } from "./dig.js";
@@ -2325,6 +2326,7 @@ mountMcp(app, { getStats: publicStats });
 const BUILD = process.env.FRONTEND_BUILD || path.join(ROOT, "..", "frontend", "build");
 // The homepage (app shell or its Markdown twin), info pages, .md twins and the sitemap.
 const notFound = mountSite(app, { indexHtml: () => path.join(BUILD, "index.html") });
+mountPicandsel(app, { indexHtml: () => path.join(BUILD, "index.html") });
 // Hashed bundles never change: cache them for a year. Everything else (index.html,
 // sw.js, manifest, robots.txt...) must be re-checked so a new deploy shows up at once.
 app.use(

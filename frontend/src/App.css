@@ -676,3 +676,7 @@
 .head-glow { opacity: 0.09; filter: blur(14px); pointer-events: none; }
 .head-build { position: absolute; left: 8px; right: 60px; bottom: 64px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #ccd; font: 12px monospace; }
 .head-turn { position: absolute; left: 10px; top: 52px; display: flex; gap: 6px; }
+
+/* Pic&sel as its own app: the card is the whole page. */
+.date-app .card-body { max-height: none; overflow: visible; }
+.date-app .logo { text-align: center; }

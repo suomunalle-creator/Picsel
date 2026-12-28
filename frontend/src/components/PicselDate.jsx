@@ -24,10 +24,10 @@ const Who = ({ p }) => (
 );
 
 // Pic&sel in the hall: browse, like, and write to those who liked you back.
-export const PicselDateCard = ({ onClose }) => {
+export const PicselDateCard = ({ onClose, onDeleted = onClose }) => {
   const [state, setState] = useState(null); // { profile, admin }
   const [view, setView] = useState("browse"); // browse | matches | chat | me | reports
-  const [form, setForm] = useState({ age: "", gender: "", seeking: [], city: "", bio: "", consent: false });
+  const [form, setForm] = useState({ age: "", gender: "", seeking: [], city: "", bio: "", ai_ok: false, consent: false });
   const [next, setNext] = useState(null);
   const [matches, setMatches] = useState([]);
   const [chat, setChat] = useState(null);
@@ -57,7 +57,7 @@ export const PicselDateCard = ({ onClose }) => {
     api.date().then(async (s) => {
       setState(s);
       if (s.profile && !s.notice?.closed) {
-        setForm({ ...s.profile, consent: false });
+        setForm({ ...s.profile, ai_ok: s.profile.ai_ok !== false, consent: false });
         setNext((await api.dateNext()).profile);
       }
     }).catch((e) => setError(errText(e)));
@@ -113,7 +113,7 @@ export const PicselDateCard = ({ onClose }) => {
     if (!window.confirm("Poistetaanko Pic&sel-profiili, tykkäykset ja viestit?")) return;
     run(async () => {
       await api.dateLeave();
-      onClose();
+      onDeleted();
     });
   };
   const showReports = () => run(async () => {
@@ -176,7 +176,7 @@ export const PicselDateCard = ({ onClose }) => {
       )}
       {editing && (
         <form onSubmit={save} data-testid="date-form">
-          <p className="sub">Ilmainen ja rajaton. Vain 18 vuotta täyttäneille. Mukana on myös tekoälyprofiileja, ne on merkitty 🤖.</p>
+          <p className="sub">Ilmainen ja rajaton. Vain 18 vuotta täyttäneille.</p>
           <input className="px-input" type="number" min={18} max={120} value={form.age} onChange={(e) => set("age", e.target.value)} placeholder="ikä" required />
           <p className="sub dim">Minä</p>
           {HEARTS.map(([g, img], i) => <Heart key={g} img={img} n={i + 1} on={form.gender === g} pick={() => set("gender", g)} />)}
@@ -184,7 +184,11 @@ export const PicselDateCard = ({ onClose }) => {
           {HEARTS.map(([g, img], i) => <Heart key={g} img={img} n={i + 1} on={form.seeking.includes(g)} pick={() => toggle(g)} />)}
           <input className="px-input" value={form.city} onChange={(e) => set("city", e.target.value)} maxLength={40} placeholder="paikkakunta" />
           <textarea className="px-input" value={form.bio} onChange={(e) => set("bio", e.target.value)} maxLength={300} rows={3} placeholder="kerro itsestäsi" />
-          <label className="sub">
+          <label className="sub" style={{ display: "block" }}>
+            <input type="checkbox" checked={form.ai_ok} onChange={(e) => set("ai_ok", e.target.checked)} data-testid="date-ai" />
+            {" "}Haluan tekoälyehdotuksia. Tekoälyprofiilit on merkitty 🤖, ja niiden vastaukset ovat automaattisia.
+          </label>
+          <label className="sub" style={{ display: "block" }}>
             <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} />
             {" "}Suostun, että ikääni ja sydänvalintojani (sukupuoli ja hakutoive) käsitellään deittailua varten. <a href="/privacy" target="_blank" rel="noreferrer">Tietosuoja</a>
           </label>

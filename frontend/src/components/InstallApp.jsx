@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 // "Asenna sovellukseksi": shown only to a logged-in player (on their own card), so the
 // installed app opens straight into their pixel. Android/Chrome gets the browser's own
 // install prompt; iPhone and other browsers get the steps.
+const appName = () => (window.location.pathname.startsWith("/picandsel") ? "Pic&sel" : "Picsel");
 const standalone = () =>
   window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
@@ -41,7 +42,7 @@ export const InstallApp = () => {
         <div className="install-help" data-testid="install-help">
           {ios ? (
             <ol>
-              <li>Avaa Picsel <b>Safarilla</b>.</li>
+              <li>Avaa {appName()} <b>Safarilla</b>.</li>
               <li>Paina <b>Jaa</b>-painiketta (neliö ja nuoli ylös).</li>
               <li>Valitse <b>Lisää Koti-valikkoon</b> ja paina <b>Lisää</b>.</li>
             </ol>

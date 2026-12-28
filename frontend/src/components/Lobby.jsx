@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Building2, ConciergeBell, Coins, Footprints, LogOut, MessagesSquare, Pickaxe } from "lucide-react";
 import { PixelApps } from "./PixelApps";
 import { toast } from "sonner";
-import { HOTEL_CELL, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
+import { ARCADE_CELL, DATE_CELL, HOTEL_CELL, PUBLIC_CELL, PixelWorld, cellOf, parseSquare, squareName } from "./PixelWorld";
 import { MeCard, PileCard, PlayerCard } from "./Cards";
 import { HALL, PixelRoom } from "./PixelRoom";
 import { PicselDateCard } from "./PicselDate";
-import { StreetView } from "./StreetView";
+import { StreetView, lastStreetCell } from "./StreetView";
 import { ConciergeCard, GuessCard, PublicCard } from "./Concierge";
 import { Requests } from "./Requests";
 import { WhispersCard } from "./Whispers";
@@ -16,6 +16,7 @@ import { Ticker } from "./Market";
 import { GameClock } from "./GameClock";
 import { LIGHTS, ORDER } from "./Light";
 import { LOST } from "../lib/lost";
+import { WordPotCard } from "./WordPot";
 import { api, errText } from "../lib/api";
 import { Menu, MenuItem } from "./Menu";
 
@@ -28,6 +29,8 @@ const useItems = (state) => useMemo(() => [
   ...state.piles.map((pl) => ({ key: `pile-${pl.id}`, kind: "pile", count: pl.count, pile: pl, testId: `pile-${pl.id}`, label: pl.theme || `Ryhmä ${pl.count}` })),
   { key: "concierge", kind: "concierge", cell: state.concierge.cell, mood: state.concierge.mood, testId: "pixel-concierge", label: "Concierge" },
   { key: "elhot", kind: "hotel", cell: HOTEL_CELL, testId: "pixel-hotel", label: "El Hot" },
+  { key: "wordpot", kind: "game", cell: ARCADE_CELL, testId: "pixel-wordpot", label: "Pelikone" },
+  { key: "picandsel", kind: "date", cell: DATE_CELL, testId: "pixel-date", label: "Pic&sel" },
   { key: "public", kind: "public", cell: PUBLIC_CELL, fresh: state.board_fresh, testId: "pixel-public", label: "Ilmoitustaulu" },
   // Places to get lost in: no name on the map or on the door.
   ...LOST.map((p) => ({ key: p.key, kind: "lost", cell: p.cell, testId: p.key, label: "?" })),
@@ -60,11 +63,11 @@ export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) 
     setCell(null);
     setStreet({ cell: c });
   };
-  // Straight from the map to the street outside your own pixel, without going through your room first.
+  // Straight to the street where you last were; the first time, outside your own pixel.
   const goStreet = () => {
     setWhispers(null);
     setKirstu(false);
-    toStreet(myCell);
+    toStreet(lastStreetCell(state.me.id) ?? myCell);
   };
   // The concierge's card from anywhere: it opens as if you stood in the hall.
   const callConcierge = () => {
@@ -231,6 +234,8 @@ export const Lobby = ({ state, refresh, onLeave, arriving = false, onArrived }) 
           <PixelRoom key={open.key} me={state.me} ownerId={open.key} refresh={refresh} onClose={close} />
         )}
         {open?.kind === "public" && <PublicCard square={sq} onClose={close} />}
+        {open?.kind === "game" && <WordPotCard onClose={close} />}
+        {open?.kind === "date" && <PicselDateCard onClose={close} />}
         {open?.kind === "hotel" && <PixelApps only="elhot" admin={!!state.concierge.admin} onClose={close} />}
         {cell !== null && <GuessCard cell={cell} guess={state.concierge.guess} guessSec={state.concierge.guess_sec} gameSec={state.concierge.game_sec} ahead={state.concierge.guess_ahead_h} refresh={refresh} onClose={() => setCell(null)} />}
         {whispers && !open && cell === null && (

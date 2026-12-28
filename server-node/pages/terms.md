@@ -1,7 +1,7 @@
 ---
 title: Käyttöehdot
 description: Picselin käyttöehdot: mitä pelissä saa tehdä, mitä muut näkevät ja miten pikselit poistuvat.
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 # Käyttöehdot
 
@@ -26,7 +26,7 @@ Jos puhelinvarmistus on käytössä, samalla puhelinnumerolla voi liittyä vain 
 
 ## Pic&sel-deittipaikka
 
-- Pic&sel on aulassa oleva maksuton deittipaikka. Se on vain 18 vuotta täyttäneille, ja ilmoitat ikäsi itse.
+- Pic&sel on laudalla omassa kuutiossaan oleva maksuton deittipaikka. Se on vain 18 vuotta täyttäneille, ja ilmoitat ikäsi itse.
 - Profiilin tekeminen on vapaaehtoista. Näet vain ne, joiden kanssa haette toisianne.
 - Mukana on tekoälyprofiileja. Ne on merkitty 🤖-merkillä, ja niiden vastaukset ovat automaattisia.
 - Voit estää ja ilmiantaa toisen. Esiinny vain omana itsenäsi, äläkä pyydä rahaa tai lähetä häiritseviä viestejä.

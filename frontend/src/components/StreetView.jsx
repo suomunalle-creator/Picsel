@@ -56,6 +56,18 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const colOf = (cell) => cell % N;
 const rowOf = (cell) => Math.floor(cell / N);
 
+// Where this player last was on the street, kept on this device.
+const lastKey = (meId) => `picsel_street_${meId}`;
+export const lastStreetCell = (meId) => {
+  try {
+    const v = localStorage.getItem(lastKey(meId));
+    const c = Number(v);
+    return v !== null && Number.isInteger(c) && c >= 0 && c < N * N ? c : null;
+  } catch {
+    return null;
+  }
+};
+
 // You stand in front of a pixel's door: on the street below it (south), facing north.
 export const doorOf = (cell) => ({ x: colOf(cell) * P + B / 2, z: rowOf(cell) * P + B + S / 2 });
 const lineX = (x) => Math.round((x - B - S / 2) / P) * P + B + S / 2;
@@ -222,7 +234,7 @@ const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice
 const JET_WALLS = [[0, 0, B, 0], [B, 0, B, B], [B, B, 0, B], [0, B, 0, 0]];
 const heightOf = (it) => (it?.kind === "concierge" ? BH : BH * floorsOf(it));
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
-const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb", lost: "#9d4edd" };
+const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb", hotel: "#39ff14", game: "#ffd23f", date: "#ff2e88", lost: "#9d4edd" };
 
 export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose, falling = false, onLanded }) => {
   const scr = useScreen();
@@ -311,6 +323,12 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose, fa
     const r = Math.max(0, Math.min(N - 1, Math.round((pos.z - B - S / 2) / P)));
     return r * N + c;
   };
+  const spot = nearestCell();
+  useEffect(() => {
+    try {
+      localStorage.setItem(lastKey(meId), String(spot));
+    } catch { /* private mode: the button then goes home */ }
+  }, [meId, spot]);
   const zoomIn = () => {
     if (altGoal.current > 0) {
       zoomTo(Math.ceil(altGoal.current) - 1);
@@ -497,7 +515,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose, fa
           const col = colorOf(it);
           const mine = it.kind === "me";
           return (
-            <g key={cell} className={`street-bld${mine ? " mine" : ""}`} style={{ "--l": col, opacity: fade }} onClick={tapBuilding(cell, it)}
+            <g key={cell} className={`street-bld${mine ? " mine" : ""}${["game", "hotel", "date"].includes(it.kind) ? " glow" : ""}`} style={{ "--l": col, opacity: fade }} onClick={tapBuilding(cell, it)}
               data-testid={mine ? "street-home" : `street-bld-${it.key}`}>
               {boxFaces(cam, x0, z0, heightOf(it)).map((fc) => {
                 const pts = clip(cam, fc.pts);

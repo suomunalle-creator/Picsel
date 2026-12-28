@@ -680,3 +680,8 @@
 /* Pic&sel as its own app: the card is the whole page. */
 .date-app .card-body { max-height: none; overflow: visible; }
 .date-app .logo { text-align: center; }
+
+/* Places to get lost in. */
+.lost-tap { pointer-events: all; cursor: pointer; }
+.lost-door { fill: #12062a; stroke: #ff2e88; stroke-width: 2.5; }
+.lost-bench { fill: #5a2d91; stroke: #2de2e6; stroke-width: 1.5; pointer-events: none; }

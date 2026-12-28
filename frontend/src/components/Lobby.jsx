@@ -15,6 +15,7 @@ import { KirstuCard } from "./Kirstu";
 import { Ticker } from "./Market";
 import { GameClock } from "./GameClock";
 import { LIGHTS, ORDER } from "./Light";
+import { LOST } from "../lib/lost";
 import { api, errText } from "../lib/api";
 import { Menu, MenuItem } from "./Menu";
 
@@ -28,6 +29,8 @@ const useItems = (state) => useMemo(() => [
   { key: "concierge", kind: "concierge", cell: state.concierge.cell, mood: state.concierge.mood, testId: "pixel-concierge", label: "Concierge" },
   { key: "elhot", kind: "hotel", cell: HOTEL_CELL, testId: "pixel-hotel", label: "El Hot" },
   { key: "public", kind: "public", cell: PUBLIC_CELL, fresh: state.board_fresh, testId: "pixel-public", label: "Ilmoitustaulu" },
+  // Places to get lost in: no name on the map or on the door.
+  ...LOST.map((p) => ({ key: p.key, kind: "lost", cell: p.cell, testId: p.key, label: "?" })),
 ], [state]);
 
 export const Lobby = ({ state, refresh, onLeave }) => {
@@ -217,6 +220,9 @@ export const Lobby = ({ state, refresh, onLeave }) => {
         )}
         {open?.kind === "concierge" && askConcierge && (
           <ConciergeCard concierge={state.concierge} square={sq} refresh={refresh} onClose={() => setAskConcierge(false)} />
+        )}
+        {open?.kind === "lost" && (
+          <PixelRoom key={open.key} me={state.me} ownerId={open.key} refresh={refresh} onClose={close} />
         )}
         {open?.kind === "public" && <PublicCard square={sq} onClose={close} />}
         {open?.kind === "hotel" && <PixelApps only="elhot" admin={!!state.concierge.admin} onClose={close} />}

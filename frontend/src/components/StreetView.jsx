@@ -198,7 +198,7 @@ const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice
 const JET_WALLS = [[0, 0, B, 0], [B, 0, B, B], [B, B, 0, B], [0, B, 0, 0]];
 const heightOf = (it) => (it?.kind === "concierge" ? BH : BH * floorsOf(it));
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
-const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb" };
+const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb", lost: "#9d4edd" };
 
 export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) => {
   const scr = useScreen();

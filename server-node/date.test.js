@@ -1,7 +1,7 @@
 // Unit tests for Pic&sel's pure rules: node --test server-node/date.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AI, aiLikes, canWarn, checkProfile, fits, reporters, warningEnd, warningOf } from "./date-rules.js";
+import { AI, aiLikes, aiOffered, canWarn, checkProfile, fits, reporters, warningEnd, warningOf } from "./date-rules.js";
 
 const ok = { age: 30, gender: "mies", seeking: ["nainen"], city: "Oulu", bio: "Saunaa", consent: true };
 
@@ -15,6 +15,14 @@ test("adults only, with gender, seeking and consent", () => {
 test("both sides must be looking for each other", () => {
   assert.equal(fits({ gender: "mies", seeking: ["nainen"] }, { gender: "nainen", seeking: ["mies"] }), true);
   assert.equal(fits({ gender: "mies", seeking: ["nainen"] }, { gender: "nainen", seeking: ["nainen"] }), false);
+});
+
+test("AI suggestions only when wanted", () => {
+  assert.equal(checkProfile(ok).profile.ai_ok, false);
+  assert.equal(checkProfile({ ...ok, ai_ok: true }).profile.ai_ok, true);
+  assert.equal(aiOffered({ ...ok, ai_ok: false }).length, 0);
+  assert.equal(aiOffered({ ...ok, ai_ok: true }).length, 30);
+  assert.equal(aiOffered(ok).length, 30);
 });
 
 test("30 adult AI profiles, all marked", () => {

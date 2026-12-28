@@ -11,6 +11,7 @@ import { Booth } from "./components/Booth";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { SiteLinks } from "./components/SiteLinks";
 import { WaitingScreen } from "./components/Waiting";
+import { PicselDateApp, isDateApp } from "./components/PicselDateApp";
 
 const useGameState = () => {
   const [phase, setPhase] = useState("check");
@@ -89,6 +90,7 @@ const Screen = ({ game }) => {
     if (out) setArrived(false);
     else if (inBooth) setArrived(true);
   }, [out, inBooth]);
+  if (isDateApp()) return <PicselDateApp game={game} />;
   if (game.phase === "out") return <JoinScreen onJoined={game.refresh} />;
   if (!game.state) {
     return (
@@ -119,7 +121,7 @@ const Screen = ({ game }) => {
 function App() {
   usePalette();
   const game = useGameState();
-  useMiningRunner(game.phase === "in" && !game.state?.pending);
+  useMiningRunner(game.phase === "in" && !game.state?.pending && !isDateApp());
   return (
     <div className="app">
       <OfflineBanner />

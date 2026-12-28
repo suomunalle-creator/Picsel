@@ -210,7 +210,7 @@ const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice
 const JET_WALLS = [[0, 0, B, 0], [B, 0, B, B], [B, B, 0, B], [0, B, 0, 0]];
 const heightOf = (it) => (it?.kind === "concierge" ? BH : BH * floorsOf(it));
 const floorsOf = (it) => (it?.kind === "pile" ? Math.max(1, it.count || 1) : Math.max(1, it?.storeys || 1));
-const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb", lost: "#9d4edd" };
+const KIND_COLOR = { pile: "#ffd23f", concierge: "#2de2e6", public: "#fff0fb", hotel: "#39ff14", game: "#ffd23f", lost: "#9d4edd" };
 
 export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) => {
   const scr = useScreen();
@@ -466,7 +466,7 @@ export const StreetView = ({ items, meId, startCell, onEnter, onMap, onClose }) 
           const col = colorOf(it);
           const mine = it.kind === "me";
           return (
-            <g key={cell} className={`street-bld${mine ? " mine" : ""}`} style={{ "--l": col }} onClick={tapBuilding(cell, it)}
+            <g key={cell} className={`street-bld${mine ? " mine" : ""}${it.kind === "game" || it.kind === "hotel" ? " glow" : ""}`} style={{ "--l": col }} onClick={tapBuilding(cell, it)}
               data-testid={mine ? "street-home" : `street-bld-${it.key}`}>
               {boxFaces(cam, x0, z0, heightOf(it)).map((fc) => {
                 const pts = clip(cam, fc.pts);

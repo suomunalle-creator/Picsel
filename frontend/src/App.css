@@ -574,6 +574,10 @@
 .street-bld .street-door { fill: var(--l); stroke: none; opacity: 0.5; }
 .street-bld.mine polygon { fill: color-mix(in srgb, var(--l) 22%, #12062a); filter: drop-shadow(0 0 10px var(--l)); }
 .street-bld.mine .street-door { fill: var(--l); opacity: 0.7; }
+.street-bld.glow polygon { fill: color-mix(in srgb, var(--l) 14%, #12062a); }
+.street-bld.glow { animation: faint-glow 4s ease-in-out infinite; }
+@keyframes faint-glow { 0%, 100% { filter: drop-shadow(0 0 2px var(--l)); } 50% { filter: drop-shadow(0 0 9px var(--l)); } }
+@media (prefers-reduced-motion: reduce) { .street-bld.glow { animation: none; filter: drop-shadow(0 0 5px var(--l)); } }
 .street-name { fill: #fff0fb; font-family: "Press Start 2P", monospace; paint-order: stroke; stroke: #07010f; stroke-width: 3px; pointer-events: none; }
 .street-me line { stroke: #fff0fb; stroke-width: 2.5; }
 .street-me circle { fill: #000; stroke: #fff0fb; stroke-width: 2; }

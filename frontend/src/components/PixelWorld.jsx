@@ -191,6 +191,10 @@ export const LAST_SQUARE = squareName(N * N - 1);
 export const PUBLIC_CELL = (N / 2) * N + N / 2;
 // El Hot stands a few squares from the notice board, with no sign on the map: you have to notice it.
 export const HOTEL_CELL = PUBLIC_CELL + 4;
+// The word game has its own cube, on the other side of the notice board.
+export const ARCADE_CELL = PUBLIC_CELL - 4;
+// Game cubes glow faintly, breathing slowly, so that they can be found by looking.
+const GAMES = ["game", "hotel"];
 
 const drawLabels = (ctx, box, v) => {
   const bw = (v.sx * N) / v.cols;
@@ -222,9 +226,9 @@ const colorOf = (it, blink) => {
 };
 
 // Full-view colours: one solid square per item, bright against the dark tiles.
-const DOT = { concierge: "#2de2e6", public: PAPER, pile: "#ff8c42", hotel: "#39ff14", lost: "#9d4edd" };
+const DOT = { concierge: "#2de2e6", public: PAPER, pile: "#ff8c42", hotel: "#39ff14", game: "#ffd23f", lost: "#9d4edd" };
 
-const drawItem = (ctx, it, x, y, s, blink, b) => {
+const drawItem = (ctx, it, x, y, s, blink, b, tick = 0) => {
   if (s < 5) {
     ctx.fillStyle = dotColor(it, blink);
     ctx.fillRect(x, y, s, s);
@@ -256,6 +260,17 @@ const drawItem = (ctx, it, x, y, s, blink, b) => {
     ctx.fillRect(x, y, s, s);
     ctx.fillStyle = blink ? b : PAPER;
     ctx.fillRect(x + q, y + q, s - 2 * q, s - 2 * q);
+    return;
+  }
+  if (GAMES.includes(it.kind)) {
+    ctx.fillStyle = DOT[it.kind];
+    ctx.shadowColor = DOT[it.kind];
+    ctx.shadowBlur = 14;
+    // blink counts half seconds: a slow breath, never a flash.
+    ctx.globalAlpha = 0.3 + 0.2 * Math.abs(((tick % 8) - 4) / 4);
+    ctx.fillRect(x, y, s, s);
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
     return;
   }
   if (it.kind === "me") {
@@ -384,7 +399,7 @@ export const PixelWorld = ({ items, selected, guess, pickedCell, jump, onPick, o
       }
       drawBoard(ctx, box, v, tilesFor(Number(css("--hue")) || 0), lit, seenTiles);
       spots.forEach(({ it, x, y, s }) => {
-        drawItem(ctx, it, x, y, s, tick % 2 === 1, MARK);
+        drawItem(ctx, it, x, y, s, tick % 2 === 1, MARK, tick);
         if (it.key === selected) {
           ctx.strokeStyle = PAPER;
           ctx.lineWidth = 2;
